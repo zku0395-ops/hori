@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コトハと のろいの モンスターじま</title>
+
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html { font-size: 16px; }
+    body { font-family: 'BIZ UDPGothic', sans-serif; background: #0f172a; margin: 0; color: #1e293b;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    button { font-family: inherit; cursor: pointer; }
+    img { image-rendering: auto; }
+    .screen { min-height: 100vh; display: flex; flex-direction: column; }
+    .btn { border: none; border-radius: 1rem; padding: .7rem 1.3rem; font-size: 1.35rem; font-weight: 700; color: #fff;
+      background: #2563eb; box-shadow: 0 6px 0 #1e3a8a; transition: transform .08s, box-shadow .08s; }
+    .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #1e3a8a; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn.green { background: #16a34a; box-shadow: 0 6px 0 #14532d; } .btn.green:active:not(:disabled) { box-shadow: 0 2px 0 #14532d; }
+    .btn.orange { background: #ea580c; box-shadow: 0 6px 0 #7c2d12; } .btn.orange:active:not(:disabled) { box-shadow: 0 2px 0 #7c2d12; }
+    .btn.gray { background: #64748b; box-shadow: 0 6px 0 #334155; } .btn.gray:active:not(:disabled) { box-shadow: 0 2px 0 #334155; }
+    .btn.white { background: #fff; color: #1e293b; box-shadow: 0 6px 0 #94a3b8; } .btn.white:active:not(:disabled) { box-shadow: 0 2px 0 #94a3b8; }
+    .btn.yellow { background: #facc15; color: #422006; box-shadow: 0 6px 0 #a16207; } .btn.yellow:active:not(:disabled) { box-shadow: 0 2px 0 #a16207; }
+    .btn.small { font-size: 1.05rem; padding: .45rem .9rem; border-radius: .8rem; }
+    .btn.big { font-size: 1.7rem; padding: 1rem 2rem; }
+    .glow { animation: glow 1s ease-in-out infinite; }
+    @keyframes glow { 0%,100% { filter: brightness(1); transform: scale(1); } 50% { filter: brightness(1.3); transform: scale(1.06); } }
+    .pop { animation: pop .45s cubic-bezier(.17,.89,.32,1.28) both; }
+    @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .shake { animation: shake .4s; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    .atk { animation: atk .6s; }
+    @keyframes atk { 0%,100% { transform: translateX(0); } 40% { transform: translateX(30px) scale(1.12); } }
+    .float { animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .walk { animation: walk .35s steps(2) infinite; }
+    @keyframes walk { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .spark { animation: spark 1.2s ease-out both; }
+    @keyframes spark { 0% { filter: brightness(3) saturate(0); transform: scale(.7); } 60% { filter: brightness(1.6); transform: scale(1.15); } 100% { filter: none; transform: scale(1); } }
+    .card { background: #fff; border-radius: 1.2rem; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+    /* むかしの RPG ふうの まど（こん色に 白い ふち） */
+    .win { background: linear-gradient(#27348b, #141c5c); color: #fff; border: 4px solid #fff; border-radius: .8rem; box-shadow: 0 0 0 3px #0b1038, 0 6px 0 rgba(0,0,0,.3);
+      padding: .5rem .9rem; font-size: 1.3rem; font-weight: 700; line-height: 1.8; }
+    .dot { font-family: 'DotGothic16', 'BIZ UDPGothic', sans-serif; font-weight: 400; }
+    .rpgtitle { white-space: pre-line; position: relative; isolation: isolate; font-family: 'DotGothic16', 'BIZ UDPGothic', sans-serif; font-weight: 400; font-size: clamp(2.2rem, 6vw, 4.6rem); line-height: 1.35; letter-spacing: .03em; text-align: center; padding: 0 .3em; }
+    .rpgtitle span { color: #f59e0b; background: linear-gradient(#fef9c3 4%, #fde047 30%, #f59e0b 60%, #b45309 96%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; -webkit-text-stroke: .03em #b45309; }
+    .rpgtitle::before { content: attr(data-text); position: absolute; left: 0; right: 0; top: 0; z-index: -1; padding: 0 .3em; color: #1e1b4b; -webkit-text-stroke: .16em #1e1b4b;
+      text-shadow: .08em .1em 0 #1e1b4b, 0 0 .5em rgba(255,255,255,.9); }
+    .mapbg { background: linear-gradient(#7dd3fc 0%, #bae6fd 30%, #86efac 30%, #4ade80 100%); background-size: cover; background-position: center; }
+    .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.72); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+    .opt { border: 4px solid #cbd5e1; background: #fff; border-radius: 1rem; padding: .6rem 1rem; font-size: 1.3rem; font-weight: 700; color: #1e293b;
+      box-shadow: 0 5px 0 #94a3b8; line-height: 1.6; }
+    .opt:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #94a3b8; }
+    .opt.off { opacity: .22; box-shadow: none; }
+    .opt.hintok { border-color: #f59e0b; background: #fef3c7; }
+    .opt.right { border-color: #16a34a; background: #dcfce7; }
+    .word { font-size: 2.5rem; }
+    .cursed { filter: brightness(.62) saturate(.7) drop-shadow(0 0 10px #7e22ce) drop-shadow(0 0 4px #581c87); }
+    .unknown { filter: brightness(0); opacity: .22; }
+    table.t { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    table.t th, table.t td { border: 1px solid #cbd5e1; padding: .3rem .5rem; text-align: left; }
+    table.t th { background: #e0e7ff; }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div style="padding:60px;text-align:center;font-size:28px;color:#e0f2fe;font-weight:bold;">じゅんび ちゅう…</div>
+  </div>
+
+  <script>
+    // 絵は GitHub Pages から読みこみます（絵が ない ときは 絵文字で 出します）
+    (function () {
+      var h = location.hostname;
+      var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
+      window.KOTOBAJIMA_BASE = local ? '' : 'https://zku0395-ops.github.io/hori/kotobajima/';
+    })();
+  </script>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useRef, useMemo } = React;
+    const APP_VERSION = '1.0.0';
+    const IMG = window.KOTOBAJIMA_BASE + 'img/';
+
+    // =====================================================================
+    //  1. 小さな道具
+    // =====================================================================
+    const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const pad = (n) => String(n).padStart(2, '0');
+    const nowStr = () => { const d = new Date(); return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+    const safeStore = {
+      get(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} },
+      del(k) { try { window.localStorage.removeItem(k); } catch (e) {} },
+    };
+
+    const Speech = {
+      ok: typeof window !== 'undefined' && 'speechSynthesis' in window, voice: null, rate: 0.8,
+      pickVoice() {
+        const vs = window.speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('ja'));
+        this.voice = vs.find(v => /Google/.test(v.name)) || vs[0] || null;
+      },
+      say(text) {
+        if (!this.ok) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(String(text).replace(/[↔＝💡🔊▶★]/g, ' '));
+          u.lang = 'ja-JP'; u.rate = this.rate; u.pitch = 1.2;
+          if (this.voice) u.voice = this.voice;
+          setTimeout(() => window.speechSynthesis.speak(u), 60);
+        } catch (e) {}
+      },
+      stop() { try { this.ok && window.speechSynthesis.cancel(); } catch (e) {} },
+    };
+    if (Speech.ok) { Speech.pickVoice(); window.speechSynthesis.onvoiceschanged = () => Speech.pickVoice(); }
+
+    const Sound = {
+      on: true, ctx: null,
+      tone(freqs, dur = 0.12, type = 'sine', vol = 0.12) {
+        if (!this.on) return;
+        try {
+          this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+          const c = this.ctx; let t = c.currentTime;
+          freqs.forEach(f => {
+            const o = c.createOscillator(), g = c.createGain();
+            o.type = type; o.frequency.value = f;
+            g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur); t += dur * 0.85;
+          });
+        } catch (e) {}
+      },
+      tap() { this.tone([660], 0.06, 'square', 0.03); },
+      ok() { this.tone([660, 880, 1320], 0.14, 'square', 0.05); },
+      miss() { this.tone([300], 0.12, 'sine', 0.05); },
+      cure() { this.tone([784, 988, 1175, 1568], 0.13, 'triangle', 0.1); },
+      chest() { this.tone([523, 659, 784, 1047], 0.1, 'square', 0.05); },
+      win() { this.tone([523, 659, 784, 1047, 1319], 0.16, 'triangle'); },
+    };
+
+    // 絵（ないときは 絵文字）
+    const noImg = new Set();
+    function Pic({ name, fb, size = 64, className = '', style = {} }) {
+      const [bad, setBad] = useState(noImg.has(name));
+      useEffect(() => { setBad(noImg.has(name)); }, [name]);
+      if (bad || !name) return <span className={className} style={{ fontSize: size * 0.8, lineHeight: 1, display: 'inline-block', ...style }}>{fb}</span>;
+      return <img className={className} src={IMG + name + '.webp'} alt="" draggable="false" style={{ width: size, height: size, objectFit: 'contain', ...style }}
+        onError={() => { noImg.add(name); setBad(true); }} />;
+    }
+
+    // =====================================================================
+    //  2. ことばの データ
+    //     P(しゅるい, ことばA, れいA, えA, ことばB, れいB, えB, { ta, tb, ng })
+    //     しゅるい：h＝はんたいの いみ　n＝にた いみ
+    //     ta・tb：ひっかけの ことば（6の ばしょ から 出る。はんたいの もんだいには にた いみ、にた いみの もんだいには はんたい）
+    //     ng：えらぶ ことばに 入れない ことば（こたえが 2つに なって しまう もの）
+    // =====================================================================
+    const P = (t, a, ea, ia, b, eb, ib, o = {}) => ({ t, x: { w: a, ex: ea, em: ia, trap: o.ta }, y: { w: b, ex: eb, em: ib, trap: o.tb }, ng: o.ng || [] });
+    const WORDS = {
+      '1-1': [
+        P('h', 'おおきい', 'おおきい ぞう', '🐘', 'ちいさい', 'ちいさい ねずみ', '🐭', { ta: 'でかい', tb: 'ちっちゃい' }),
+        P('h', 'ながい', 'ながい へび', '🐍', 'みじかい', 'みじかい えんぴつ', '✏️'),
+        P('h', 'たかい', 'たかい やま', '⛰️', 'ひくい', 'ひくい いす', '🪑'),
+        P('h', 'おもい', 'おもい いわ', '🪨', 'かるい', 'かるい はね', '🪶'),
+        P('h', 'おおい', 'ひとが おおい', '👨‍👩‍👧‍👦', 'すくない', 'ひとが すくない', '🧍', { ta: 'たくさん', tb: 'ちょっと' }),
+      ],
+      '1-2': [
+        P('h', 'あつい', 'あつい なつ', '☀️', 'さむい', 'さむい ふゆ', '⛄'),
+        P('h', 'あたらしい', 'あたらしい くつ', '👟', 'ふるい', 'ふるい くつ', '🥾'),
+        P('h', 'はやい', 'はやい しんかんせん', '🚄', 'おそい', 'おそい かめ', '🐢', { ta: 'すばやい', tb: 'ゆっくり' }),
+        P('h', 'つよい', 'つよい ライオン', '🦁', 'よわい', 'よわい かぜ', '🍃'),
+        P('h', 'あかるい', 'あかるい ひる', '🌞', 'くらい', 'くらい よる', '🌙'),
+      ],
+      '2-1': [
+        P('h', 'あける', 'ドアを あける', '🚪', 'しめる', 'ドアを しめる', '🔒', { ta: 'ひらく', tb: 'とじる' }),
+        P('h', 'のる', 'バスに のる', '🚌', 'おりる', 'バスを おりる', '🚏'),
+        P('h', 'たつ', 'いすから たつ', '🧍', 'すわる', 'いすに すわる', '🪑'),
+        P('h', 'ねる', 'よるに ねる', '😴', 'おきる', 'あさに おきる', '⏰', { ta: 'ねむる', tb: 'めざめる' }),
+        P('h', 'いく', 'がっこうへ いく', '🏫', 'くる', 'ともだちが くる', '👋', { ta: 'でかける' }),
+      ],
+      '2-2': [
+        P('h', 'かつ', 'しあいに かつ', '🏆', 'まける', 'しあいに まける', '😢'),
+        P('h', 'はじまる', 'じゅぎょうが はじまる', '🔔', 'おわる', 'じゅぎょうが おわる', '🏁'),
+        P('h', 'おす', 'ボタンを おす', '👉', 'ひく', 'つなを ひく', '🪢'),
+        P('h', 'わらう', 'にこにこ わらう', '😄', 'なく', 'えんえん なく', '😭', { ta: 'ほほえむ' }),
+        P('h', 'ひろう', 'ごみを ひろう', '🤲', 'すてる', 'ごみを すてる', '🗑️'),
+      ],
+      '3-1': [
+        P('h', 'うえ', 'つくえの うえ', '⬆️', 'した', 'つくえの した', '⬇️'),
+        P('h', 'まえ', 'れつの まえ', '⏩', 'うしろ', 'れつの うしろ', '⏪'),
+        P('h', 'みぎ', 'みぎの て', '👉', 'ひだり', 'ひだりの て', '👈'),
+        P('h', 'なか', 'はこの なか', '📦', 'そと', 'いえの そと', '🏡'),
+        P('h', 'おもて', 'かみの おもて', '📄', 'うら', 'かみの うら', '🔄'),
+      ],
+      '3-2': [
+        P('h', 'あさ', 'あさの たいよう', '🌅', 'よる', 'よるの つき', '🌙', { tb: 'ばん' }),
+        P('h', 'はじめ', 'ほんの はじめ', '📖', 'おわり', 'ほんの おわり', '📕', { ta: 'さいしょ', tb: 'さいご' }),
+        P('h', 'おとな', 'おとなの くつ', '👨', 'こども', 'こどもの くつ', '🧒'),
+        P('h', 'ちかく', 'いえの ちかく', '📍', 'とおく', 'とおくの やま', '🗻', { ta: 'そば' }),
+        P('h', 'いりぐち', 'みせの いりぐち', '🚪', 'でぐち', 'みせの でぐち', '🚶'),
+      ],
+      '4-1': [
+        P('n', 'うつくしい', 'うつくしい はな', '🌸', 'きれい', 'きれいな はな', '🌸', { ta: 'きたない', tb: 'きたない', ng: ['すごい', 'すばらしい'] }),
+        P('n', 'こわい', 'こわい おばけ', '👻', 'おそろしい', 'おそろしい おばけ', '👻'),
+        P('n', 'かんたん', 'かんたんな もんだい', '✏️', 'やさしい', 'やさしい もんだい', '✏️', { ta: 'むずかしい', tb: 'むずかしい' }),
+        P('n', 'すごい', 'すごい わざ', '✨', 'すばらしい', 'すばらしい わざ', '✨', { ng: ['きれい', 'うつくしい', 'うまい', 'おいしい'] }),
+        P('n', 'おいしい', 'おいしい ごはん', '🍚', 'うまい', 'うまい ごはん', '🍚', { ta: 'まずい', tb: 'まずい', ng: ['すごい', 'すばらしい'] }),
+      ],
+      '4-2': [
+        P('n', 'たくさん', 'たくさん たべる', '🍱', 'いっぱい', 'いっぱい たべる', '🍱', { ta: 'すこし', tb: 'すこし', ng: ['ぜんぶ', 'すべて', 'とても', 'たいへん'] }),
+        P('n', 'とても', 'とても うれしい', '😊', 'たいへん', 'たいへん うれしい', '😊', { ng: ['たくさん', 'いっぱい'] }),
+        P('n', 'すこし', 'すこし やすむ', '☕', 'ちょっと', 'ちょっと やすむ', '☕', { ta: 'たくさん', tb: 'たくさん' }),
+        P('n', 'ぜんぶ', 'ぜんぶ たべる', '🍽️', 'すべて', 'すべて たべる', '🍽️', { ng: ['たくさん', 'いっぱい'] }),
+        P('n', 'きゅうに', 'きゅうに あめが ふる', '🌧️', 'とつぜん', 'とつぜん あめが ふる', '🌧️', { ta: 'ゆっくり', tb: 'ゆっくり' }),
+      ],
+      '5-1': [
+        P('n', 'はなす', 'ともだちと はなす', '💬', 'しゃべる', 'ともだちと しゃべる', '💬', { ta: 'だまる', tb: 'だまる' }),
+        P('n', 'かえる', 'いえに かえる', '🏠', 'もどる', 'いえに もどる', '🏠', { ta: 'でかける', tb: 'でかける' }),
+        P('n', 'おどろく', 'おおきな おとに おどろく', '😲', 'びっくりする', 'おおきな おとに びっくりする', '😲'),
+        P('n', 'たすける', 'ともだちを たすける', '🤝', 'てつだう', 'ともだちを てつだう', '🤝', { ta: 'じゃまする', tb: 'じゃまする' }),
+        P('n', 'みる', 'けしきを みる', '🏞️', 'ながめる', 'けしきを ながめる', '🏞️'),
+      ],
+      '5-2': [
+        P('n', 'いえ', 'わたしの いえ', '🏠', 'うち', 'わたしの うち', '🏠'),
+        P('n', 'みち', 'ひろい みち', '🛣️', 'どうろ', 'ひろい どうろ', '🛣️'),
+        P('n', 'ごはん', 'あさの ごはん', '🍚', 'しょくじ', 'あさの しょくじ', '🍚'),
+        P('n', 'おわり', 'えいがの おわり', '🎬', 'さいご', 'えいがの さいご', '🎬', { ta: 'はじめ', tb: 'さいしょ' }),
+        P('n', 'りゆう', 'おくれた りゆう', '❓', 'わけ', 'おくれた わけ', '❓'),
+      ],
+      '8-1': [
+        P('h', 'あんぜん', 'あんぜんな みち', '🦺', 'きけん', 'きけんな みち', '⚠️'),
+        P('h', 'ふえる', 'ひとが ふえる', '📈', 'へる', 'ひとが へる', '📉'),
+        P('h', 'とくい', 'およぐのが とくい', '🏊', 'にがて', 'およぐのが にがて', '😓'),
+        P('h', 'せいこう', 'じっけんが せいこうする', '🎉', 'しっぱい', 'じっけんが しっぱいする', '💦'),
+        P('h', 'しゅっぱつ', 'えきを しゅっぱつする', '🚃', 'とうちゃく', 'えきに とうちゃくする', '🚉'),
+      ],
+      '8-2': [
+        P('n', 'ようい', 'えんそくの ようい', '🎒', 'じゅんび', 'えんそくの じゅんび', '🎒'),
+        P('n', 'しんぱい', 'あしたが しんぱい', '😟', 'ふあん', 'あしたが ふあん', '😟', { ta: 'あんしん', tb: 'あんしん' }),
+        P('n', 'だいじ', 'だいじな ほん', '📘', 'たいせつ', 'たいせつな ほん', '📘'),
+        P('n', 'のぞみ', 'みんなの のぞみ', '🌠', 'ねがい', 'みんなの ねがい', '🌠'),
+        P('n', 'わかる', 'いみが わかる', '💡', 'りかいする', 'いみを りかいする', '💡'),
+      ],
+    };
+    Object.keys(WORDS).forEach(id => WORDS[id].forEach(q => { q.home = id; q.key = q.x.w + '/' + q.y.w; }));
+    const H_IDS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2'], N_IDS = ['4-1', '4-2', '5-1', '5-2'];
+    // ステージごとの ことばの あつまり
+    const STEP_POOL = {
+      '1-3': ['1-1', '1-2'], '2-3': ['2-1', '2-2'], '3-3': ['3-1', '3-2'], '4-3': ['4-1', '4-2'], '5-3': ['5-1', '5-2'],
+      '6-1': H_IDS, '6-2': N_IDS, '6-3': [...H_IDS, ...N_IDS],
+      '7-1': [...H_IDS, ...N_IDS], '7-2': [...H_IDS, ...N_IDS], '7-3': [...H_IDS, ...N_IDS], '8-3': ['8-1', '8-2'],
+    };
+    const poolOf = (ids) => ids.flatMap(id => WORDS[id]);
+    const TNAME = { h: 'はんたいの いみ', n: 'にた いみ' };
+    const TMARK = { h: '↔', n: '＝' };
+    const TCOL = { h: '#ea580c', n: '#15803d' };
+
+    // =====================================================================
+    //  3. ばしょ・モンスター・たからもの・そうび・レベル
+    // =====================================================================
+    const M = (id, n, fb) => ({ id, n, fb });
+    const PLACES = [
+      { id: 1, n: 'はじまりの むら', em: '🏡', pos: [18, 86], bg: 'bg1', sub: 'はんたい（ようす）',
+        mons: [M('m11', 'モコポン', '☁️'), M('m12', 'コロネズ', '🐭'), M('m13', 'カボカカシ', '🎃')], boss: M('b1', 'コケコおう', '🐔'),
+        steps: [['はんたいの ことば 1', 't11', 'ぎんの コイン', '🪙'], ['はんたいの ことば 2', 't12', 'むらの カギ', '🗝️'], ['むらの ぬし', 't13', 'ゆうきの メダル', '🏅']] },
+      { id: 2, n: 'みどりの そうげん', em: '🌾', pos: [31, 57], bg: 'bg2', sub: 'はんたい（うごき）',
+        mons: [M('m21', 'ピョンバッタ', '🦗'), M('m22', 'クサヒツジ', '🐑'), M('m23', 'カゼトンビ', '🦅')], boss: M('b2', 'ツノウシおう', '🐂'),
+        steps: [['はんたいの ことば 1', 't21', 'よつばの クローバー', '🍀'], ['はんたいの ことば 2', 't22', 'かぜの ふえ', '🪈'], ['そうげんの ぬし', 't23', 'そうげんの つのぶえ', '📯']] },
+      { id: 3, n: 'みずうみの はし', em: '🌉', pos: [51, 82], bg: 'bg3', sub: 'はんたい（ばしょ・とき）',
+        mons: [M('m31', 'アワガエル', '🐸'), M('m32', 'ハスガメ', '🐢'), M('m33', 'ミズクラゲ', '🪼')], boss: M('b3', 'ヌシナマズ', '🐟'),
+        steps: [['はんたいの ことば 1', 't31', 'みずうみの しんじゅ', '🦪'], ['はんたいの ことば 2', 't32', 'あおい くすり', '🧪'], ['みずうみの ぬし', 't33', 'にじの うろこ', '🌈']] },
+      { id: 4, n: 'ことばの もり', em: '🌳', pos: [17, 27], bg: 'bg4', sub: 'にた いみ（ようす）',
+        mons: [M('m41', 'キノボー', '🍄'), M('m42', 'ドングリス', '🐿️'), M('m43', 'ハッパフクロウ', '🦉')], boss: M('b4', 'オオキじい', '🌳'),
+        steps: [['にた いみの ことば 1', 't41', 'きんの どんぐり', '🌰'], ['にた いみの ことば 2', 't42', 'もりの ランプ', '🏮'], ['もりの ぬし', 't43', 'ひかる はっぱ', '🍃']] },
+      { id: 5, n: 'いわやまの どうくつ', em: '⛰️', pos: [48, 28], bg: 'bg5', sub: 'にた いみ（うごき・もの）',
+        mons: [M('m51', 'コウモリン', '🦇'), M('m52', 'イワゴロ', '🪨'), M('m53', 'ヒカリトカゲ', '🦎')], boss: M('b5', 'ガンセキおう', '🗿'),
+        steps: [['にた いみの ことば 1', 't51', 'あかい ほうせき', '♦️'], ['にた いみの ことば 2', 't52', 'あおい すいしょう', '💎'], ['どうくつの ぬし', 't53', 'きんの つるはし', '⛏️']] },
+      { id: 6, n: 'のろいの とう', em: '🗼', pos: [68, 53], bg: 'bg6', sub: 'はんたいと にた いみ',
+        mons: [M('m61', 'ホンバサ', '📕'), M('m62', 'ロウソクン', '🕯️'), M('m63', 'ヨロイン', '🛡️')], boss: M('b6', 'トケイまどうし', '🕰️'),
+        steps: [['はんたいの まとめ', 't61', 'まほうの ほん', '📖'], ['にた いみの まとめ', 't62', 'ふしぎな すなどけい', '⏳'], ['とうの ぬし', 't63', 'まほうの かがみ', '🪞']] },
+      { id: 7, n: 'まおうの しろ', em: '🏰', pos: [86, 33], bg: 'bg7', sub: 'まとめ',
+        mons: [M('m71', 'カゲネコ', '🐈‍⬛'), M('m72', 'ガーゴ', '🦇'), M('m73', 'カブトムシャ', '🪲')], boss: M('b7', 'クロきし', '♞'), maou: M('maou', 'まおう ゴチャマゼール', '😈'),
+        steps: [['まぜまぜ もんだい 1', 't71', 'きんの かんむり', '👑'], ['まぜまぜ もんだい 2', 't72', 'おうさまの ゆびわ', '💍'], ['まおうと たいけつ', 't73', 'ことばの たま', '🔮']] },
+      { id: 8, n: 'そらの しま', em: '☁️', pos: [88, 90], bg: 'bg8', sub: 'はってん', hatten: true,
+        mons: [M('m81', 'クモウサギ', '🐇'), M('m82', 'カミナリコ', '⚡'), M('m83', 'ニジトリ', '🦜')], boss: M('b8', 'ソラリュウ', '🐉'),
+        steps: [['はんたいの ことば（はってん）', 't81', 'ほしの かけら', '⭐'], ['にた いみの ことば（はってん）', 't82', 'つきの ペンダント', '🌙'], ['そらの ぬし', 't83', 'たいようの トロフィー', '🏆']] },
+    ];
+    PLACES.forEach(pl => { pl.steps = pl.steps.map((s, i) => ({ id: pl.id + '-' + (i + 1), n: s[0], tr: { id: s[1], n: s[2], fb: s[3] }, place: pl, no: i + 1 })); });
+    const ALL_STEPS = PLACES.flatMap(p => p.steps);
+    const stepOf = (id) => ALL_STEPS.find(s => s.id === id);
+    const ALL_MONS = PLACES.flatMap(pl => [...pl.mons, pl.boss, ...(pl.maou ? [pl.maou] : [])].map(m => ({ ...m, place: pl })));
+    const HEROES = [{ id: '1', n: 'ゆうしゃ', fb: '🤴' }, { id: '2', n: 'ゆうしゃ', fb: '👸' }, { id: '3', n: 'まほうつかい', fb: '🧙' }];
+    const heroOf = (id) => HEROES.find(h => h.id === id) || HEROES[0];
+    // そうび：レベルが 上がると もらえる
+    const EQUIP = [[2, 'e1', 'きの たて', '🛡️'], [4, 'e2', 'てつの けん', '🗡️'], [6, 'e3', 'ゆうしゃの マント', '🧣'], [8, 'e4', 'ひかりの かぶと', '⛑️'], [10, 'e5', 'ほしの たて', '🌟'], [12, 'e6', 'でんせつの けん', '⚔️']]
+      .map(e => ({ lv: e[0], id: e[1], n: e[2], fb: e[3] }));
+    const levelOf = (xp) => { let lv = 1, need = 40, rest = xp || 0; while (rest >= need && lv < 50) { rest -= need; lv++; need += 10; } return { lv, rest, need }; };
+    const TITLES = [[1, 'みならい ゆうしゃ'], [3, 'ことばの たびびと'], [5, 'ことばの けんし'], [8, 'ことばの きし'], [11, 'ことばの ゆうしゃ'], [14, 'でんせつの ゆうしゃ']];
+    const titleOf = (lv) => TITLES.filter(t => lv >= t[0]).pop()[1];
+
+    // しんちょく：hero ゆうしゃ　xp けいけんち　cleared クリアした ステージ　tre たからもの　mons なかま　cur つづき　weak にがてな ことば
+    const emptyProgress = () => ({ hero: '', xp: 0, cleared: {}, tre: [], mons: [], cur: null, weak: {}, story: false, unlockAll: false, openTo: 0, cnt: 0, t: 0 });
+    // 先生が ひとりずつ きめる もの（子どもの たんまつの しんちょくで 上書き しない）
+    const FLAGS = ['unlockAll', 'openTo', 'cnt'];
+    const copyFlags = (to, from) => { FLAGS.forEach(k => { to[k] = from[k]; }); to.flagT = from.flagT; return to; };
+    const setFlagOn = (p, key, val) => {
+      const n = Number(val) || 0;
+      if (key === 'openTo') { p.unlockAll = n >= 8; p.openTo = n >= 2 && n <= 7 ? n : 0; }
+      else if (key === 'cnt') p.cnt = [3, 5, 7].includes(n) ? n : 0;
+      else return false;
+      return true;
+    };
+    const countOf = (p, st) => p.cnt || st.count;
+    const parseProgress = (s) => { let p = {}; try { p = JSON.parse(s || '{}') || {}; } catch (e) {} return { ...emptyProgress(), ...p }; };
+    // そらの しま（はってん）は、先生が ひらくまで とじて おく
+    const placeShown = (p, pl, st) => !pl.hatten || st.hatten || p.unlockAll;
+    const stepOpen = (p, id, st) => {
+      const s = stepOf(id); if (!s) return false;
+      if (p.unlockAll) return true;
+      if (s.place.hatten) { if (!st.hatten) return false; return s.no === 1 || !!p.cleared[s.place.id + '-' + (s.no - 1)]; }
+      if (p.openTo && s.place.id <= p.openTo) return true;
+      const i = ALL_STEPS.findIndex(x => x.id === id);
+      return i === 0 || !!p.cleared[ALL_STEPS[i - 1].id];
+    };
+    const placeOpen = (p, pl, st) => stepOpen(p, pl.steps[0].id, st);
+
+    // =====================================================================
+    //  4. もんだいを つくる
+    // =====================================================================
+    function mkQ(pair, nChoice, useTrap) {
+      const rev = Math.random() < 0.5, from = rev ? pair.y : pair.x, to = rev ? pair.x : pair.y;
+      const place = pair.home.split('-')[0];
+      const cand = (ids) => shuffle(poolOf(ids).filter(q => q !== pair).flatMap(q => [{ w: q.x.w, ex: q.x.ex, of: q.y.w, t: q.t }, { w: q.y.w, ex: q.y.ex, of: q.x.w, t: q.t }]))
+        .filter(c => !pair.ng.includes(c.w) && c.w !== from.w && c.w !== to.w);
+      const ds = [];
+      if (useTrap && from.trap) ds.push({ w: from.trap, trap: true });
+      const add = (list) => list.forEach(c => { if (ds.length < nChoice - 1 && !ds.some(d => d.w === c.w)) ds.push(c); });
+      add(cand([pair.home])); add(cand([place + '-1', place + '-2']));
+      const t = pair.t, tn = TNAME[t];
+      return {
+        pair, from, to, t,
+        opts: shuffle([{ w: to.w, ex: to.ex, ok: true }, ...ds]),
+        label: (t === 'h' ? 'はんたい' : 'にた いみ') + ':' + from.w + '→' + to.w,
+        prompt: `「${from.w}」と ${tn}の ことばは、どれかな？`,
+        hints: [
+          t === 'h' ? `「${from.ex}」の「${from.w}」。はんたいは、ぎゃくの いみの ことばだよ。` : `「${from.ex}」の「${from.w}」。おなじ ところに いれても、いみが かわらない ことばを さがそう。`,
+          t === 'h' ? `えを みて みよう。「${from.ex}」の ぎゃくは、どんな ようすかな。まちがいを 1つ けしたよ。` : `「${from.ex}」と おなじ ようすだよ。まちがいを 1つ けしたよ。`,
+          `こたえは「${to.w}」。ひかって いる ことばを おそう。`,
+        ],
+        after: t === 'h' ? `「${from.w}」の はんたいは「${to.w}」。「${from.ex}」と「${to.ex}」。` : `「${from.w}」と「${to.w}」は、にた いみ。「${from.ex}」と「${to.ex}」。`,
+      };
+    }
+    function makeQuestions(stepId, n, p) {
+      const place = Number(stepId.split('-')[0]);
+      const pool = WORDS[stepId] || poolOf(STEP_POOL[stepId]);
+      const nChoice = place >= 6 ? 4 : 3, trap = place >= 6;
+      // にがてな ことばを 先に 2つまで 入れる。あとは しゅるいが かたよらない ように えらぶ
+      const weak = shuffle(pool.filter(q => (p.weak || {})[q.key])).slice(0, 2);
+      let rest = shuffle(pool.filter(q => !weak.includes(q)));
+      if (pool.some(q => q.t === 'h') && pool.some(q => q.t === 'n')) {
+        const h = rest.filter(q => q.t === 'h'), nn = rest.filter(q => q.t === 'n'); rest = [];
+        while (h.length || nn.length) { if (h.length) rest.push(h.shift()); if (nn.length) rest.push(nn.shift()); }
+      }
+      let list = [...weak, ...rest];
+      while (list.length < n) list = [...list, ...shuffle(pool)];
+      return shuffle(list.slice(0, n)).map(q => mkQ(q, nChoice, trap));
+    }
+    // もんだいごとの モンスター（ステージ 1・2 は 1ぴき、3 は さいごに ぬし。まおうの しろは さいごに まおう）
+    function monsFor(step, n) {
+      const pl = step.place;
+      if (step.no < 3) return Array.from({ length: n }, () => pl.mons[step.no - 1]);
+      if (pl.maou) { const a = Math.max(1, Math.floor(n / 3)), b = Math.ceil((n - a) / 2); return Array.from({ length: n }, (_, i) => i < a ? pl.mons[2] : i < a + b ? pl.boss : pl.maou); }
+      const a = Math.max(1, Math.floor(n * 0.4));
+      return Array.from({ length: n }, (_, i) => i < a ? pl.mons[2] : pl.boss);
+    }
+
+    // れいの 中の ことばに 色を つける
+    function Ex({ ex, w, color }) {
+      const i = ex.indexOf(w);
+      if (i < 0) return <span>{ex}</span>;
+      return <span>{ex.slice(0, i)}<span style={{ color, borderBottom: `3px solid ${color}` }}>{w}</span>{ex.slice(i + w.length)}</span>;
+    }
+
+    function WordQ({ q, lv, onMiss, onCorrect, locked }) {
+      const [off, setOff] = useState([]);
+      const [done, setDone] = useState(false);
+      const col = TCOL[q.t];
+      // ヒント 2：まちがいを 1つ けす
+      const hintOff = lv >= 2 ? q.opts.findIndex((o, i) => !o.ok && !off.includes(i)) : -1;
+      const hidden = useRef(-1);
+      if (lv >= 2 && hidden.current < 0) hidden.current = hintOff;
+      const choose = (o, i) => {
+        if (locked || done) return;
+        if (o.ok) { setDone(true); onCorrect(); return; }
+        setOff([...off, i]);
+        if (o.trap) onMiss(q.t === 'h' ? 'にた いみを えらんだ' : 'はんたいを えらんだ',
+          q.t === 'h' ? `「${o.w}」は、「${q.from.w}」と にた いみだよ。はんたいの いみの ことばを さがそう。` : `「${o.w}」は、「${q.from.w}」と はんたいの いみだよ。にた いみの ことばを さがそう。`);
+        else onMiss('ほかの ことば', `「${o.w}」は、「${o.of}」${o.t === 'h' ? 'の はんたい' : 'と にた いみ'}の ことばだよ。もう いちど えらぼう。`);
+      };
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.4rem', width: '100%' }}>
+          <div style={{ background: col, color: '#fff', borderRadius: 99, padding: '.3rem 1.6rem', fontSize: '1.7rem', fontWeight: 700 }}>{TMARK[q.t]}　{TNAME[q.t]}の ことば</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <div style={{ border: `5px solid ${col}`, borderRadius: '1.2rem', padding: '.4rem 1.6rem', textAlign: 'center', background: '#fffbeb' }}>
+              {lv >= 2 && <div className="pop" style={{ fontSize: '3.4rem', lineHeight: 1.2 }}>{q.from.em}</div>}<div style={{ fontSize: '3.4rem', fontWeight: 700, lineHeight: 1.4 }}>{q.from.w}</div>
+              <div style={{ fontSize: '1.6rem', color: '#475569' }}><Ex ex={q.from.ex} w={q.from.w} color={col} /></div>
+            </div>
+            <div style={{ fontSize: '2.6rem', fontWeight: 700, color: col }}>{TMARK[q.t]}</div>
+            <div style={{ border: '5px dashed #94a3b8', borderRadius: '1.2rem', padding: '.4rem 1.6rem', textAlign: 'center', minWidth: '9rem' }}>
+              {(done || (lv >= 2 && q.t === 'h')) && <div className="pop" style={{ fontSize: '3.4rem', lineHeight: 1.2 }}>{q.to.em}</div>}<div style={{ fontSize: '3.4rem', fontWeight: 700, lineHeight: 1.4, color: done ? '#15803d' : '#94a3b8' }}>{done ? q.to.w : '？'}</div>
+              <div style={{ fontSize: '1.6rem', color: '#475569', minHeight: '2rem' }}>{done ? <Ex ex={q.to.ex} w={q.to.w} color="#15803d" /> : ''}</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {q.opts.map((o, i) => { const isOff = off.includes(i) || (i === hidden.current && !o.ok);
+              return <button key={i} className={'opt' + (isOff ? ' off' : '') + (done && o.ok ? ' right' : lv >= 3 && o.ok ? ' hintok glow' : '')} disabled={isOff || locked || done} onClick={() => choose(o, i)} style={{ minWidth: '13rem', padding: '.9rem 1.4rem' }}>
+                <div className="word">{o.w}</div>
+                {lv >= 1 && o.ex && <div style={{ fontSize: '1.2rem', color: '#64748b', fontWeight: 400 }}>{o.ex}</div>}
+              </button>; })}
+          </div>
+        </div>
+      );
+    }
+
+    // =====================================================================
+    //  5. データの ほぞん（スプレッドシート／おためしモード）
+    // =====================================================================
+    const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+    const gas = (fn, ...args) => new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+    });
+    const LOG_HEADER = ['日時', 'なまえ', 'ステージ', 'もんだい', 'けっか', 'まちがい', 'ヒント', 'まちがいの しゅるい', 'びょう', 'ID'];
+    const DEFAULT_SETTINGS = { rate: 0.8, font: 1, count: 5, sound: true, hatten: false };
+
+    // まとめ（先生用）— コード.gs の aggregate_ と おなじ しくみ
+    const emptyStu = () => ({ count: 0, ok: 0, miss: 0, hint: 0, last: '', stages: {}, kinds: {}, words: {} });
+    function aggregate(rows) {
+      const students = {}, classKinds = {}, classWords = {};
+      rows.forEach(r => {
+        const name = String(r[1] || '').trim(); if (!name) return;
+        const st = String(r[2]), ok = r[4] === '○' ? 1 : 0, miss = Number(r[5]) || 0, hint = Number(r[6]) || 0, label = String(r[3] || '');
+        const s = students[name] || (students[name] = emptyStu());
+        const day = String(r[0]).slice(0, 10);
+        if (day > s.last) s.last = day;
+        s.count++; s.ok += ok; s.miss += miss; s.hint += hint ? 1 : 0;
+        const g = s.stages[st] || (s.stages[st] = [0, 0, 0, {}]); g[0]++; g[1] += ok; g[2] += miss;
+        if (!ok && label) { s.words[label] = (s.words[label] || 0) + 1; classWords[label] = (classWords[label] || 0) + 1; }
+        String(r[7] || '').split('・').forEach(k => { if (k) { s.kinds[k] = (s.kinds[k] || 0) + 1; g[3][k] = (g[3][k] || 0) + 1; classKinds[k] = (classKinds[k] || 0) + 1; } });
+      });
+      return { students, classKinds, classWords };
+    }
+    const Local = {
+      key: 'kotobajima_local_v1', mem: null,
+      data() {
+        if (this.mem) return this.mem;
+        let d = null; try { d = JSON.parse(safeStore.get(this.key)); } catch (e) {}
+        this.mem = d || { roster: ['たろう', 'はなこ', 'ゆうき'], progress: {}, log: [], pin: '1234', settings: { ...DEFAULT_SETTINGS } };
+        return this.mem;
+      },
+      save() { safeStore.set(this.key, JSON.stringify(this.mem)); },
+    };
+    const PENDING_KEY = 'kotobajima_pending_v1';
+    const recRow = (stamp, name, r) => [stamp, name, r.stage, r.label, r.result, r.miss, r.hint, r.kinds, r.secs, r.id];
+    const api = {
+      async init() {
+        if (HAS_GAS) return gas('getInitData');
+        const d = Local.data();
+        return { students: d.roster, settings: { ...DEFAULT_SETTINGS, ...d.settings }, demo: true };
+      },
+      async student(name) { if (HAS_GAS) return gas('getStudent', name); return Local.data().progress[name] || ''; },
+      async sendOne(p) {
+        if (HAS_GAS) return gas('saveResult', p);
+        const d = Local.data(), old = parseProgress(d.progress[p.name]), neu = parseProgress(p.progress);
+        if (neu.t >= old.t) { if (old.flagT && old.flagT > neu.t) copyFlags(neu, old); d.progress[p.name] = JSON.stringify(neu); }
+        const ids = new Set(d.log.map(r => r[9]));
+        p.records.forEach(r => { if (!ids.has(r.id)) d.log.push(recRow(p.stamp, p.name, r)); });
+        Local.save(); return { ok: true };
+      },
+      // おくれなかった きろくは ためて おき、つぎに おくり直す
+      async send(p) {
+        let q = []; try { q = JSON.parse(safeStore.get(PENDING_KEY)) || []; } catch (e) {}
+        q.push(p); safeStore.set(PENDING_KEY, JSON.stringify(q));
+        return this.flush();
+      },
+      flushing: false,
+      async flush() {
+        if (this.flushing) return; this.flushing = true;
+        try {
+          for (;;) {
+            let q = []; try { q = JSON.parse(safeStore.get(PENDING_KEY)) || []; } catch (e) {}
+            if (!q.length) break;
+            await this.sendOne(q[0]);
+            let q2 = []; try { q2 = JSON.parse(safeStore.get(PENDING_KEY)) || []; } catch (e) {}
+            q2.shift(); safeStore.set(PENDING_KEY, JSON.stringify(q2));
+          }
+        } catch (e) {} finally { this.flushing = false; }
+      },
+      async teacher(pin) {
+        if (HAS_GAS) return gas('getTeacherData', pin);
+        const d = Local.data(); if (String(pin) !== d.pin) return { ok: false };
+        const agg = aggregate(d.log);
+        return { ok: true, isDefaultPin: d.pin === '1234', settings: { ...DEFAULT_SETTINGS, ...d.settings }, classKinds: agg.classKinds, classWords: agg.classWords,
+          students: d.roster.map(n => ({ ...(agg.students[n] || emptyStu()), name: n, progress: d.progress[n] || '' })) };
+      },
+      async setFlag(pin, name, key, val) {
+        if (HAS_GAS) return gas('setFlag', pin, name, key, val);
+        const d = Local.data(), p = parseProgress(d.progress[name]); if (!setFlagOn(p, key, val)) return { ok: false }; p.flagT = p.t = Date.now(); d.progress[name] = JSON.stringify(p); Local.save(); return { ok: true };
+      },
+      async saveSettings(pin, s) {
+        if (HAS_GAS) return gas('saveSettings', pin, s);
+        const d = Local.data(); const { newPin, ...rest } = s; d.settings = { ...d.settings, ...rest }; if (/^\d{4}$/.test(String(newPin || ''))) d.pin = String(newPin); Local.save(); return { ok: true };
+      },
+      async logRows(pin) { if (HAS_GAS) return gas('getLogRows', pin); return { ok: true, rows: [LOG_HEADER, ...Local.data().log] }; },
+      async backup(pin) {
+        if (HAS_GAS) return gas('getBackup', pin);
+        const d = Local.data(); return { ok: true, data: { app: 'kotobajima', time: new Date().toISOString(), roster: d.roster.map(n => [n, d.progress[n] || '']), settings: d.settings } };
+      },
+      async restore(pin, data) {
+        if (HAS_GAS) return gas('restoreBackup', pin, data);
+        if (!data || data.app !== 'kotobajima') return { ok: false };
+        const d = Local.data(); (data.roster || []).forEach(r => { if (!d.roster.includes(r[0])) d.roster.push(r[0]); d.progress[r[0]] = r[1] || ''; }); Local.save(); return { ok: true };
+      },
+      async clear(pin, name) {
+        if (HAS_GAS) return gas('clearRecords', pin, name);
+        const d = Local.data(); d.log = name ? d.log.filter(r => r[1] !== name) : [];
+        d.roster.forEach(n => { if (!name || n === name) { const o = parseProgress(d.progress[n]); d.progress[n] = JSON.stringify(copyFlags({ t: Date.now() }, { ...o, flagT: Date.now() })); } }); Local.save(); return { ok: true };
+      },
+    };
+    const download = (name, text, type) => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    };
+
+    // =====================================================================
+    //  6. 画面
+    // =====================================================================
+    const equipsOf = (p) => { const lv = levelOf(p.xp).lv; return EQUIP.filter(e => lv >= e.lv); };
+    function HeroFig({ p, size = 110, className = '' }) {
+      const h = heroOf(p.hero), eq = equipsOf(p).pop();
+      return (
+        <div className={className} style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
+          <Pic name={'hero_' + h.id} fb={h.fb} size={size} />
+          {eq && <span style={{ position: 'absolute', right: -size * 0.14, bottom: -size * 0.02, lineHeight: 0 }}><Pic name={eq.id} fb={eq.fb} size={size * 0.42} /></span>}
+        </div>
+      );
+    }
+    const Bar = ({ v, max, color = '#f59e0b', w = '8rem' }) => <div style={{ width: w, height: '.8rem', background: '#e2e8f0', borderRadius: 99, overflow: 'hidden' }}><div style={{ width: Math.min(100, v / max * 100) + '%', height: '100%', background: color, transition: 'width .4s' }} /></div>;
+    function Status({ p }) {
+      const L = levelOf(p.xp);
+      return <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', fontWeight: 700, fontSize: '1.15rem' }}>
+        <span style={{ background: '#7c3aed', color: '#fff', borderRadius: 99, padding: '.15rem .8rem' }}>レベル {L.lv}</span><Bar v={L.rest} max={L.need} />
+      </div>;
+    }
+    function Kotoha({ text, onTap, size = 84 }) {
+      return <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', flex: 1, minWidth: 0 }}>
+        <button onClick={onTap} style={{ background: 'none', border: 'none', padding: 0 }} className="float"><Pic name="kotoha" fb="🧚" size={size} /></button>
+        <div className="win" style={{ flex: 1 }}>{text} <button onClick={onTap} className="btn white small" style={{ marginLeft: '.4rem', padding: '.2rem .6rem' }}>🔊 もういちど</button></div>
+      </div>;
+    }
+
+    // はじめの ページの はいけい（えが よみこめない ときは、そらと そうげんの いろ）
+    const TITLE_BG = { backgroundImage: `url(${IMG}title.webp), linear-gradient(#7dd3fc 0%, #bae6fd 30%, #86efac 30%, #4ade80 100%)`, backgroundSize: 'cover', backgroundPosition: 'center' };
+    const APP_TITLE = 'コトハと のろいの\nモンスターじま';
+    function NameSelect({ init, onPick, onTeacher }) {
+      return (
+        <div className="screen mapbg" style={{ alignItems: 'center', justifyContent: 'center', padding: '1.5rem', gap: '1.2rem', ...TITLE_BG }}>
+          <div className="rpgtitle" data-text={APP_TITLE}><span>{APP_TITLE}</span></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}><Pic name="kotoha" fb="🧚" size={110} className="float" /><div className="win">だれが ぼうけんに いくのかな？ なまえを おしてね。</div></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'center', maxWidth: '50rem' }}>
+            {init.students.map(n => <button key={n} className="btn big white" onClick={() => onPick(n)}>{n}</button>)}
+            {!init.students.length && <div className="card" style={{ padding: '1rem' }}>「名簿」シートに なまえを 入れて ください。</div>}
+          </div>
+          {init.demo && <div style={{ background: '#fef3c7', borderRadius: '.6rem', padding: '.3rem .8rem', fontSize: '.95rem' }}>おためしモード（きろくは この たんまつの 中だけ）</div>}
+          <button className="btn gray small" style={{ position: 'fixed', right: '1rem', bottom: '1rem' }} onClick={onTeacher}>⚙ せんせい</button>
+          <div style={{ position: 'fixed', left: '1rem', bottom: '.6rem', color: '#fff', fontSize: '.8rem', textShadow: '0 0 4px #1e3a8a' }}>v{APP_VERSION}</div>
+        </div>
+      );
+    }
+
+    function HeroSelect({ name, cur, onPick }) {
+      const [sel, setSel] = useState(cur || '');
+      const text = `${name}さんは、どの ゆうしゃに なる？`;
+      useEffect(() => { Speech.say(text); }, []);
+      return (
+        <div className="screen mapbg" style={{ alignItems: 'center', justifyContent: 'center', padding: '1.5rem', gap: '1.2rem', ...TITLE_BG }}>
+          <div style={{ maxWidth: '46rem', width: '100%' }}><Kotoha text={text} onTap={() => Speech.say(text)} /></div>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {HEROES.map(h => <button key={h.id} className="opt" style={{ borderColor: sel === h.id ? '#f59e0b' : undefined, background: sel === h.id ? '#fef3c7' : undefined, padding: '.6rem 1.4rem' }} onClick={() => { setSel(h.id); Sound.tap(); Speech.say(h.n); }}>
+              <Pic name={'hero_' + h.id} fb={h.fb} size={150} /><div>{h.n}</div></button>)}
+          </div>
+          <button className="btn big green" disabled={!sel} onClick={() => onPick(sel)}>これに する！</button>
+        </div>
+      );
+    }
+
+    // はじめの おはなし
+    const STORY = [
+      ['maou', '😈', 'ことばの しまに、まおう ゴチャマゼールが やって きた。'],
+      ['m11', '☁️', 'まおうは、ことばを ごちゃごちゃに する のろいで、どうぶつたちを モンスターに して しまった。'],
+      ['kotoha', '🧚', 'わたしは、ことばの ようせい コトハ。ただしい ことばを えらぶと、のろいが とけるよ。いっしょに みんなを たすけよう！'],
+    ];
+    function Story({ onDone }) {
+      const [i, setI] = useState(0);
+      const s = STORY[i];
+      useEffect(() => { Speech.say(s[2]); }, [i]);
+      return (
+        <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', gap: '1.4rem', padding: '1.5rem', background: 'linear-gradient(#1e1b4b, #0f172a)' }}>
+          <div key={i} className="pop"><Pic name={s[0]} fb={s[1]} size={220} className={i < 2 ? 'cursed' : 'float'} /></div>
+          <div className="win" style={{ maxWidth: '46rem', fontSize: '1.5rem' }} onClick={() => Speech.say(s[2])}>{s[2]}</div>
+          <button className="btn big green" onClick={() => { Sound.tap(); if (i < STORY.length - 1) setI(i + 1); else { Speech.stop(); onDone(); } }}>{i < STORY.length - 1 ? 'つぎへ ▶' : 'ぼうけんに しゅっぱつ！'}</button>
+        </div>
+      );
+    }
+
+    function MapScreen({ name, p, settings, go, onStep }) {
+      const shown = PLACES.filter(pl => placeShown(p, pl, settings));
+      const curPlace = shown.find(pl => placeOpen(p, pl, settings) && pl.steps.some(s => !p.cleared[s.id])) || shown.filter(pl => placeOpen(p, pl, settings)).pop() || PLACES[0];
+      const [open, setOpen] = useState(null);
+      const [at, setAt] = useState(curPlace.id);
+      const [walking, setWalking] = useState(false);
+      const L = levelOf(p.xp);
+      const contStep = p.cur && stepOf(p.cur.step) && stepOpen(p, p.cur.step, settings) ? stepOf(p.cur.step) : null;
+      const text = contStep ? `つづきが あるよ。「${contStep.place.n}」を おしてね。` : `いきたい ばしょを おしてね。`;
+      useEffect(() => { Speech.say(text); }, []);
+      const stars = (pl) => pl.steps.filter(s => p.cleared[s.id]).length;
+      const tapPlace = (pl) => {
+        if (walking) return;
+        Sound.tap(); Speech.say(pl.n);
+        if (at === pl.id) { setOpen(pl); return; }
+        setAt(pl.id); setWalking(true);
+        setTimeout(() => { setWalking(false); setOpen(pl); }, 900);
+      };
+      const here = PLACES.find(pl => pl.id === at) || curPlace;
+      return (
+        <div className="screen" style={{ background: '#2a6fe0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', padding: '.4rem .8rem', background: 'rgba(255,255,255,.95)', height: '5.4rem' }}>
+            <HeroFig p={p} size={64} />
+            <div><div style={{ fontWeight: 700, fontSize: '1.2rem' }}>{name}　<span style={{ fontSize: '.95rem', color: '#6d28d9' }}>{titleOf(L.lv)}</span></div><Status p={p} /></div>
+            <Kotoha text={text} onTap={() => Speech.say(text)} size={60} />
+            <button className="btn orange small" onClick={() => go('zukan')}>📖 ずかん</button>
+            <button className="btn gray small" onClick={() => go('names')}>🚪 おわる</button>
+          </div>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+          <div className="mapbg" style={{ position: 'relative', width: 'min(100vw, calc((100vh - 5.4rem) * 1.5))', aspectRatio: '3 / 2', backgroundImage: `url(${IMG}map.webp), linear-gradient(#7dd3fc 0%, #bae6fd 30%, #86efac 30%, #4ade80 100%)`, backgroundSize: '100% 100%' }}>
+            {shown.map(pl => { const ok = placeOpen(p, pl, settings), st = stars(pl);
+              return <div key={pl.id} style={{ position: 'absolute', left: pl.pos[0] + '%', top: pl.pos[1] + '%', transform: 'translate(-50%,-50%)' }}><button disabled={!ok} onClick={() => tapPlace(pl)} className={'opt' + (pl.id === curPlace.id && st < 3 && !walking ? ' glow' : '')}
+                style={{ padding: '.25rem .7rem', textAlign: 'center', fontSize: '1.05rem', lineHeight: 1.4, whiteSpace: 'nowrap', opacity: ok ? 1 : .85, background: ok ? 'rgba(255,255,255,.94)' : '#cbd5e1' }}>
+                <div>{ok ? '' : '🔒 '}{pl.hatten ? '★' : pl.id}　{pl.n}</div>
+                <div style={{ letterSpacing: '.1em' }}>{[0, 1, 2].map(i => <span key={i} style={{ color: i < st ? '#f59e0b' : '#cbd5e1' }}>★</span>)}</div>
+              </button></div>; })}
+            <div style={{ position: 'absolute', left: here.pos[0] + '%', top: here.pos[1] + '%', transform: 'translate(-50%, -135%)', transition: 'left .9s linear, top .9s linear', pointerEvents: 'none', zIndex: 5, filter: 'drop-shadow(0 3px 2px rgba(0,0,0,.4))' }}>
+              <HeroFig p={p} size={74} className={walking ? 'walk' : ''} />
+            </div>
+          </div>
+          </div>
+          {open && (
+            <div className="overlay" onClick={() => setOpen(null)}>
+              <div className="card pop" style={{ padding: '1.2rem', minWidth: 'min(36rem, 94vw)' }} onClick={e => e.stopPropagation()}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '.8rem' }}>
+                  <span style={{ fontSize: '3rem' }}>{open.em}</span>
+                  <div style={{ flex: 1 }}><div style={{ fontSize: '1.6rem', fontWeight: 700 }}>{open.n}</div><div style={{ color: '#64748b' }}>{open.sub}</div></div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '.8rem' }}>
+                  {open.steps.map(s => { const ok = stepOpen(p, s.id, settings), cont = p.cur && p.cur.step === s.id && p.cur.idx > 0;
+                    const mon = s.no < 3 ? open.mons[s.no - 1] : (open.maou || open.boss), known = p.mons.includes(mon.id);
+                    return <button key={s.id} className={'btn ' + (ok ? (p.cleared[s.id] ? 'green' : '') : 'gray')} disabled={!ok} style={{ textAlign: 'left', display: 'flex', gap: '.6rem', alignItems: 'center', padding: '.5rem 1rem' }} onClick={() => onStep(s.id)}>
+                      <span>{ok ? (p.cleared[s.id] ? '⭐' : '⚔️') : '🔒'}</span><span style={{ flex: 1 }}>{s.n}</span>
+                      {cont && <span style={{ background: '#fde047', color: '#422006', borderRadius: 99, padding: '0 .6rem', fontSize: '1rem' }}>つづきから</span>}
+                      <Pic name={mon.id} fb={mon.fb} size={48} className={known ? '' : 'cursed'} />
+                      {p.tre.includes(s.id) ? <Pic name={s.tr.id} fb={s.tr.fb} size={44} /> : <Pic name="chest_c" fb="🎁" size={44} />}
+                    </button>; })}
+                </div>
+                <div style={{ textAlign: 'center', marginTop: '1rem' }}><button className="btn gray small" onClick={() => setOpen(null)}>とじる</button></div>
+              </div>
+            </div>)}
+        </div>
+      );
+    }
+
+    const bgOf = (n) => `url(${IMG}${n}.webp), linear-gradient(#c7d2fe, #e0e7ff)`;
+    function Battle({ name, p, stepId, settings, onProgress, onExit }) {
+      const count = useRef(countOf(p, settings)).current;
+      const step = stepOf(stepId), pl = step.place;
+      const startIdx = useRef(p.cur && p.cur.step === stepId ? Math.min(p.cur.idx, count - 1) : 0).current;
+      const qs = useMemo(() => makeQuestions(stepId, count, p), [stepId]);
+      const mons = useMemo(() => monsFor(step, count), [stepId]);
+      const [idx, setIdx] = useState(startIdx);
+      const [msg, setMsg] = useState('');
+      const [lv, setLv] = useState(0);
+      const [miss, setMiss] = useState(0);
+      const [phase, setPhase] = useState('q'); // q もんだい・ok せいかい・cure のろいが とけた・win クリア
+      const [gain, setGain] = useState(null);
+      const [chest, setChest] = useState(false);
+      const [monAnim, setMonAnim] = useState('');
+      const st = useRef({ kinds: [], hint: 0, t0: Date.now(), miss: 0 });
+      const pRef = useRef(p); pRef.current = p;
+      const startLv = useRef(levelOf(p.xp).lv);
+      const cured = useRef([]);
+      const q = qs[idx], mon = mons[idx];
+      const last = idx === qs.length - 1;
+      const monEnds = last || mons[idx + 1].id !== mon.id; // この もんだいで、この モンスターの のろいが とける
+      const segLeft = mons.slice(idx).findIndex(m => m.id !== mon.id); // のこりの のろい
+      const curseLeft = (segLeft < 0 ? mons.length - idx : segLeft) - (phase === 'q' ? 0 : 1);
+      const say = (t) => { setMsg(t); Speech.say(t); };
+      useEffect(() => {
+        st.current = { kinds: [], hint: 0, t0: Date.now(), miss: 0 }; setLv(0); setMiss(0);
+        const fresh = idx === startIdx || mons[idx - 1].id !== mon.id;
+        say(fresh ? `${mon.n}が あらわれた！ ${q.prompt}` : q.prompt);
+      }, [idx]);
+      const hintTo = (n) => { setLv(n); st.current.hint = Math.max(st.current.hint, n); say(q.hints[n - 1]); };
+      const onMiss = (kind, text) => {
+        Sound.miss(); st.current.miss++; st.current.kinds.push(kind);
+        const m = st.current.miss; setMiss(m);
+        setMonAnim('shake'); setTimeout(() => setMonAnim(''), 450);
+        if (m >= 3 && lv < 3) { setLv(3); st.current.hint = 3; say(text + ' ' + q.hints[2]); } else say(text);
+      };
+      const onCorrect = () => {
+        const s = st.current;
+        Sound.ok(); setPhase('ok');
+        say(pickOne(['せいかい！', 'やったね！', 'すごい！', 'そのとおり！']) + ' ' + q.after);
+        const rec = { id: uid(), stage: stepId, label: q.label, result: s.miss ? '△' : '○', miss: s.miss, hint: s.hint, kinds: [...new Set(s.kinds)].join('・'), secs: Math.round((Date.now() - s.t0) / 1000) };
+        const old = pRef.current, np = { ...old, xp: old.xp + 10, cur: last ? null : { step: stepId, idx: idx + 1 } };
+        // にがてな ことば：まちがえたら ふやし、1かいで 正かい したら へらす
+        const w = { ...(old.weak || {}) }, k = q.pair.key;
+        if (s.miss) w[k] = Math.min(3, (w[k] || 0) + 1); else if (w[k]) { w[k]--; if (!w[k]) delete w[k]; }
+        np.weak = w;
+        if (monEnds) { cured.current.push({ ...mon, isNew: !old.mons.includes(mon.id) }); if (!old.mons.includes(mon.id)) np.mons = [...old.mons, mon.id]; }
+        if (last) {
+          const first = !old.cleared[stepId];
+          np.cleared = { ...old.cleared, [stepId]: (old.cleared[stepId] || 0) + 1 };
+          if (!old.tre.includes(stepId)) np.tre = [...old.tre, stepId];
+          const nl = levelOf(np.xp).lv;
+          setGain({ first, lvUp: nl > startLv.current ? nl : 0, eq: EQUIP.filter(e => e.lv > startLv.current && e.lv <= nl), ending: first && stepId === '7-3' });
+        }
+        onProgress(np, [rec]);
+      };
+      const next = () => {
+        Sound.tap();
+        if (phase === 'ok' && monEnds) {
+          setPhase('cure'); Sound.cure();
+          say(`${mon.n}の のろいが とけた！ ${cured.current[cured.current.length - 1].isNew ? 'なかまに なったよ。' : 'ありがとうと いって いるよ。'}`);
+          return;
+        }
+        if (last) {
+          setPhase('win'); Sound.win();
+          Speech.say(gain && gain.ending ? 'まおうの のろいも とけた！ ことばの しまに、へいわが もどったよ。たからばこを あけよう。' : `${step.n}を クリア！ たからばこを おして、あけよう。`);
+          return;
+        }
+        setPhase('q'); setIdx(idx + 1);
+      };
+      if (phase === 'win') return (
+        <div className="screen mapbg" style={{ alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '1.5rem', backgroundImage: bgOf(pl.bg) }}>
+          <div className="card pop" style={{ padding: '1.2rem 2rem', textAlign: 'center', maxWidth: 'min(56rem, 96vw)', maxHeight: '96vh', overflowY: 'auto' }}>
+            <div style={{ fontSize: '2rem', fontWeight: 700, color: '#b45309' }}>🎉 {gain && gain.ending ? 'ことばの しまに へいわが もどった！' : `${step.n}を クリア！`}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1.5rem', margin: '1rem 0', flexWrap: 'wrap' }}>
+              <HeroFig p={p} size={130} />
+              {!chest
+                ? <button className="glow" style={{ background: 'none', border: 'none' }} onClick={() => { setChest(true); Sound.chest(); Speech.say(`${step.tr.n}を てに いれた！${gain && gain.lvUp ? ` レベル ${gain.lvUp}に なったよ。` : ''}${gain && gain.eq.length ? ` ${gain.eq.map(e => e.n).join('と ')}を もらったよ。` : ''}`); }}>
+                    <Pic name="chest_c" fb="🎁" size={150} /><div style={{ fontSize: '1.3rem', fontWeight: 700 }}>たからばこを おしてね</div></button>
+                : <div style={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.9, textAlign: 'left' }}>
+                    <div className="pop" style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}><Pic name="chest_o" fb="🎁" size={84} /><Pic name={step.tr.id} fb={step.tr.fb} size={96} className="spark" /><span>{step.tr.n}{gain && gain.first ? ' を てに いれた！' : ''}</span></div>
+                    {gain && gain.first && !gain.ending && <div style={{ color: '#15803d' }}>🔓 つぎの みちが ひらいた！</div>}
+                    {gain && gain.lvUp > 0 && <div className="glow" style={{ color: '#7c3aed' }}>⬆ レベル {gain.lvUp} に なった！</div>}
+                    {gain && gain.eq.map(e => <div key={e.id} className="pop" style={{ display: 'flex', alignItems: 'center', gap: '.6rem', color: '#1d4ed8' }}><Pic name={e.id} fb={e.fb} size={64} /><span>そうび「{e.n}」を もらった！</span></div>)}
+                  </div>}
+            </div>
+            {cured.current.length > 0 && <div style={{ background: '#fefce8', border: '3px solid #fde047', borderRadius: '1rem', padding: '.6rem', marginBottom: '1rem' }}>
+              <div style={{ fontSize: '1.2rem', fontWeight: 700 }}>のろいが とけた なかま</div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>{cured.current.map(m => <div key={m.id}><Pic name={m.id} fb={m.fb} size={84} className="float" /><div style={{ fontWeight: 700 }}>{m.n}</div></div>)}</div>
+            </div>}
+            <button className="btn big green" disabled={!chest} onClick={() => { Speech.stop(); onExit(); }}>ちずに もどる</button>
+          </div>
+        </div>);
+      return (
+        <div className="screen" style={{ background: '#e2e8f0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', padding: '.4rem .8rem', backgroundImage: bgOf(pl.bg), backgroundSize: 'cover', backgroundPosition: 'center 70%' }}>
+            <div className={phase === 'ok' ? 'atk' : ''} style={{ textAlign: 'center' }}><HeroFig p={p} size={92} /></div>
+            <Kotoha text={msg} onTap={() => Speech.say(msg)} size={64} />
+            <div style={{ textAlign: 'center', background: 'rgba(255,255,255,.85)', borderRadius: '.8rem', padding: '.2rem .6rem', minWidth: '8rem' }}>
+              <div key={mon.id + phase} className={phase === 'cure' ? 'spark' : (monAnim || 'float')}><Pic name={mon.id} fb={mon.fb} size={96} className={phase === 'cure' ? '' : 'cursed'} /></div>
+              <div style={{ fontWeight: 700, fontSize: '.95rem' }}>{mon.n}</div>
+              <div style={{ fontSize: '.95rem' }}>{phase === 'cure' ? '✨ のろいが とけた！' : <span>のろい {Array.from({ length: Math.max(0, curseLeft) }, (_, i) => <span key={i}>💜</span>)}</span>}</div>
+            </div>
+          </div>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '.8rem', background: '#fff', margin: '.6rem', borderRadius: '1.2rem' }}>
+            {phase === 'cure'
+              ? <div className="pop" style={{ textAlign: 'center' }}><Pic name={mon.id} fb={mon.fb} size={230} className="spark" /><div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#7c3aed' }}>✨ {mon.n}の のろいが とけた！</div></div>
+              : <WordQ key={idx} q={q} lv={lv} onMiss={onMiss} onCorrect={onCorrect} locked={phase !== 'q'} />}
+            {phase !== 'q' && <button className="btn big green glow" onClick={next}>つぎへ ▶</button>}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0 .8rem .7rem' }}>
+            <button className="btn gray small" onClick={() => { Speech.stop(); onExit(); }}>◀ やめる</button>
+            <div style={{ fontWeight: 700, color: '#475569' }}>{pl.n}　{idx + 1} / {qs.length}</div>
+            <div style={{ flex: 1 }} />
+            <Status p={p} />
+            <button className={'btn yellow' + (miss >= 2 && lv < 3 && phase === 'q' ? ' glow' : '')} disabled={lv >= 3 || phase !== 'q'} onClick={() => hintTo(lv + 1)}>💡 ヒント{lv > 0 ? ` ${lv}/3` : ''}</button>
+          </div>
+        </div>
+      );
+    }
+
+    function Zukan({ p, settings, back }) {
+      const L = levelOf(p.xp);
+      // とじて いる「そらの しま」の ものは 出さない
+      const steps = ALL_STEPS.filter(s => placeShown(p, s.place, settings)), monsAll = ALL_MONS.filter(m => placeShown(p, m.place, settings));
+      const [tab, setTab] = useState('tre');
+      const TEXT = { tre: 'あつめた たからものだよ。ステージを クリアすると ふえるよ。', mon: 'のろいが とけて、なかまに なった みんなだよ。', eq: 'レベルが 上がると、そうびが もらえるよ。' };
+      useEffect(() => { Speech.say(TEXT[tab]); }, [tab]);
+      const eqs = equipsOf(p).map(e => e.id);
+      const Cell = ({ id, fb, n, have, sub }) => <div className="card" style={{ padding: '.5rem', textAlign: 'center', width: '8.4rem' }}>
+        <Pic name={id} fb={have ? fb : '❔'} size={86} className={have ? '' : 'unknown'} /><div style={{ fontWeight: 700, fontSize: '.95rem', minHeight: '2.6rem', lineHeight: 1.3 }}>{have ? n : '？？？'}</div>{sub && <div style={{ fontSize: '.8rem', color: '#64748b' }}>{sub}</div>}</div>;
+      const T = ({ id, children }) => <button className={'btn ' + (tab === id ? 'orange' : 'white')} onClick={() => { Sound.tap(); setTab(id); }}>{children}</button>;
+      return (
+        <div className="screen" style={{ background: '#1e293b', padding: '1rem', gap: '.8rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', flexWrap: 'wrap' }}>
+            <button className="btn gray small" onClick={() => { Speech.stop(); back(); }}>◀ ちずへ</button>
+            <T id="tre">💎 たからもの {steps.filter(s => p.tre.includes(s.id)).length}/{steps.length}</T><T id="mon">🐾 なかま {monsAll.filter(m => p.mons.includes(m.id)).length}/{monsAll.length}</T><T id="eq">🛡️ そうび {eqs.length}/{EQUIP.length}</T>
+            <div style={{ flex: 1 }} />
+            <div className="win" style={{ fontSize: '1.1rem' }}>レベル {L.lv}　{titleOf(L.lv)}</div>
+          </div>
+          <Kotoha text={TEXT[tab]} onTap={() => Speech.say(TEXT[tab])} size={64} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.7rem', justifyContent: 'center' }}>
+            {tab === 'tre' && steps.map(s => <Cell key={s.id} id={s.tr.id} fb={s.tr.fb} n={s.tr.n} have={p.tre.includes(s.id)} sub={s.place.n} />)}
+            {tab === 'mon' && monsAll.map(m => <Cell key={m.id} id={m.id} fb={m.fb} n={m.n} have={p.mons.includes(m.id)} sub={m.place.n} />)}
+            {tab === 'eq' && EQUIP.map(e => <Cell key={e.id} id={e.id} fb={e.fb} n={e.n} have={eqs.includes(e.id)} sub={`レベル ${e.lv}`} />)}
+          </div>
+        </div>
+      );
+    }
+
+    function Teacher({ back, onSettings }) {
+      const [pin, setPin] = useState('');
+      const [data, setData] = useState(null);
+      const [err, setErr] = useState('');
+      const [tab, setTab] = useState('rec');
+      const [open, setOpen] = useState(null);
+      const [set, setSet] = useState(null);
+      const [newPin, setNewPin] = useState('');
+      const [note, setNote] = useState('');
+      const load = async (pn) => {
+        try { const d = await api.teacher(pn); if (!d.ok) { setErr('暗証番号が ちがいます'); setPin(''); return; } setData(d); setSet(d.settings); setErr(''); }
+        catch (e) { setErr('読みこめませんでした：' + (e.message || e)); }
+      };
+      const key = (k) => { const np = (pin + k).slice(0, 4); setPin(np); if (np.length === 4) load(np); };
+      if (!data) return (
+        <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', gap: '1rem', background: '#e2e8f0' }}>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>先生用画面　暗証番号（4けた）</div>
+          <div style={{ fontSize: '2.2rem', letterSpacing: '.5em' }}>{'●'.repeat(pin.length).padEnd(4, '○')}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 5rem)', gap: '.6rem' }}>
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => <button key={k} className="btn white" onClick={() => key(String(k))}>{k}</button>)}
+            <button className="btn gray" onClick={() => setPin('')}>消す</button><button className="btn white" onClick={() => key('0')}>0</button><button className="btn gray" onClick={back}>戻る</button>
+          </div>
+          <div style={{ color: '#dc2626', fontWeight: 700, minHeight: '1.5rem' }}>{err}</div>
+        </div>);
+      const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+      const col = (a, b) => !b ? undefined : a / b < .6 ? '#fecaca' : a / b < .8 ? '#fef08a' : '#bbf7d0';
+      const top = (m, n = 3) => Object.keys(m || {}).sort((a, b) => m[b] - m[a]).slice(0, n).map(k => `${k}（${m[k]}）`).join('・');
+      const act = async (f, msg) => { try { await f(); setNote(msg); await load(pin); } catch (e) { setNote('できませんでした：' + (e.message || e)); } };
+      const TabBtn = ({ id, children }) => <button className={'btn small ' + (tab === id ? '' : 'white')} onClick={() => { setTab(id); setNote(''); }}>{children}</button>;
+      return (
+        <div className="screen" style={{ background: '#f1f5f9', padding: '1rem', gap: '.8rem', userSelect: 'text' }}>
+          <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button className="btn gray small" onClick={back}>◀ 戻る</button>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>先生用画面</div>
+            <TabBtn id="rec">📊 記録</TabBtn><TabBtn id="set">⚙ 設定</TabBtn><TabBtn id="data">💾 データ</TabBtn>
+            <span style={{ color: '#64748b', fontSize: '.85rem' }}>v{APP_VERSION}</span>
+          </div>
+          {data.isDefaultPin && <div style={{ background: '#fef3c7', padding: '.4rem .8rem', borderRadius: '.6rem' }}>暗証番号が最初のまま（1234）です。「設定」で変えてください。</div>}
+          {note && <div style={{ background: '#dbeafe', padding: '.4rem .8rem', borderRadius: '.6rem' }}>{note}</div>}
+          {tab === 'rec' && <div className="card" style={{ padding: '1rem', overflowX: 'auto' }}>
+            <div style={{ marginBottom: '.5rem', color: '#475569' }}>名前を押すと、ステージごとの結果と「つまずいた ことば」が出ます。○＝1回で正解。赤：60%未満　黄：60〜79%　緑：80%以上</div>
+            <table className="t"><thead><tr><th>名前</th><th>レベル</th><th>クリア</th><th>なかま</th><th>問題数</th><th>1回で正解</th><th>まちがい</th><th>ヒント</th><th>つまずいた ことば（多い順）</th><th>最後の日</th></tr></thead>
+              <tbody>{data.students.map(s => { const p = parseProgress(s.progress);
+                return <React.Fragment key={s.name}>
+                  <tr><td><button className="btn white small" onClick={() => setOpen(open === s.name ? null : s.name)}>{open === s.name ? '▼' : '▶'} {s.name}</button></td>
+                    <td>{levelOf(p.xp).lv}</td><td>{Object.keys(p.cleared).length} / {ALL_STEPS.length}</td><td>{p.mons.length} / {ALL_MONS.length}</td><td>{s.count}</td><td style={{ background: col(s.ok, s.count) }}>{pct(s.ok, s.count)}</td><td>{s.miss}</td><td>{s.hint}</td><td>{top(s.words)}</td><td>{s.last}</td></tr>
+                  {open === s.name && <tr><td colSpan="10" style={{ background: '#f8fafc' }}>
+                    <table className="t"><thead><tr><th>ステージ</th><th>問題数</th><th>1回で正解</th><th>まちがい</th><th>まちがいの種類</th></tr></thead>
+                      <tbody>{ALL_STEPS.filter(x => s.stages[x.id]).map(x => { const g = s.stages[x.id];
+                        return <tr key={x.id}><td>{x.id}　{x.place.n}：{x.n}{p.cleared[x.id] ? ' ⭐' : ''}</td><td>{g[0]}</td><td style={{ background: col(g[1], g[0]) }}>{pct(g[1], g[0])}</td><td>{g[2]}</td><td>{top(g[3], 4)}</td></tr>; })}
+                        {!Object.keys(s.stages).length && <tr><td colSpan="5">まだ記録がありません</td></tr>}</tbody></table>
+                    <div style={{ fontWeight: 700, margin: '.8rem 0 .3rem' }}>つまずいた ことば（1回で正解できなかった回数）</div>
+                    <div>{top(s.words, 20) || 'まだ ありません'}</div>
+                    <div style={{ fontWeight: 700, margin: '.8rem 0 .3rem' }}>いま「にがて」として、まとめのステージで先に出すことば</div>
+                    <div>{Object.keys(p.weak || {}).join('・') || 'ありません'}</div></td></tr>}
+                </React.Fragment>; })}</tbody></table>
+            <div style={{ marginTop: '.8rem' }}>学級全体で つまずきの多い ことば：{top(data.classWords, 8) || 'まだ ありません'}</div>
+            <div style={{ marginTop: '.4rem' }}>学級全体で多い まちがいの種類：{top(data.classKinds, 6) || 'まだ ありません'}</div>
+          </div>}
+          {tab === 'set' && set && <div style={{ display: 'flex', flexDirection: 'column', gap: '.8rem' }}><div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '46rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1.15rem' }}>クラス全体の設定</div>
+            <label>読み上げの速さ：{set.rate}　<input type="range" min="0.5" max="1.2" step="0.1" value={set.rate} onChange={e => setSet({ ...set, rate: Number(e.target.value) })} />　<button className="btn white small" onClick={() => { Speech.rate = set.rate; Speech.say('「おおきい」と はんたいの いみの ことばは、どれかな？'); }}>🔊 ためす</button></label>
+            <label>文字の大きさ：{[[0.9, '小さめ'], [1, 'ふつう'], [1.15, '大きめ'], [1.3, 'とても大きい']].map(([v, n]) => <button key={v} className={'btn small ' + (set.font === v ? '' : 'white')} style={{ marginRight: '.4rem' }} onClick={() => setSet({ ...set, font: v })}>{n}</button>)}</label>
+            <label>1回の問題の数：{[3, 5, 7].map(v => <button key={v} className={'btn small ' + (set.count === v ? '' : 'white')} style={{ marginRight: '.4rem' }} onClick={() => setSet({ ...set, count: v })}>{v}問</button>)}</label>
+            <label>発展「★ そらの しま」（3年生程度のことば）：<button className={'btn small ' + (set.hatten ? '' : 'white')} onClick={() => setSet({ ...set, hatten: !set.hatten })}>{set.hatten ? '開いている' : '閉じている'}</button></label>
+            <label>効果音：<button className={'btn small ' + (set.sound ? '' : 'white')} onClick={() => setSet({ ...set, sound: !set.sound })}>{set.sound ? '鳴らす' : '鳴らさない'}</button></label>
+            <label>新しい暗証番号（変えるときだけ・数字4けた）：<input value={newPin} onChange={e => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))} style={{ fontSize: '1.2rem', width: '6rem' }} inputMode="numeric" /></label>
+            <div><button className="btn green" onClick={() => act(async () => { await api.saveSettings(pin, { ...set, newPin }); onSettings(set); if (/^\d{4}$/.test(newPin)) { setPin(newPin); setNewPin(''); } }, '設定を保存しました')}>保存する</button></div>
+          </div>
+          <div className="card" style={{ padding: '1rem', overflowX: 'auto' }}>
+            <div style={{ fontWeight: 700, fontSize: '1.15rem' }}>ひとりずつの設定</div>
+            <div style={{ margin: '.3rem 0 .6rem', color: '#475569' }}>えらぶと、すぐに保存されます。子どもが次に名前を選んだときから変わります。</div>
+            <table className="t"><thead><tr><th>名前</th><th>1回の問題の数</th><th>どこまで開くか</th><th>クリア</th><th>はじめからにする</th></tr></thead>
+              <tbody>{data.students.map(s => { const p = parseProgress(s.progress); const sel = { fontSize: '1rem', padding: '.3rem', fontFamily: 'inherit' };
+                const flag = (k, v, msg) => act(() => api.setFlag(pin, s.name, k, v), `${s.name}：${msg}`);
+                return <tr key={s.name}><td style={{ fontWeight: 700 }}>{s.name}</td>
+                  <td><select style={sel} value={p.cnt || 0} onChange={e => flag('cnt', Number(e.target.value), '1回の問題の数を変えました')}><option value={0}>クラスと同じ（{data.settings.count}問）</option>{[3, 5, 7].map(v => <option key={v} value={v}>{v}問</option>)}</select></td>
+                  <td><select style={sel} value={p.unlockAll ? 8 : (p.openTo || 0)} onChange={e => flag('openTo', Number(e.target.value), '開く場所を変えました')}><option value={0}>じゅんばんに</option>{PLACES.filter(pl => pl.id >= 2 && pl.id <= 7).map(pl => <option key={pl.id} value={pl.id}>{pl.id} {pl.n} まで</option>)}<option value={8}>ぜんぶ（★ そらの しま も）</option></select></td>
+                  <td>{Object.keys(p.cleared).length} / {ALL_STEPS.length}</td>
+                  <td><button className="btn orange small" onClick={() => { if (window.confirm(`${s.name} を はじめからにします。\n記録・進み具合・たからもの・なかまが消えます。元に戻せません。\n（この表の設定は残ります）\nほんとうに 消しますか？`)) act(() => api.clear(pin, s.name), `${s.name} を はじめからにしました`); }}>はじめから</button></td></tr>; })}</tbody></table>
+          </div></div>}
+          {tab === 'data' && <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '44rem' }}>
+            <div>記録は、1問ごとに スプレッドシートの「きろく」シートへ 自動で送られています。</div>
+            <div><button className="btn small" onClick={async () => { const r = await api.logRows(pin); if (r.ok) download('kotobajima_kiroku.csv', '﻿' + r.rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n'), 'text/csv'); }}>📄 記録を CSV で書き出す</button></div>
+            <div><button className="btn small" onClick={async () => { const r = await api.backup(pin); if (r.ok) download('kotobajima_backup.json', JSON.stringify(r.data), 'application/json'); }}>💾 進み具合のバックアップを保存する</button></div>
+            <div>バックアップから戻す：<input type="file" accept=".json" onChange={e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const d = JSON.parse(rd.result); act(async () => { const r = await api.restore(pin, d); if (!r.ok) throw new Error('このアプリのバックアップではありません'); }, 'バックアップから戻しました'); } catch (er) { setNote('ファイルを読めませんでした'); } }; rd.readAsText(f); }} /></div>
+            <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: '1rem' }}>
+              <div style={{ fontWeight: 700, color: '#b91c1c' }}>記録を消す（進み具合・たからもの・なかまも消えます。元に戻せません）</div>
+              <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '.5rem' }}>
+                {data.students.map(s => <button key={s.name} className="btn white small" onClick={() => { if (window.confirm(`${s.name} の記録を消します。よろしいですか？`)) act(() => api.clear(pin, s.name), `${s.name} の記録を消しました`); }}>{s.name}</button>)}
+                <button className="btn orange small" onClick={() => { if (window.confirm('全員の記録を消します。よろしいですか？')) act(() => api.clear(pin, ''), '全員の記録を消しました'); }}>全員</button>
+              </div>
+            </div>
+          </div>}
+        </div>
+      );
+    }
+
+    // =====================================================================
+    //  7. アプリ全体
+    // =====================================================================
+    function App() {
+      const [init, setInit] = useState(null);
+      const [err, setErr] = useState('');
+      const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+      const [view, setView] = useState('names');
+      const [name, setName] = useState('');
+      const [p, setP] = useState(null);
+      const [stepId, setStepId] = useState(null);
+      const [round, setRound] = useState(0);
+      const applySettings = (s) => { const n = { ...DEFAULT_SETTINGS, ...s }; setSettings(n); Speech.rate = n.rate; Sound.on = n.sound; document.documentElement.style.fontSize = (16 * n.font) + 'px'; };
+      const loadInit = () => api.init().then(d => { setInit(d); applySettings(d.settings); }).catch(e => setErr(String(e.message || e)));
+      useEffect(() => { loadInit(); api.flush(); const on = () => api.flush(); window.addEventListener('online', on); return () => window.removeEventListener('online', on); }, []);
+      const pick = async (n) => {
+        Sound.tap();
+        let s = ''; try { s = await api.student(n); } catch (e) {}
+        // この たんまつに 新しい しんちょくが のこって いれば、そちらを つかう
+        const a = parseProgress(s), b = parseProgress(safeStore.get('kotobajima_copy_' + n));
+        const pr = b.t > a.t ? (a.flagT > b.t ? copyFlags({ ...b }, a) : b) : a;
+        setName(n); setP(pr); setView(pr.hero ? 'map' : 'hero');
+      };
+      const onProgress = (np, recs) => {
+        np = { ...np, t: Date.now() }; setP(np);
+        const json = JSON.stringify(np); safeStore.set('kotobajima_copy_' + name, json);
+        api.send({ name, progress: json, records: recs, stamp: nowStr(), time: Date.now() });
+      };
+      if (err) return <div style={{ padding: 40, color: '#fff', fontSize: 20 }}>読みこめませんでした。ページを開き直してください。<br />{err}</div>;
+      if (!init) return <div style={{ padding: 60, textAlign: 'center', fontSize: 28, color: '#e0f2fe', fontWeight: 'bold' }}>じゅんび ちゅう…</div>;
+      if (view === 'teacher') return <Teacher back={() => { setView('names'); loadInit(); }} onSettings={applySettings} />;
+      if (view === 'names' || !p) return <NameSelect init={init} onPick={pick} onTeacher={() => { Speech.stop(); setView('teacher'); }} />;
+      if (view === 'hero') return <HeroSelect name={name} cur={p.hero} onPick={(h) => { onProgress({ ...p, hero: h }, []); setView(p.story ? 'map' : 'story'); }} />;
+      if (view === 'story') return <Story onDone={() => { onProgress({ ...p, story: true }, []); setView('map'); }} />;
+      if (view === 'battle') return <Battle key={stepId + ':' + round} name={name} p={p} stepId={stepId} settings={settings} onProgress={onProgress} onExit={() => setView('map')} />;
+      if (view === 'zukan') return <Zukan p={p} settings={settings} back={() => setView('map')} />;
+      return <MapScreen name={name} p={p} settings={settings} go={(v) => { Speech.stop(); if (v === 'names') { setP(null); loadInit(); } setView(v); }} onStep={(id) => { Sound.tap(); setStepId(id); setRound(round + 1); setView('battle'); }} />;
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
