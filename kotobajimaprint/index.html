@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>コトハの ことばの プリント</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4 landscape; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'BIZ UDPGothic', sans-serif; color: #111827; background: #e2e8f0; }
+    /* ---------- 作る ページ（印刷は されません） ---------- */
+    .panel { max-width: 62rem; margin: 0 auto; padding: 1rem 1.2rem 0; }
+    .panel h1 { font-size: 1.5rem; margin: .4rem 0; }
+    .panel h2 { font-size: 1.1rem; margin: 1.1rem 0 .4rem; border-left: 8px solid #f59e0b; padding-left: .5rem; }
+    .box { background: #fff; border-radius: .8rem; padding: .8rem 1rem; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .35rem 0; }
+    .row > b { min-width: 8.5rem; }
+    select, button { font: inherit; }
+    select { padding: .45rem .6rem; border-radius: .5rem; border: 2px solid #94a3b8; font-size: 1.05rem; max-width: 100%; }
+    .btn { border: none; border-radius: .7rem; padding: .55rem 1.1rem; font-weight: 700; background: #e2e8f0; color: #1e293b; box-shadow: 0 4px 0 #94a3b8; cursor: pointer; }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #94a3b8; }
+    .btn.on { background: #f59e0b; color: #fff; box-shadow: 0 4px 0 #b45309; }
+    .btn.go { background: #16a34a; color: #fff; box-shadow: 0 5px 0 #166534; font-size: 1.25rem; padding: .8rem 1.6rem; }
+    .note { font-size: .92rem; color: #475569; line-height: 1.7; }
+    .pdfs { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .3rem .8rem; font-size: .95rem; }
+    .pdfs a { color: #1d4ed8; }
+    .preview { padding: 1rem 0 3rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; overflow-x: auto; }
+    /* ---------- プリント（A4 よこ・たて書き） ---------- */
+    .sheet { width: 297mm; height: 210mm; background: #fff; padding: 8mm 9mm; display: flex; flex-direction: row-reverse; gap: 3mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+    .v { writing-mode: vertical-rl; text-orientation: upright; font-family: 'BIZ UDGothic', 'BIZ UDPGothic', sans-serif; }
+    /* 右の はしら：だいめい・絵 */
+    .col-title { width: 21mm; display: flex; flex-direction: column; align-items: center; gap: 2mm; border: .6mm solid #1e293b; border-radius: 3mm; padding: 2mm 1mm; background: #fefce8; }
+    .col-title img { width: 16mm; height: 16mm; object-fit: contain; }
+    .col-title .ttl { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.2mm; white-space: nowrap; }
+    .col-title .ttl .big { font-size: 6mm; font-weight: 700; letter-spacing: .3mm; }
+    .col-title .ttl .sub { font-size: 4mm; font-weight: 700; color: #334155; }
+    /* なまえの はしら */
+    .col-name { width: 14mm; display: flex; flex-direction: column; gap: 2mm; }
+    .nbox { border: .5mm solid #1e293b; border-radius: 2mm; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 1.5mm 0; font-size: 4.2mm; font-weight: 700; white-space: nowrap; }
+    .nbox.s { height: 24mm; } .nbox.name { flex: 1; align-items: flex-start; }
+    .nbox.name::after { content: ''; }
+    /* せつめいの はしら */
+    .col-inst { width: 11mm; display: flex; align-items: flex-start; justify-content: center; font-size: 4.6mm; font-weight: 700; line-height: 1.25; padding-top: 1mm; }
+    .col-inst.mix { font-size: 4.1mm; }
+    .col-inst b.h { color: #c2410c; } .col-inst b.n { color: #15803d; }
+    /* もんだい */
+    .qs { flex: 1; min-width: 0; display: grid; direction: rtl; gap: 2.5mm 2mm; }
+    .q { direction: ltr; min-width: 0; min-height: 0; border: .4mm solid #94a3b8; border-radius: 3mm; padding: 1.5mm 1.2mm; display: flex; flex-direction: column; align-items: center; gap: var(--gap); }
+    .q .head { display: flex; align-items: center; gap: 1.5mm; font-weight: 700; font-size: var(--fh); white-space: nowrap; }
+    .q .no { width: 1.5em; height: 1.5em; border-radius: 50%; background: #1e293b; color: #fff; display: flex; align-items: center; justify-content: center; }
+    .q .kind { border-radius: 99mm; padding: .2mm 2.2mm; color: #fff; }
+    .q .kind.h { background: #c2410c; } .q .kind.n { background: #15803d; }
+    .q .word { flex: 0 0 var(--hw); border: .7mm solid #1e293b; border-radius: 2.5mm; padding: 1.5mm 2mm; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; white-space: nowrap; }
+    .q .w { font-size: var(--fw); font-weight: 700; line-height: 1.1; }
+    .q .ex { font-size: var(--fe); color: #334155; line-height: 1.15; margin-right: .4mm; max-height: 100%; white-space: normal; word-break: keep-all; }
+    .q .ex:empty { display: none; }
+    .q .arrow { font-size: var(--fh); line-height: 1; font-weight: 700; }
+    .q .arrow.h { color: #c2410c; } .q .arrow.n { color: #15803d; }
+    .q .arrow span { display: inline-block; transform: rotate(90deg); }
+    .q .opts { flex: 1; min-height: 0; align-self: stretch; display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-start; gap: var(--og); }
+    .q .opt { position: relative; border: .3mm dashed #94a3b8; border-radius: 2.5mm; padding: 2mm .6mm; max-height: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; white-space: nowrap; }
+    .q .opt .w { font-size: var(--fc); }
+    .q .opt.ok::after { content: ''; position: absolute; inset: -.6mm; border: 1mm solid #dc2626; border-radius: 50% / 14%; }
+    .n3 { --fh: 5.4mm; --fw: 11mm; --fe: 4.4mm; --fc: 11.5mm; --hw: 70mm; --gap: 2mm; --og: 5mm; --exh: 6.6em; }
+    .n5 { --fh: 4.4mm; --fw: 9.4mm; --fe: 3.3mm; --fc: 10mm; --hw: 68mm; --gap: 2mm; --og: 1.2mm; --exh: 9em; }
+    /* 3もん・5もん：えらぶ ことばを 大きく して、れいは ことばの 下に 小さく 入れる */
+    .n3 .opt, .n5 .opt { flex-direction: row; align-items: center; justify-content: flex-start; padding: 2.5mm .6mm; }
+    .n3 .opt .ex, .n5 .opt .ex { margin: 2mm 0 0; max-height: var(--exh); }
+    .n8 { --fh: 3.6mm; --fw: 5.6mm; --fe: 2.9mm; --fc: 5.4mm; --hw: 38mm; --gap: 1mm; --og: 2mm; }
+    .n10 { --fh: 3.4mm; --fw: 5.6mm; --fe: 2.7mm; --fc: 5.2mm; --hw: 38mm; --gap: 1mm; --og: 1mm; }
+    .stamp { position: absolute; left: 9mm; bottom: 7mm; border: 1mm solid #dc2626; color: #dc2626; border-radius: 2mm; font-weight: 700; font-size: 6mm; padding: .5mm 3mm; background: #fff; transform: rotate(-6deg); z-index: 2; }
+    @media print {
+      body { background: #fff; }
+      .noprint { display: none !important; }
+      .preview { padding: 0; display: block; overflow: visible; }
+      .sheet { box-shadow: none; }
+      .sheet:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="panel noprint">
+    <h1>🧚 コトハの ことばの プリント</h1>
+    <div class="note">アプリ「コトハと ことばの モンスターじま」と同じ ことばの プリントです。A4よこ・たて書き。下で えらんで、「いんさつ・PDFに ほぞん」を押します。</div>
+    <h2>① えらぶ</h2>
+    <div class="box">
+      <div class="row"><b>ステージ</b><select id="selStep"></select></div>
+      <div class="row"><b>もんだいの かず</b><span id="btnCount"></span></div>
+      <div class="row"><b>こたえの ページ</b><span id="btnAns"></span></div>
+      <div class="row"><b>もんだいを かえる</b><button class="btn" id="btnVar">🔄 べつの もんだいに する</button><span class="note" id="varNote"></span></div>
+    </div>
+    <h2>② いんさつ する</h2>
+    <div class="box">
+      <div class="row"><button class="btn go" id="btnPrint">🖨 いんさつ・PDFに ほぞん</button></div>
+      <div class="note">
+        ・出てきた画面で、用紙「A4」、向き「横」、余白「なし」、「背景のグラフィック」に ✓ を入れます。<br>
+        ・PDF にするときは、送信先（プリンター）で「PDF に保存」を選びます。<br>
+        ・「がつ・にち」「ねん」「なまえ」の わくは、空いています。
+      </div>
+    </div>
+    <h2>③ できあがった PDF（もんだい 5もん・こたえ つき）</h2>
+    <div class="box"><div class="pdfs" id="pdfs"></div></div>
+    <h2>④ プリントの 見本（下に 出ます）</h2>
+  </div>
+  <div class="preview" id="preview"></div>
+
+  <script src="data.js"></script>
+  <script>
+    'use strict';
+    const KJ = window.KJ;
+    const IMG = '../kotobajima/img/';
+    const COUNTS = [3, 5, 8, 10];
+    const TNAME = { h: 'はんたいの いみ', n: 'にた いみ' };
+    const STEPS = KJ.places.flatMap(p => p.steps.map((n, i) => ({ id: p.id + '-' + (i + 1), n, no: i + 1, place: p })));
+    const stepOf = (id) => STEPS.find(s => s.id === id);
+    // PDF の なまえ（tools/make-pdf.js も おなじ きまりで 作ります）
+    const pdfName = (s) => 'ことばプリント_' + s.id + '_' + (s.place.n + '_' + s.n).replace(/[ 　（）]/g, '') + '.pdf';
+
+    // ---- いつも おなじ ならびに なる くじ（ステージ・かず・ばんごうで きまる） ----
+    function rngOf(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+      let a = h >>> 0;
+      return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+    const shuffle = (a, r) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+    // ---- もんだいを つくる ----
+    function makeQuestions(stepId, n, v) {
+      const r = rngOf(stepId + '|' + n + '|' + v);
+      const homes = KJ.words[stepId] ? [stepId] : KJ.pools[stepId];
+      const pairs = homes.flatMap(h => KJ.words[h].map(p => ({ ...p, home: h })));
+      const useTrap = Number(stepId.split('-')[0]) >= 6 && Number(stepId.split('-')[0]) <= 7;
+      let items;
+      if (homes.length === 1) {
+        // 1つの ステージ（5組）：まず 5組を 1回ずつ。6もんめ からは、むきを ぎゃくに して 出す
+        const first = shuffle(pairs, r).map(p => ({ p, rev: r() < 0.5 }));
+        const second = shuffle(first, r).map(it => ({ p: it.p, rev: !it.rev }));
+        items = [...first, ...second];
+      } else {
+        // まとめ：はんたいと にた いみが まざる ときは、かわりばんこに 出す
+        const hs = shuffle(pairs.filter(p => p.t === 'h'), r), ns = shuffle(pairs.filter(p => p.t === 'n'), r);
+        const mix = []; for (let i = 0; i < Math.max(hs.length, ns.length); i++) { if (hs[i]) mix.push(hs[i]); if (ns[i]) mix.push(ns[i]); }
+        items = mix.map(p => ({ p, rev: r() < 0.5 }));
+      }
+      return items.slice(0, n).map(({ p, rev }) => {
+        const from = rev ? p.y : p.x, to = rev ? p.x : p.y;
+        const others = shuffle(KJ.words[p.home].filter(q => !(q.x.w === p.x.w && q.y.w === p.y.w)).flatMap(q => [q.x, q.y]), r)
+          .filter(c => !p.ng.includes(c.w) && c.w !== from.w && c.w !== to.w);
+        const ds = [];
+        if (useTrap && from.trap && from.trap !== to.w) ds.push({ w: from.trap, ex: '' });
+        others.forEach(c => { if (ds.length < 2 && !ds.some(d => d.w === c.w)) ds.push({ w: c.w, ex: c.ex }); });
+        return { t: p.t, from, opts: shuffle([{ w: to.w, ex: to.ex, ok: true }, ...ds], r) };
+      });
+    }
+
+    // ---- プリントを かく ----
+    const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function sheetHtml(step, n, v, answer) {
+      const qs = makeQuestions(step.id, n, v);
+      const kinds = [...new Set(qs.map(q => q.t))];
+      const cols = n <= 5 ? n : Math.ceil(n / 2), rows = n <= 5 ? 1 : 2;
+      const pl = step.place, mon = step.no === 3 ? (pl.maou || pl.boss) : pl.mons[step.no - 1];
+      const inst = kinds.length === 1
+        ? `□の ことばと、<b class="${kinds[0]}">${TNAME[kinds[0]]}</b>の ことばを えらんで、○を つけましょう。`
+        : `□の ことばと、<b class="h">はんたいの いみ</b>・<b class="n">にた いみ</b>の ことばを えらんで、○を つけましょう。`;
+      const q = (x, i) => `
+        <div class="q">
+          <div class="head"><span class="no">${i + 1}</span><span class="kind ${x.t}">${x.t === 'h' ? 'はんたい' : 'にた いみ'}</span></div>
+          <div class="word v"><div class="w">${esc(x.from.w)}</div><div class="ex">${esc(x.from.ex)}</div></div>
+          <div class="arrow ${x.t}">${x.t === 'h' ? '↕' : '<span>＝</span>'}</div>
+          <div class="opts">${x.opts.map(o => `<div class="opt v${answer && o.ok ? ' ok' : ''}"><div class="w">${esc(o.w)}</div><div class="ex">${esc(o.ex)}</div></div>`).join('')}</div>
+        </div>`;
+      return `
+        <div class="sheet n${n}">
+          ${answer ? '<div class="stamp">こたえ</div>' : ''}
+          <div class="col-title">
+            <img src="${IMG}kotoha.webp" alt="">
+            <div class="ttl v"><div class="big">コトハの ことばの プリント</div><div class="sub">${esc(pl.id + ' ' + pl.n)}　${esc(step.n)}</div></div>
+            <img src="${IMG}${mon}.webp" alt="">
+          </div>
+          <div class="col-name">
+            <div class="nbox s v"><span>がつ</span></div>
+            <div class="nbox s v"><span>にち</span></div>
+            <div class="nbox s v"><span>ねん</span></div>
+            <div class="nbox name v"><span>なまえ</span></div>
+          </div>
+          <div class="col-inst v${kinds.length > 1 ? ' mix' : ''}"><div>${inst}</div></div>
+          <div class="qs" style="grid-template-columns: repeat(${cols}, 1fr); grid-template-rows: repeat(${rows}, 1fr);">${qs.map(q).join('')}</div>
+        </div>`;
+    }
+
+    // ---- 作る ページ ----
+    const qp = new URLSearchParams(location.search);
+    const state = {
+      s: qp.get('s') || '1-1',                                   // ステージ（all で ぜんぶ）
+      n: COUNTS.includes(Number(qp.get('n'))) ? Number(qp.get('n')) : 5,
+      v: Number(qp.get('v')) || 0,                                // もんだいの ばんごう（0 が PDF と おなじ）
+      ans: qp.get('ans') !== '0',
+    };
+    if (state.s !== 'all' && !stepOf(state.s)) state.s = '1-1';
+    const $ = (id) => document.getElementById(id);
+    function render() {
+      const list = state.s === 'all' ? STEPS : [stepOf(state.s)];
+      $('preview').innerHTML = list.map(st => sheetHtml(st, state.n, state.v, false) + (state.ans ? sheetHtml(st, state.n, state.v, true) : '')).join('');
+      $('btnCount').innerHTML = COUNTS.map(c => `<button class="btn${c === state.n ? ' on' : ''}" data-n="${c}">${c}もん</button>`).join(' ');
+      $('btnAns').innerHTML = [[true, 'つける'], [false, 'つけない']].map(([b, t]) => `<button class="btn${b === state.ans ? ' on' : ''}" data-a="${b ? 1 : 0}">${t}</button>`).join(' ');
+      $('varNote').textContent = state.v ? `（${state.v + 1}つめの もんだい）` : '（はじめの もんだい。できあがった PDF と おなじ）';
+      document.title = state.s === 'all' ? 'ことばプリント_ぜんぶ' : pdfName(stepOf(state.s)).replace('.pdf', '');
+    }
+    $('selStep').innerHTML = KJ.places.map(p => `<optgroup label="${p.id} ${p.n}（${p.sub}）">` + p.steps.map((n, i) => `<option value="${p.id}-${i + 1}">${p.id}-${i + 1}　${n}</option>`).join('') + '</optgroup>').join('') + '<option value="all">ぜんぶ（24ステージ）</option>';
+    $('selStep').value = state.s;
+    $('selStep').onchange = (e) => { state.s = e.target.value; render(); };
+    $('btnCount').onclick = (e) => { const n = e.target.dataset.n; if (n) { state.n = Number(n); render(); } };
+    $('btnAns').onclick = (e) => { const a = e.target.dataset.a; if (a !== undefined) { state.ans = a === '1'; render(); } };
+    $('btnVar').onclick = () => { state.v++; render(); };
+    $('btnPrint').onclick = () => { try { window.print(); } catch (e) {} };
+    $('pdfs').innerHTML = '<a href="pdf/ことばプリント_ぜんぶ.pdf" target="_blank">📚 ぜんぶ（24ステージ）</a>' + STEPS.map(s => `<a href="pdf/${encodeURI(pdfName(s))}" target="_blank">${s.id}　${s.place.n}：${s.n}</a>`).join('');
+    render();
+  </script>
+</body>
+</html>
