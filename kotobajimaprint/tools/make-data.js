@@ -14,7 +14,8 @@ const { WORDS, STEP_POOL, PLACES } = box.out;
 const data = {
   words: Object.fromEntries(Object.keys(WORDS).map(id => [id, WORDS[id].map(q => ({ t: q.t, x: { w: q.x.w, ex: q.x.ex, trap: q.x.trap || '' }, y: { w: q.y.w, ex: q.y.ex, trap: q.y.trap || '' }, ng: q.ng }))])),
   pools: STEP_POOL,
-  places: PLACES.map(p => ({ id: p.id, n: p.n, sub: p.sub, hatten: !!p.hatten, mons: p.mons.map(m => m.id), boss: p.boss.id, maou: p.maou ? p.maou.id : '', steps: p.steps.map(s => s[0]) })),
+  // 「あべこべの たに」（side。ぶんの もんだい）は、この プリントには 入れません
+  places: PLACES.filter(p => !p.side).map(p => ({ id: p.id, n: p.n, sub: p.sub, hatten: !!p.hatten, mons: p.mons.map(m => m.id), boss: p.boss.id, maou: p.maou ? p.maou.id : '', steps: p.steps.map(s => s[0]) })),
 };
 const pairs = Object.values(data.words).reduce((a, l) => a + l.length, 0);
 fs.writeFileSync(path.join(__dirname, '..', 'data.js'), '// アプリ（kotobajima/index.html）から tools/make-data.js で 作った ファイルです。手で 直しません。\nwindow.KJ = ' + JSON.stringify(data) + ';\n');

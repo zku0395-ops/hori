@@ -85,7 +85,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.2.0';
+    const APP_VERSION = '1.3.0';
     const IMG = window.KOTOBAJIMA_BASE + 'img/';
 
     // =====================================================================
@@ -262,6 +262,48 @@
     const TMARK = { h: '↔', n: '＝' };
     const TCOL = { h: '#ea580c', n: '#15803d' };
 
+    // ---------------------------------------------------------------------
+    //  「しかし」の ぶん（9 あべこべの たに）
+    //     S(まえの ぶんの はじめ, ことばA, おわり, あとの ぶんの はじめ, ことばB, おわり, ちがう ことば, えA, えB, どちらが 先でも よい)
+    //     「（まえ）ことばA（おわり）。しかし、（あと）ことばB（おわり）。」と なる。ことばA と ことばB は はんたいの いみ。
+    //     えらぶ ことばは、ことばA・ことばB・ちがう ことば の 3つ。
+    //     どちらが 先でも よい：まえの （　）に ことばB を 入れても 正かいに する ぶん（あかぐみは かった／まけた など）
+    // ---------------------------------------------------------------------
+    const S = (ap, x, aq, bp, y, bq, d, ea, eb, free) => ({ t: 's', a: [ap, x, aq], b: [bp, y, bq], d, em: [ea, eb], free: !!free, key: 'しかし:' + x + '/' + y });
+    const SENTS = {
+      '9-1': [
+        S('ぞうは ', 'おおきい', '', 'ありは ', 'ちいさい', '', 'ながい', '🐘', '🐜'),
+        S('いわは ', 'おもい', '', 'はねは ', 'かるい', '', 'あかるい', '🪨', '🪶'),
+        S('キリンの くびは ', 'ながい', '', 'うさぎの しっぽは ', 'みじかい', '', 'おもい', '🦒', '🐇'),
+        S('なつは ', 'あつい', '', 'ふゆは ', 'さむい', '', 'おもい', '☀️', '⛄'),
+        S('ライオンは ', 'つよい', '', 'ねずみは ', 'よわい', '', 'あつい', '🦁', '🐭'),
+        S('ひるは ', 'あかるい', '', 'よるは ', 'くらい', '', 'おもい', '🌞', '🌙'),
+        S('しんかんせんは ', 'はやい', '', 'かめは ', 'おそい', '', 'あかるい', '🚄', '🐢'),
+        S('ビルは ', 'たかい', '', 'いぬごやは ', 'ひくい', '', 'あつい', '🏢', '🛖'),
+      ],
+      '9-2': [
+        S('きょう かった くつは ', 'あたらしい', '', 'むかしの くつは ', 'ふるい', '', 'あまい', '👟', '🥾'),
+        S('となりの いえは ', 'ちかい', '', 'つきは ', 'とおい', '', 'あまい', '🏠', '🌕'),
+        S('うみは みずが ', 'おおい', '', 'さばくは みずが ', 'すくない', '', 'ながい', '🌊', '🏜️'),
+        S('うんどうじょうは ', 'ひろい', '', 'おしいれは ', 'せまい', '', 'あまい', '🏟️', '🚪'),
+        S('あかぐみは ', 'かった', '', 'しろぐみは ', 'まけた', '', 'ねた', '🔴', '⚪', true),
+        S('やおやさんは やさいを ', 'うる', '', 'おきゃくさんは やさいを ', 'かう', '', 'なげる', '🧑‍🌾', '🛒'),
+        S('ねこは そとに ', 'でた', '', 'いぬは いえに ', 'はいった', '', 'たべた', '🐈', '🐕'),
+        S('おにいさんは ', 'わらった', '', 'あかちゃんは ', 'ないた', '', 'ねた', '😄', '😭', true),
+      ],
+      '9-3': [
+        S('ほんは つくえの ', 'うえ', 'に ある', 'かばんは つくえの ', 'した', 'に ある', 'なか', '📚', '🎒', true),
+        S('あめの ひは いえの ', 'なか', 'で あそぶ', 'はれの ひは いえの ', 'そと', 'で あそぶ', 'うえ', '☔', '🌞'),
+        S('おとうさんは ', 'おとな', 'だ', 'いもうとは ', 'こども', 'だ', 'ともだち', '👨', '👧'),
+        S('あさ、まどを ', 'あける', '', 'よる、まどを ', 'しめる', '', 'たべる', '🌅', '🌙', true),
+        S('せんせいは ', 'たって', ' いる', 'みんなは ', 'すわって', ' いる', 'およいで', '🧑‍🏫', '🪑', true),
+      ],
+    };
+    // ステージごとの ぶんの あつまり（2 は 1 の ぶんも 出す。3 は ぜんぶ）
+    const SENT_POOL = { '9-1': ['9-1'], '9-2': ['9-1', '9-2'], '9-3': ['9-1', '9-2', '9-3'] };
+    const SCOL = '#7c3aed';
+    const sentText = (s, wa, wb) => `${s.a[0]}${wa}${s.a[2]}。しかし、${s.b[0]}${wb}${s.b[2]}。`;
+
     // =====================================================================
     //  3. ばしょ・モンスター・たからもの・そうび・レベル
     // =====================================================================
@@ -291,6 +333,10 @@
       { id: 8, n: 'そらの しま', em: '☁️', pos: [88, 90], bg: 'bg8', sub: 'はってん', hatten: true,
         mons: [M('m81', 'クモウサギ', '🐇'), M('m82', 'カミナリコ', '⚡'), M('m83', 'ニジトリ', '🦜')], boss: M('b8', 'ソラリュウ', '🐉'),
         steps: [['はんたいの ことば（はってん）', 't81', 'ほしの かけら', '⭐'], ['にた いみの ことば（はってん）', 't82', 'つきの ペンダント', '🌙'], ['そらの ぬし', 't83', 'たいようの トロフィー', '🏆']] },
+      // side：よりみちの ばしょ。「3 みずうみの はし」を クリアすると ひらく（じゅんばんの 外）
+      { id: 9, n: 'あべこべの たに', em: '🏞️', pos: [87, 62], bg: 'bg9', sub: '「しかし」の ぶん（はんたいの ことば）', side: true,
+        mons: [M('m91', 'サカダチザル', '🐒'), M('m92', 'ウラオモテン', '🦝'), M('m93', 'ヤマビコン', '🗣️')], boss: M('b9', 'アベコベおう', '🐐'),
+        steps: [['「しかし」の ぶん 1', 't91', 'あかあおの ほうせき', '💠'], ['「しかし」の ぶん 2', 't92', 'さかさまの コンパス', '🧭'], ['たにの ぬし', 't93', 'かけはしの メダル', '🎖️']] },
     ];
     PLACES.forEach(pl => { pl.steps = pl.steps.map((s, i) => ({ id: pl.id + '-' + (i + 1), n: s[0], tr: { id: s[1], n: s[2], fb: s[3] }, place: pl, no: i + 1 })); });
     const ALL_STEPS = PLACES.flatMap(p => p.steps);
@@ -325,6 +371,8 @@
       const s = stepOf(id); if (!s) return false;
       if (p.unlockAll) return true;
       if (s.place.hatten) { if (!st.hatten) return false; return s.no === 1 || !!p.cleared[s.place.id + '-' + (s.no - 1)]; }
+      // あべこべの たに：「3 みずうみの はし」を クリアすると ひらく（先生が 4 より 先まで 開いた ときも）
+      if (s.place.side) { if (p.openTo >= 4) return true; if (!p.cleared['3-3']) return false; return s.no === 1 || !!p.cleared[s.place.id + '-' + (s.no - 1)]; }
       if (p.openTo && s.place.id <= p.openTo) return true;
       const i = ALL_STEPS.findIndex(x => x.id === id);
       return i === 0 || !!p.cleared[ALL_STEPS[i - 1].id];
@@ -357,7 +405,42 @@
         after: t === 'h' ? `「${from.w}」の はんたいは「${to.w}」。「${from.ex}」と「${to.ex}」。` : `「${from.w}」と「${to.w}」は、にた いみ。「${from.ex}」と「${to.ex}」。`,
       };
     }
+    // 「しかし」の ぶんの もんだい。both：まえの （　）も えらぶ（まえ → あと の じゅんに 1つずつ）
+    function mkS(s, both) {
+      const [x, y] = [s.a[1], s.b[1]];
+      const q = {
+        s, pair: s, t: 's', both, part: both ? 0 : 1, fx: x,
+        optsA: shuffle([x, y, s.d]), optsB: shuffle([x, y, s.d]),
+        label: 'しかし:' + x + '→' + y,
+        get front() { return this.fx; }, get back() { return this.fx === x ? y : x; },
+        get prompt() {
+          return this.part === 0 ? `はじめの ぶんから かんがえよう。「${s.a[0]}なになに${s.a[2]}。」 「なになに」に はいる ことばは、どれかな？`
+            : `「${s.a[0]}${this.front}${s.a[2]}。しかし、${s.b[0]}なになに${s.b[2]}。」 「なになに」に はいる ことばは、どれかな？`;
+        },
+        get hints() {
+          return this.part === 0 ? [
+            `えを みて かんがえよう。「${s.a[0].trim()}」に あう ことばは、どれかな。`,
+            `まちがいを 1つ けしたよ。のこりの ことばを、ぶんに いれて よんで みよう。`,
+            `こたえは「${x}」。ひかって いる ことばを おそう。`,
+          ] : [
+            `「しかし」の あとは、まえの ぶんと はんたいの ことに なるよ。「${this.front}」の はんたいは、なにかな。`,
+            `「${this.front}」と ぎゃくの いみの ことばを さがそう。まちがいを 1つ けしたよ。`,
+            `こたえは「${this.back}」。ひかって いる ことばを おそう。`,
+          ];
+        },
+        get after() { return `「${this.front}」の はんたいは「${this.back}」。${sentText(s, this.front, this.back)}`; },
+      };
+      return q;
+    }
     function makeQuestions(stepId, n, p) {
+      if (SENT_POOL[stepId]) {
+        const pool = SENT_POOL[stepId].flatMap(id => SENTS[id]);
+        // 2 と 3 は、その ステージで 新しく 出る ぶんを 先に 入れる
+        const own = shuffle(SENTS[stepId]), weak = shuffle(pool.filter(q => (p.weak || {})[q.key])).slice(0, 2);
+        let list = [...new Set([...weak, ...own.slice(0, Math.max(2, n - 2 - weak.length)), ...shuffle(pool)])];
+        while (list.length < n) list = [...list, ...shuffle(pool)];
+        return shuffle(list.slice(0, n)).map((s, i) => mkS(s, stepId === '9-2' || (stepId === '9-3' && i % 2 === 1)));
+      }
       const place = Number(stepId.split('-')[0]);
       const pool = WORDS[stepId] || poolOf(STEP_POOL[stepId]);
       const nChoice = place >= 6 ? 4 : 3, trap = place >= 6;
@@ -423,6 +506,52 @@
               return <button key={i} className={'opt' + (isOff ? ' off' : '') + (done && o.ok ? ' right' : lv >= 3 && o.ok ? ' hintok glow' : '')} disabled={isOff || locked || done} onClick={() => choose(o, i)} style={{ minWidth: '13rem', padding: '.9rem 1.4rem' }}>
                 <div className="word">{o.w}</div>
                 {lv >= 1 && o.ex && <div style={{ fontSize: '1.2rem', color: '#64748b', fontWeight: 400 }}>{o.ex}</div>}
+              </button>; })}
+          </div>
+        </div>
+      );
+    }
+
+    // 「しかし」の ぶんの もんだい（あべこべの たに）
+    function ShikashiQ({ q, lv, onMiss, onCorrect, onPart, locked }) {
+      const s = q.s;
+      const [part, setPart] = useState(() => { q.part = q.both ? 0 : 1; q.fx = s.a[1]; return q.part; });
+      const [off, setOff] = useState([]);
+      const [done, setDone] = useState(false);
+      const hidden = useRef(-1);
+      const opts = part === 0 ? q.optsA : q.optsB;
+      const isOk = (w) => part === 0 ? (w === s.a[1] || (s.free && w === s.b[1])) : w === q.back;
+      if (lv >= 2 && hidden.current < 0) hidden.current = opts.findIndex((w, i) => !isOk(w) && !off.includes(i));
+      const choose = (w, i) => {
+        if (locked || done) return;
+        if (isOk(w)) {
+          if (part === 0) { Sound.ok(); q.fx = w; q.part = 1; hidden.current = -1; setOff([]); setPart(1); onPart(q.prompt); return; }
+          setDone(true); onCorrect(); return;
+        }
+        setOff([...off, i]);
+        if (part === 0) onMiss('まえの ぶん', `「${s.a[0]}${w}${s.a[2]}。」は、ちがうよ。えを みて、もう いちど えらぼう。`);
+        else if (w === q.front) onMiss('おなじ ことばを えらんだ', `「${w}」は、まえの ぶんと おなじだよ。「しかし」の あとは、はんたいの いみの ことばが はいるよ。`);
+        else onMiss('ほかの ことば', `「${w}」は、「${q.front}」の はんたいでは ないよ。もう いちど えらぼう。`);
+      };
+      const Blank = ({ word, active, ok }) => <span className={active ? 'glow' : ''} style={{ display: 'inline-block', minWidth: '6.5rem', textAlign: 'center', margin: '0 .3rem', padding: '0 .7rem', borderRadius: '.8rem',
+        border: word ? `4px solid ${ok ? '#16a34a' : '#ea580c'}` : `4px dashed ${active ? SCOL : '#94a3b8'}`, background: word ? (ok ? '#dcfce7' : '#fff7ed') : '#fff', color: word ? (ok ? '#15803d' : '#c2410c') : '#94a3b8' }}>{word || (active ? '？' : '　')}</span>;
+      const Line = ({ em, pre, post, children }) => <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', fontSize: '2.3rem', fontWeight: 700, lineHeight: 1.5, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: '2.8rem' }}>{em}</span><span>{pre}{children}{post}。</span></div>;
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.1rem', width: '100%' }}>
+          <div style={{ background: SCOL, color: '#fff', borderRadius: 99, padding: '.3rem 1.6rem', fontSize: '1.7rem', fontWeight: 700 }}>↔　「しかし」の ぶん</div>
+          <div style={{ border: `5px solid ${SCOL}`, borderRadius: '1.2rem', padding: '.6rem 1.4rem', background: '#faf5ff', display: 'flex', flexDirection: 'column', gap: '.2rem' }}>
+            <Line em={s.em[0]} pre={s.a[0]} post={s.a[2]}><Blank word={part === 0 ? '' : q.front} active={part === 0} /></Line>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', paddingLeft: '.4rem' }}>
+              <span style={{ background: SCOL, color: '#fff', borderRadius: '.7rem', padding: '0 1rem', fontSize: '2rem', fontWeight: 700 }}>しかし、</span>
+              <span style={{ fontSize: '1.15rem', color: '#6b21a8' }}>（「でも」と おなじ いみ）</span>
+            </div>
+            <Line em={s.em[1]} pre={s.b[0]} post={s.b[2]}><Blank word={done ? q.back : ''} active={part === 1 && !done} ok={done} /></Line>
+          </div>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {opts.map((w, i) => { const isOff = off.includes(i) || (i === hidden.current && !isOk(w)), ok = isOk(w) && !(part === 0 && w !== s.a[1]);
+              return <button key={part + ':' + i} className={'opt' + (isOff ? ' off' : '') + (done && ok ? ' right' : lv >= 3 && ok ? ' hintok glow' : '')} disabled={isOff || locked || done} onClick={() => choose(w, i)} style={{ minWidth: '13rem', padding: '.9rem 1.4rem' }}>
+                <div className="word">{w}</div>
               </button>; })}
           </div>
         </div>
@@ -587,11 +716,12 @@
 
     // =====================================================================
     // みんなで たしかめよう（ゲームの まえに、先生が 大きな 画面に うつして つかう。きろくは とらない）
-    //   はんたいの いみ（れい 2つ）→ にた いみ（れい 2つ）→ みんなで こたえよう（4もん）→ おわり
+    //   はんたいの いみ（れい 2つ）→ にた いみ（れい 2つ）→ 「しかし」の ぶん（れい 1つ）→ みんなで こたえよう（5もん）→ おわり
     // =====================================================================
     const KIND = {
       h: { n: 'はんたいの いみの ことば', sym: '↔', col: '#ea580c', bg: '#fff7ed', exp: 'いみが ぎゃくに なる ことばだよ。' },
       n: { n: 'にた いみの ことば', sym: '＝', col: '#16a34a', bg: '#f0fdf4', exp: 'いみが だいたい おなじ ことばだよ。' },
+      s: { n: '「しかし」の ぶん', sym: '↔', col: '#7c3aed', bg: '#f5f3ff', exp: '「しかし」の あとは、まえと はんたいの ことに なるよ。' },
     };
     const MINNA_EX = { h: ['おおきい/ちいさい', 'あつい/さむい'], n: ['うつくしい/きれい', 'はなす/しゃべる'] };
     function makeMinna() {
@@ -604,9 +734,11 @@
       return [
         ...MINNA_EX.h.map((k, i) => ({ type: 'ex', kind: 'h', pair: find(hs, k), first: i === 0 })),
         ...MINNA_EX.n.map((k, i) => ({ type: 'ex', kind: 'n', pair: find(ns, k), first: i === 0 })),
+        { type: 'ex', kind: 's', sent: SENTS['9-1'][0], first: true },
         Q('h', qh[0]), Q('n', qn[0]), Q('h', qh[1]), Q('n', qn[1]),
+        (() => { const sent = pickOne(SENTS['9-1'].slice(1)); return { type: 'q', kind: 's', sent, opts: shuffle([{ w: sent.b[1], ok: true }, { w: sent.a[1] }, { w: sent.d }]) }; })(),
         { type: 'end' },
-      ].filter(s => s && (s.type === 'end' || s.pair));
+      ].filter(s => s && (s.type === 'end' || s.pair || s.sent));
     }
     function MinnaCard({ w, hide, col, small }) {
       const k = small ? 0.62 : 1, fs = (a, b, c) => `clamp(${a * k}rem, ${b * k}vw, ${c * k}rem)`;
@@ -623,7 +755,12 @@
       const [ng, setNg] = useState([]); // まちがえて おした ことば
       const s = steps[i], K = s.kind ? KIND[s.kind] : null;
       const qNo = s.type === 'q' ? steps.slice(0, i + 1).filter(x => x.type === 'q').length : 0, qAll = steps.filter(x => x.type === 'q').length;
+      const S1 = s.sent, sx = S1 && S1.a[1], sy = S1 && S1.b[1];
       const text = s.type === 'end' ? 'よく できました！ ことばを えらんで、モンスターたちを たすけに いこう！'
+        : S1 && s.type === 'ex' ? `「しかし」は、「でも」と おなじ いみの ことば。「しかし」の あとは、まえの ぶんと はんたいの ことに なるよ。「${sentText(S1, sx, sy)}」`
+        : S1 && open ? `こたえは、「${sy}」。${sentText(S1, sx, sy)}`
+        : S1 && ng.length ? `「${ng[ng.length - 1]}」は、ちがうよ。「${sx}」と ぎゃくの いみの ことばは、どれかな？`
+        : S1 ? `「${sentText(S1, sx, 'なになに')}」 「なになに」に はいる ことばは、どれかな？ みんなで えらぼう。`
         : s.type === 'ex' ? `${s.first ? K.n + 'は、' + K.exp : 'もう ひとつ。'}「${s.pair.x.w}」${s.kind === 'h' ? 'の はんたいは' : 'と にた いみの ことばは'}、「${s.pair.y.w}」。`
         : open ? `こたえは、「${s.pair.y.w}」。${s.pair.x.ex}。${s.pair.y.ex}。`
         : ng.length ? `「${ng[ng.length - 1]}」は、ちがうよ。${s.kind === 'h' ? '「' + s.pair.x.w + '」と ぎゃくの いみの ことばは、どれかな？' : '「' + s.pair.x.w + '」と だいたい おなじ いみの ことばは、どれかな？'}`
@@ -642,8 +779,15 @@
           <div><Kotoha text={text} onTap={() => Speech.say(text)} size={120} fs="clamp(1.3rem, 2.7vw, 2.2rem)" /></div>
           {s.type === 'end'
             ? <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-                {['h', 'n'].map(k => <div key={k} className="card" style={{ padding: '.8rem 1.6rem', fontSize: 'clamp(1.3rem, 3.2vw, 2.3rem)', fontWeight: 700, borderLeft: `14px solid ${KIND[k].col}` }}>
+                {['h', 'n', 's'].map(k => <div key={k} className="card" style={{ padding: '.8rem 1.6rem', fontSize: 'clamp(1.3rem, 3.2vw, 2.3rem)', fontWeight: 700, borderLeft: `14px solid ${KIND[k].col}` }}>
                   <span style={{ color: KIND[k].col }}>{KIND[k].n}</span>　{KIND[k].exp.replace('だよ。', '')}</div>)}
+              </div>
+            : S1 ? <div key={i + ':' + open} className="pop" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="card" style={{ border: `6px solid ${K.col}`, padding: '.6rem 1.6rem', fontWeight: 700, fontSize: 'clamp(1.6rem, 4.4vw, 3.4rem)', lineHeight: 1.6 }}>
+                  <div>{S1.em[0]}　{S1.a[0]}<span style={{ color: '#c2410c', borderBottom: '5px solid #ea580c' }}>{sx}</span>{S1.a[2]}。</div>
+                  <div><span style={{ background: K.col, color: '#fff', borderRadius: '.7rem', padding: '0 1rem' }}>しかし、</span><span style={{ fontSize: '.5em', color: '#6b21a8', marginLeft: '.8rem' }}>（「でも」と おなじ いみ）</span></div>
+                  <div>{S1.em[1]}　{S1.b[0]}{asking ? <span style={{ color: '#94a3b8', border: '5px dashed #94a3b8', borderRadius: '.8rem', padding: '0 1.4rem', margin: '0 .3rem' }}>？</span> : <span style={{ color: '#15803d', borderBottom: '5px solid #16a34a' }}>{sy}</span>}{S1.b[2]}。</div>
+                </div>
               </div>
             : <div key={i + ':' + open} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
                 <MinnaCard w={s.pair.x} col={K.col} small={asking} />
@@ -795,15 +939,17 @@
       useEffect(() => {
         st.current = { kinds: [], hint: 0, t0: Date.now(), miss: 0 }; setLv(0); setMiss(0);
         const fresh = idx === startIdx || mons[idx - 1].id !== mon.id;
-        say(fresh ? `${mon.n}が あらわれた！ ${q.prompt}` : q.prompt);
+        say((fresh ? `${mon.n}が あらわれた！ ` : '') + (pl.side && idx === startIdx ? '「しかし」は、「でも」と おなじ いみの ことばだよ。 ' : '') + q.prompt);
       }, [idx]);
       const hintTo = (n) => { setLv(n); st.current.hint = Math.max(st.current.hint, n); say(q.hints[n - 1]); };
       const onMiss = (kind, text) => {
         Sound.miss(); st.current.miss++; st.current.kinds.push(kind);
-        const m = st.current.miss; setMiss(m);
+        const m = st.current.pm = (st.current.pm || 0) + 1; setMiss(m); // pm：いまの （　）で まちがえた かず
         setMonAnim('shake'); setTimeout(() => setMonAnim(''), 450);
         if (m >= 3 && lv < 3) { setLv(3); st.current.hint = 3; say(text + ' ' + q.hints[2]); } else say(text);
       };
+      // 「しかし」の ぶん：まえの （　）が できたら、ヒントを はじめに もどして、あとの （　）へ
+      const onPart = (text) => { st.current.pm = 0; setMiss(0); setLv(0); say('そうだね！ つぎは、「しかし」の あとだよ。 ' + text); };
       const onCorrect = () => {
         const s = st.current;
         Sound.ok(); setPhase('ok');
@@ -850,6 +996,7 @@
                 : <div style={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.9, textAlign: 'left' }}>
                     <div className="pop" style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}><Pic name="chest_o" fb="🎁" size={84} /><Pic name={step.tr.id} fb={step.tr.fb} size={96} className="spark" /><span>{step.tr.n}{gain && gain.first ? ' を てに いれた！' : ''}</span></div>
                     {gain && gain.first && !gain.ending && <div style={{ color: '#15803d' }}>🔓 つぎの みちが ひらいた！</div>}
+                    {gain && gain.first && stepId === '3-3' && <div style={{ color: SCOL }}>🔓 「あべこべの たに」も ひらいた！</div>}
                     {gain && gain.lvUp > 0 && <div className="glow" style={{ color: '#7c3aed' }}>⬆ レベル {gain.lvUp} に なった！</div>}
                     {gain && gain.eq.map(e => <div key={e.id} className="pop" style={{ display: 'flex', alignItems: 'center', gap: '.6rem', color: '#1d4ed8' }}><Pic name={e.id} fb={e.fb} size={64} /><span>そうび「{e.n}」を もらった！</span></div>)}
                   </div>}
@@ -875,6 +1022,7 @@
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '.8rem', background: '#fff', margin: '.6rem', borderRadius: '1.2rem' }}>
             {phase === 'cure'
               ? <div className="pop" style={{ textAlign: 'center' }}><Pic name={mon.id} fb={mon.fb} size={230} className="spark" /><div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#7c3aed' }}>✨ {mon.n}の わるい まほうが とけた！</div></div>
+              : q.s ? <ShikashiQ key={idx} q={q} lv={lv} onMiss={onMiss} onCorrect={onCorrect} onPart={onPart} locked={phase !== 'q'} />
               : <WordQ key={idx} q={q} lv={lv} onMiss={onMiss} onCorrect={onCorrect} locked={phase !== 'q'} />}
             {phase !== 'q' && <button className="btn big green glow" onClick={next}>つぎへ ▶</button>}
           </div>
