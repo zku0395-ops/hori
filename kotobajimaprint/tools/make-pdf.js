@@ -1,6 +1,7 @@
 // コトハの ことばの プリントの PDF を 作ります（もんだい 5もん・こたえ つき）。
-// つかいかた：node kotobajimaprint/tools/make-pdf.js        … 24ステージ ぜんぶ と「ぜんぶ」
+// つかいかた：node kotobajimaprint/tools/make-pdf.js        … 24ステージ ぜんぶ と「ぜんぶ」、「しかし」の ぶん（9-1〜9-3 の えらぶ・かく）
 //             node kotobajimaprint/tools/make-pdf.js 1-1    … 1-1 だけ（ためしに 作るとき。「ぜんぶ」は 作りません）
+//             node kotobajimaprint/tools/make-pdf.js 9      … 「しかし」の ぶんの 6つ だけ
 // ・ブラウザは、Windows の Microsoft Edge（なければ Google Chrome）を そのまま 使います。
 //   ほかに 入れる ものは ありません（ネットには つながって いる ことが いります：フォントを よみこむため）。
 // ・ページは、この フォルダを 見せる かんたんな サーバーを 自分で 立てて 開きます（絵を よみこむため）。
@@ -73,6 +74,14 @@ server.listen(0, '127.0.0.1', async () => {
     if (only && st.id !== only) continue;
     const file = path.join(OUT, st.name);
     console.log((await pdf(url(st.id), file) ? 'できました：' : '✖ できませんでした：') + path.relative(process.cwd(), file));
+  }
+  // 「しかし」の ぶん（9 あべこべの たに）：えらぶ と かく（ことばの わく つき）の 2しゅるい。名前は ページの spdfName と おなじ きまり
+  const MNAME = { e: 'えらぶ', k: 'かく' };
+  for (const p of ctx.window.KJ.sentPlaces) for (let i = 0; i < p.steps.length; i++) for (const m of ['e', 'k']) {
+    const id = p.id + '-' + (i + 1);
+    if (only && only !== id && only !== String(p.id)) continue;
+    const file = path.join(OUT, 'ことばプリント_' + id + '_' + (p.n + '_' + p.steps[i]).replace(/[ 　（）「」]/g, '') + '_' + MNAME[m] + '.pdf');
+    console.log((await pdf(url(id) + '&m=' + m + '&box=1', file) ? 'できました：' : '✖ できませんでした：') + path.relative(process.cwd(), file));
   }
   if (!only) {
     const all = path.join(OUT, 'ことばプリント_ぜんぶ.pdf');

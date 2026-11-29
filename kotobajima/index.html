@@ -61,6 +61,7 @@
     .opt.off { opacity: .22; box-shadow: none; }
     .opt.hintok { border-color: #f59e0b; background: #fef3c7; }
     .opt.right { border-color: #16a34a; background: #dcfce7; }
+    .opt.sel { border-color: #7c3aed; background: #ede9fe; box-shadow: 0 2px 0 #6d28d9; transform: translateY(3px); }
     .word { font-size: 2.5rem; }
     .cursed { filter: brightness(.62) saturate(.7) drop-shadow(0 0 10px #7e22ce) drop-shadow(0 0 4px #581c87); }
     .unknown { filter: brightness(0); opacity: .22; }
@@ -85,7 +86,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.3.0';
+    const APP_VERSION = '1.4.0';
     const IMG = window.KOTOBAJIMA_BASE + 'img/';
 
     // =====================================================================
@@ -405,23 +406,23 @@
         after: t === 'h' ? `「${from.w}」の はんたいは「${to.w}」。「${from.ex}」と「${to.ex}」。` : `「${from.w}」と「${to.w}」は、にた いみ。「${from.ex}」と「${to.ex}」。`,
       };
     }
-    // 「しかし」の ぶんの もんだい。both：まえの （　）も えらぶ（まえ → あと の じゅんに 1つずつ）
+    // 「しかし」の ぶんの もんだい。both：まえの （　）も えらぶ（2つの （　）を いっしょに 出して、「これで きめる」で たしかめる）
     function mkS(s, both) {
       const [x, y] = [s.a[1], s.b[1]];
       const q = {
-        s, pair: s, t: 's', both, part: both ? 0 : 1, fx: x,
+        s, pair: s, t: 's', both, fx: x,
         optsA: shuffle([x, y, s.d]), optsB: shuffle([x, y, s.d]),
         label: 'しかし:' + x + '→' + y,
         get front() { return this.fx; }, get back() { return this.fx === x ? y : x; },
         get prompt() {
-          return this.part === 0 ? `はじめの ぶんから かんがえよう。「${s.a[0]}なになに${s.a[2]}。」 「なになに」に はいる ことばは、どれかな？`
+          return both ? `「${s.a[0]}なになに${s.a[2]}。しかし、${s.b[0]}なになに${s.b[2]}。」 2つの ことばを えらんで、「これで きめる」を おしてね。`
             : `「${s.a[0]}${this.front}${s.a[2]}。しかし、${s.b[0]}なになに${s.b[2]}。」 「なになに」に はいる ことばは、どれかな？`;
         },
         get hints() {
-          return this.part === 0 ? [
-            `えを みて かんがえよう。「${s.a[0].trim()}」に あう ことばは、どれかな。`,
-            `まちがいを 1つ けしたよ。のこりの ことばを、ぶんに いれて よんで みよう。`,
-            `こたえは「${x}」。ひかって いる ことばを おそう。`,
+          return both ? [
+            `まず、えを みて、まえの ぶんを かんがえよう。「しかし」の あとは、まえの ぶんと はんたいの ことに なるよ。`,
+            `まちがいを 1つずつ けしたよ。のこりの ことばを、ぶんに いれて よんで みよう。`,
+            `こたえは「${x}」と「${y}」。ひかって いる ことばを おして、「これで きめる」を おそう。`,
           ] : [
             `「しかし」の あとは、まえの ぶんと はんたいの ことに なるよ。「${this.front}」の はんたいは、なにかな。`,
             `「${this.front}」と ぎゃくの いみの ことばを さがそう。まちがいを 1つ けしたよ。`,
@@ -513,47 +514,73 @@
     }
 
     // 「しかし」の ぶんの もんだい（あべこべの たに）
-    function ShikashiQ({ q, lv, onMiss, onCorrect, onPart, locked }) {
-      const s = q.s;
-      const [part, setPart] = useState(() => { q.part = q.both ? 0 : 1; q.fx = s.a[1]; return q.part; });
-      const [off, setOff] = useState([]);
+    //   （　）が 1つ：あとの ぶんの ことばを おすと、すぐ たしかめる
+    //   （　）が 2つ：それぞれの （　）の 下に ことばを 3つずつ 出す。2つ えらんで「これで きめる」を おすと、まとめて たしかめる
+    function ShikashiQ({ q, lv, onMiss, onCorrect, locked }) {
+      const s = q.s, both = q.both, X = s.a[1], Y = s.b[1];
+      const [selA, setSelA] = useState(() => { q.fx = X; return both ? '' : X; });
+      const [selB, setSelB] = useState('');
+      const [offA, setOffA] = useState([]);
+      const [offB, setOffB] = useState([]);
       const [done, setDone] = useState(false);
-      const hidden = useRef(-1);
-      const opts = part === 0 ? q.optsA : q.optsB;
-      const isOk = (w) => part === 0 ? (w === s.a[1] || (s.free && w === s.b[1])) : w === q.back;
-      if (lv >= 2 && hidden.current < 0) hidden.current = opts.findIndex((w, i) => !isOk(w) && !off.includes(i));
-      const choose = (w, i) => {
+      const okA = (w) => w === X || (s.free && w === Y);
+      const wantB = (a) => (okA(a) && a === Y ? X : Y);          // まえが きまって いる ときの、あとの こたえ
+      // ヒント 2：まちがいを 1つずつ けす（どちらの ならびでも「ちがう ことば」から けす）
+      const hid = useRef(null);
+      if (lv >= 2 && !hid.current) {
+        const pick = (opts, off, bad) => { const i = opts.findIndex((w, k) => w === s.d && !off.includes(k)); return i >= 0 ? i : opts.findIndex((w, k) => bad(w) && !off.includes(k)); };
+        hid.current = { a: both ? pick(q.optsA, offA, w => !okA(w)) : -1, b: pick(q.optsB, offB, w => w !== wantB(selA)) };
+      }
+      const miss = (w, a) => w === a ? ['おなじ ことばを えらんだ', `「${w}」は、まえの ぶんと おなじだよ。「しかし」の あとは、はんたいの いみの ことばが はいるよ。`]
+        : ['ほかの ことば', `「${w}」は、「${a}」の はんたいでは ないよ。もう いちど えらぼう。`];
+      const finish = (a) => { q.fx = a; setDone(true); onCorrect(); };
+      const tapA = (w) => { if (locked || done) return; Sound.tap(); setSelA(w); if (s.free) setOffB([]); };
+      const tapB = (w, i) => {
         if (locked || done) return;
-        if (isOk(w)) {
-          if (part === 0) { Sound.ok(); q.fx = w; q.part = 1; hidden.current = -1; setOff([]); setPart(1); onPart(q.prompt); return; }
-          setDone(true); onCorrect(); return;
-        }
-        setOff([...off, i]);
-        if (part === 0) onMiss('まえの ぶん', `「${s.a[0]}${w}${s.a[2]}。」は、ちがうよ。えを みて、もう いちど えらぼう。`);
-        else if (w === q.front) onMiss('おなじ ことばを えらんだ', `「${w}」は、まえの ぶんと おなじだよ。「しかし」の あとは、はんたいの いみの ことばが はいるよ。`);
-        else onMiss('ほかの ことば', `「${w}」は、「${q.front}」の はんたいでは ないよ。もう いちど えらぼう。`);
+        if (both) { Sound.tap(); setSelB(w); return; }
+        if (w === Y) { setSelB(w); finish(X); return; }
+        setOffB([...offB, i]); onMiss(...miss(w, X));
       };
-      const Blank = ({ word, active, ok }) => <span className={active ? 'glow' : ''} style={{ display: 'inline-block', minWidth: '6.5rem', textAlign: 'center', margin: '0 .3rem', padding: '0 .7rem', borderRadius: '.8rem',
-        border: word ? `4px solid ${ok ? '#16a34a' : '#ea580c'}` : `4px dashed ${active ? SCOL : '#94a3b8'}`, background: word ? (ok ? '#dcfce7' : '#fff7ed') : '#fff', color: word ? (ok ? '#15803d' : '#c2410c') : '#94a3b8' }}>{word || (active ? '？' : '　')}</span>;
+      // 2つの （　）を まとめて たしかめる。ちがって いた ほうだけ、（　）を 空に もどす
+      const decide = () => {
+        if (locked || done || !selA || !selB) return;
+        const aOk = okA(selA), bOk = aOk ? selB === wantB(selA) : (selB === Y || (s.free && selB === X));
+        if (aOk && bOk) { finish(selA); return; }
+        if (!aOk) { setOffA([...offA, q.optsA.indexOf(selA)]); setSelA(''); }
+        if (!bOk) { setOffB([...offB, q.optsB.indexOf(selB)]); setSelB(''); }
+        if (!aOk) onMiss('まえの ぶん', `まえの ぶんが、ちがうよ。「${s.a[0]}${selA}${s.a[2]}。」では ないね。${bOk ? '' : '「しかし」の あとも、もう いちど かんがえよう。'}えを みて、もう いちど えらぼう。`);
+        else { const [k, t] = miss(selB, selA); onMiss(k, '「しかし」の あとが、ちがうよ。 ' + t); }
+      };
+      const Blank = ({ word, state }) => <span className={state === 'wait' ? 'glow' : ''} style={{ display: 'inline-block', minWidth: '6.5rem', textAlign: 'center', margin: '0 .3rem', padding: '0 .7rem', borderRadius: '.8rem',
+        border: state === 'ok' ? '4px solid #16a34a' : state === 'sel' ? `4px solid ${SCOL}` : state === 'fix' ? '4px solid #ea580c' : `4px dashed ${SCOL}`,
+        background: state === 'ok' ? '#dcfce7' : state === 'sel' ? '#ede9fe' : state === 'fix' ? '#fff7ed' : '#fff',
+        color: state === 'ok' ? '#15803d' : state === 'sel' ? '#5b21b6' : state === 'fix' ? '#c2410c' : '#94a3b8' }}>{word || '？'}</span>;
       const Line = ({ em, pre, post, children }) => <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', fontSize: '2.3rem', fontWeight: 700, lineHeight: 1.5, flexWrap: 'wrap' }}>
         <span style={{ fontSize: '2.8rem' }}>{em}</span><span>{pre}{children}{post}。</span></div>;
+      const glowA = selA && okA(selA) ? selA : X, glowB = wantB(selA);
+      const Opts = ({ opts, off, hidden, sel, good, glow, onTap, small }) => <div style={{ display: 'flex', gap: small ? '.7rem' : '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {opts.map((w, i) => { const isOff = off.includes(i) || (i === hidden && w !== glow);
+          return <button key={i} className={'opt' + (isOff ? ' off' : '') + (done && w === good ? ' right' : !done && w === sel && both ? ' sel' : lv >= 3 && w === glow && !done ? ' hintok glow' : '')} disabled={isOff || locked || done} onClick={() => onTap(w, i)}
+            style={small ? { minWidth: '9.5rem', padding: '.25rem 1rem' } : { minWidth: '13rem', padding: '.9rem 1.4rem' }}>
+            <div className="word" style={small ? { fontSize: '2.1rem' } : null}>{w}</div>
+          </button>; })}
+      </div>;
+      const hd = hid.current || { a: -1, b: -1 };
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.1rem', width: '100%' }}>
-          <div style={{ background: SCOL, color: '#fff', borderRadius: 99, padding: '.3rem 1.6rem', fontSize: '1.7rem', fontWeight: 700 }}>↔　「しかし」の ぶん</div>
-          <div style={{ border: `5px solid ${SCOL}`, borderRadius: '1.2rem', padding: '.6rem 1.4rem', background: '#faf5ff', display: 'flex', flexDirection: 'column', gap: '.2rem' }}>
-            <Line em={s.em[0]} pre={s.a[0]} post={s.a[2]}><Blank word={part === 0 ? '' : q.front} active={part === 0} /></Line>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: both ? '.3rem' : '1.1rem', width: '100%' }}>
+          {!both && <div style={{ background: SCOL, color: '#fff', borderRadius: 99, padding: '.3rem 1.6rem', fontSize: '1.7rem', fontWeight: 700 }}>↔　「しかし」の ぶん</div>}
+          <div style={{ border: `5px solid ${SCOL}`, borderRadius: '1.2rem', padding: both ? '.3rem 1.2rem .5rem' : '.6rem 1.4rem', background: '#faf5ff', display: 'flex', flexDirection: 'column', gap: both ? '.25rem' : '.2rem' }}>
+            <Line em={s.em[0]} pre={s.a[0]} post={s.a[2]}><Blank word={selA} state={!both ? 'fix' : done ? 'ok' : selA ? 'sel' : 'wait'} /></Line>
+            {both && <Opts opts={q.optsA} off={offA} hidden={hd.a} sel={selA} good={q.fx} glow={glowA} onTap={tapA} small />}
             <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', paddingLeft: '.4rem' }}>
               <span style={{ background: SCOL, color: '#fff', borderRadius: '.7rem', padding: '0 1rem', fontSize: '2rem', fontWeight: 700 }}>しかし、</span>
               <span style={{ fontSize: '1.15rem', color: '#6b21a8' }}>（「でも」と おなじ いみ）</span>
             </div>
-            <Line em={s.em[1]} pre={s.b[0]} post={s.b[2]}><Blank word={done ? q.back : ''} active={part === 1 && !done} ok={done} /></Line>
+            <Line em={s.em[1]} pre={s.b[0]} post={s.b[2]}><Blank word={selB} state={done ? 'ok' : selB ? 'sel' : 'wait'} /></Line>
+            {both && <Opts opts={q.optsB} off={offB} hidden={hd.b} sel={selB} good={q.back} glow={glowB} onTap={tapB} small />}
           </div>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-            {opts.map((w, i) => { const isOff = off.includes(i) || (i === hidden.current && !isOk(w)), ok = isOk(w) && !(part === 0 && w !== s.a[1]);
-              return <button key={part + ':' + i} className={'opt' + (isOff ? ' off' : '') + (done && ok ? ' right' : lv >= 3 && ok ? ' hintok glow' : '')} disabled={isOff || locked || done} onClick={() => choose(w, i)} style={{ minWidth: '13rem', padding: '.9rem 1.4rem' }}>
-                <div className="word">{w}</div>
-              </button>; })}
-          </div>
+          {!both && <Opts opts={q.optsB} off={offB} hidden={hd.b} sel={selB} good={Y} glow={Y} onTap={tapB} />}
+          {both && !done && <button className={'btn big ' + (selA && selB ? 'green glow' : 'gray')} disabled={!selA || !selB || locked} onClick={decide} style={{ padding: '.45rem 2.4rem' }}>これで きめる</button>}
         </div>
       );
     }
@@ -944,12 +971,10 @@
       const hintTo = (n) => { setLv(n); st.current.hint = Math.max(st.current.hint, n); say(q.hints[n - 1]); };
       const onMiss = (kind, text) => {
         Sound.miss(); st.current.miss++; st.current.kinds.push(kind);
-        const m = st.current.pm = (st.current.pm || 0) + 1; setMiss(m); // pm：いまの （　）で まちがえた かず
+        const m = st.current.miss; setMiss(m);
         setMonAnim('shake'); setTimeout(() => setMonAnim(''), 450);
         if (m >= 3 && lv < 3) { setLv(3); st.current.hint = 3; say(text + ' ' + q.hints[2]); } else say(text);
       };
-      // 「しかし」の ぶん：まえの （　）が できたら、ヒントを はじめに もどして、あとの （　）へ
-      const onPart = (text) => { st.current.pm = 0; setMiss(0); setLv(0); say('そうだね！ つぎは、「しかし」の あとだよ。 ' + text); };
       const onCorrect = () => {
         const s = st.current;
         Sound.ok(); setPhase('ok');
@@ -1022,7 +1047,7 @@
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem', padding: '.8rem', background: '#fff', margin: '.6rem', borderRadius: '1.2rem' }}>
             {phase === 'cure'
               ? <div className="pop" style={{ textAlign: 'center' }}><Pic name={mon.id} fb={mon.fb} size={230} className="spark" /><div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#7c3aed' }}>✨ {mon.n}の わるい まほうが とけた！</div></div>
-              : q.s ? <ShikashiQ key={idx} q={q} lv={lv} onMiss={onMiss} onCorrect={onCorrect} onPart={onPart} locked={phase !== 'q'} />
+              : q.s ? <ShikashiQ key={idx} q={q} lv={lv} onMiss={onMiss} onCorrect={onCorrect} locked={phase !== 'q'} />
               : <WordQ key={idx} q={q} lv={lv} onMiss={onMiss} onCorrect={onCorrect} locked={phase !== 'q'} />}
             {phase !== 'q' && <button className="btn big green glow" onClick={next}>つぎへ ▶</button>}
           </div>
