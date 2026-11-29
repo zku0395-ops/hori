@@ -85,7 +85,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.0.1';
+    const APP_VERSION = '1.2.0';
     const IMG = window.KOTOBAJIMA_BASE + 'img/';
 
     // =====================================================================
@@ -558,17 +558,17 @@
         <span style={{ background: '#7c3aed', color: '#fff', borderRadius: 99, padding: '.15rem .8rem' }}>レベル {L.lv}</span><Bar v={L.rest} max={L.need} />
       </div>;
     }
-    function Kotoha({ text, onTap, size = 84 }) {
+    function Kotoha({ text, onTap, size = 84, fs }) {
       return <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', flex: 1, minWidth: 0 }}>
         <button onClick={onTap} style={{ background: 'none', border: 'none', padding: 0 }} className="float"><Pic name="kotoha" fb="🧚" size={size} /></button>
-        <div className="win" style={{ flex: 1 }}>{text} <button onClick={onTap} className="btn white small" style={{ marginLeft: '.4rem', padding: '.2rem .6rem' }}>🔊 もういちど</button></div>
+        <div className="win" style={{ flex: 1, fontSize: fs }}>{text} <button onClick={onTap} className="btn white small" style={{ marginLeft: '.4rem', padding: '.2rem .6rem' }}>🔊 もういちど</button></div>
       </div>;
     }
 
     // はじめの ページの はいけい（えが よみこめない ときは、そらと そうげんの いろ）
     const TITLE_BG = { backgroundImage: `url(${IMG}title.webp), linear-gradient(#7dd3fc 0%, #bae6fd 30%, #86efac 30%, #4ade80 100%)`, backgroundSize: 'cover', backgroundPosition: 'center' };
     const APP_TITLE = 'コトハと ことばの\nモンスターじま';
-    function NameSelect({ init, onPick, onTeacher }) {
+    function NameSelect({ init, onPick, onTeacher, onMinna }) {
       return (
         <div className="screen mapbg" style={{ alignItems: 'center', justifyContent: 'center', padding: '1.5rem', gap: '1.2rem', ...TITLE_BG }}>
           <div className="rpgtitle" data-text={APP_TITLE}><span>{APP_TITLE}</span></div>
@@ -577,9 +577,92 @@
             {init.students.map(n => <button key={n} className="btn big white" onClick={() => onPick(n)}>{n}</button>)}
             {!init.students.length && <div className="card" style={{ padding: '1rem' }}>「名簿」シートに なまえを 入れて ください。</div>}
           </div>
+          <button className="btn orange" style={{ fontSize: '1.3rem' }} onClick={onMinna}>📺 みんなで たしかめよう</button>
           {init.demo && <div style={{ background: '#fef3c7', borderRadius: '.6rem', padding: '.3rem .8rem', fontSize: '.95rem' }}>おためしモード（きろくは この たんまつの 中だけ）</div>}
           <button className="btn gray small" style={{ position: 'fixed', right: '1rem', bottom: '1rem' }} onClick={onTeacher}>⚙ せんせい</button>
           <div style={{ position: 'fixed', left: '1rem', bottom: '.6rem', color: '#fff', fontSize: '.8rem', textShadow: '0 0 4px #1e3a8a' }}>v{APP_VERSION}</div>
+        </div>
+      );
+    }
+
+    // =====================================================================
+    // みんなで たしかめよう（ゲームの まえに、先生が 大きな 画面に うつして つかう。きろくは とらない）
+    //   はんたいの いみ（れい 2つ）→ にた いみ（れい 2つ）→ みんなで こたえよう（4もん）→ おわり
+    // =====================================================================
+    const KIND = {
+      h: { n: 'はんたいの いみの ことば', sym: '↔', col: '#ea580c', bg: '#fff7ed', exp: 'いみが ぎゃくに なる ことばだよ。' },
+      n: { n: 'にた いみの ことば', sym: '＝', col: '#16a34a', bg: '#f0fdf4', exp: 'いみが だいたい おなじ ことばだよ。' },
+    };
+    const MINNA_EX = { h: ['おおきい/ちいさい', 'あつい/さむい'], n: ['うつくしい/きれい', 'はなす/しゃべる'] };
+    function makeMinna() {
+      const all = (ids) => ids.flatMap(id => WORDS[id]);
+      const hs = all(H_IDS), ns = all(N_IDS), find = (list, key) => list.find(x => x.x.w + '/' + x.y.w === key);
+      const used = [...MINNA_EX.h, ...MINNA_EX.n];
+      const rest = (list) => shuffle(list.filter(x => !used.includes(x.x.w + '/' + x.y.w))).slice(0, 2);
+      const qh = rest(hs), qn = rest(ns);
+      const Q = (kind, pair) => pair && ({ type: 'q', kind, pair, opts: shuffle([{ ...pair.y, ok: true }, ...shuffle(WORDS[pair.home].filter(x => x !== pair).flatMap(x => [x.x, x.y]).filter(c => !pair.ng.includes(c.w))).slice(0, 2)]) });
+      return [
+        ...MINNA_EX.h.map((k, i) => ({ type: 'ex', kind: 'h', pair: find(hs, k), first: i === 0 })),
+        ...MINNA_EX.n.map((k, i) => ({ type: 'ex', kind: 'n', pair: find(ns, k), first: i === 0 })),
+        Q('h', qh[0]), Q('n', qn[0]), Q('h', qh[1]), Q('n', qn[1]),
+        { type: 'end' },
+      ].filter(s => s && (s.type === 'end' || s.pair));
+    }
+    function MinnaCard({ w, hide, col, small }) {
+      const k = small ? 0.62 : 1, fs = (a, b, c) => `clamp(${a * k}rem, ${b * k}vw, ${c * k}rem)`;
+      return <div className="card pop" style={{ flex: '1 1 0', minWidth: 0, maxWidth: '24rem', padding: small ? '.4rem .6rem' : '1rem .6rem', textAlign: 'center', border: `6px solid ${col}` }}>
+        <div style={{ fontSize: fs(3.5, 11, 7.5), lineHeight: 1.1 }}>{hide ? '❓' : w.em}</div>
+        <div style={{ fontSize: fs(2, 6, 4.2), fontWeight: 700, color: hide ? '#94a3b8' : '#1e293b' }}>{hide ? '？？？' : w.w}</div>
+        <div style={{ fontSize: small ? fs(1.6, 3.6, 2.6) : fs(1.1, 2.6, 1.9), color: '#475569', minHeight: '1.5em' }}>{hide ? '' : w.ex}</div>
+      </div>;
+    }
+    function Minna({ back }) {
+      const steps = useMemo(makeMinna, []);
+      const [i, setI] = useState(0);
+      const [open, setOpen] = useState(false);
+      const [ng, setNg] = useState([]); // まちがえて おした ことば
+      const s = steps[i], K = s.kind ? KIND[s.kind] : null;
+      const qNo = s.type === 'q' ? steps.slice(0, i + 1).filter(x => x.type === 'q').length : 0, qAll = steps.filter(x => x.type === 'q').length;
+      const text = s.type === 'end' ? 'よく できました！ ことばを えらんで、モンスターたちを たすけに いこう！'
+        : s.type === 'ex' ? `${s.first ? K.n + 'は、' + K.exp : 'もう ひとつ。'}「${s.pair.x.w}」${s.kind === 'h' ? 'の はんたいは' : 'と にた いみの ことばは'}、「${s.pair.y.w}」。`
+        : open ? `こたえは、「${s.pair.y.w}」。${s.pair.x.ex}。${s.pair.y.ex}。`
+        : ng.length ? `「${ng[ng.length - 1]}」は、ちがうよ。${s.kind === 'h' ? '「' + s.pair.x.w + '」と ぎゃくの いみの ことばは、どれかな？' : '「' + s.pair.x.w + '」と だいたい おなじ いみの ことばは、どれかな？'}`
+        : `「${s.pair.x.w}」${s.kind === 'h' ? 'の はんたいの いみの ことばは、どれかな？' : 'と にた いみの ことばは、どれかな？'} みんなで えらぼう。`;
+      useEffect(() => { Speech.say(text); }, [i, open, ng.length]);
+      const go = (d) => { Sound.tap(); Speech.stop(); if (i + d < 0) return back(); setOpen(false); setNg([]); setI(i + d); };
+      const choose = (o) => { if (o.ok) { Sound.ok(); setOpen(true); } else { Sound.miss(); setNg([...ng, o.w]); } };
+      const asking = s.type === 'q' && !open;
+      return (
+        <div className="screen" style={{ background: K ? K.bg : '#eff6ff', padding: '1rem 1.5rem', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', flexWrap: 'wrap' }}>
+            <button className="btn gray small" onClick={() => { Speech.stop(); back(); }}>✖ おわる</button>
+            {K && <div style={{ background: K.col, color: '#fff', borderRadius: 99, padding: '.3rem 1.4rem', fontWeight: 700, fontSize: 'clamp(1.3rem, 3vw, 2.2rem)' }}>{K.n}</div>}
+            {s.type === 'q' && <div style={{ fontWeight: 700, fontSize: '1.4rem', color: '#334155' }}>みんなで こたえよう　{qNo} / {qAll}</div>}
+          </div>
+          <div><Kotoha text={text} onTap={() => Speech.say(text)} size={120} fs="clamp(1.3rem, 2.7vw, 2.2rem)" /></div>
+          {s.type === 'end'
+            ? <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
+                {['h', 'n'].map(k => <div key={k} className="card" style={{ padding: '.8rem 1.6rem', fontSize: 'clamp(1.3rem, 3.2vw, 2.3rem)', fontWeight: 700, borderLeft: `14px solid ${KIND[k].col}` }}>
+                  <span style={{ color: KIND[k].col }}>{KIND[k].n}</span>　{KIND[k].exp.replace('だよ。', '')}</div>)}
+              </div>
+            : <div key={i + ':' + open} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
+                <MinnaCard w={s.pair.x} col={K.col} small={asking} />
+                <div style={{ fontSize: 'clamp(3rem, 8vw, 6rem)', fontWeight: 700, color: K.col }}>{K.sym}</div>
+                <MinnaCard w={s.pair.y} col={K.col} hide={asking} small={asking} />
+              </div>}
+          {asking && <div style={{ display: 'flex', justifyContent: 'center', gap: '1.2rem', flexWrap: 'wrap' }}>
+            {s.opts.map(o => { const out = ng.includes(o.w); return <button key={o.w} className="opt" disabled={out} onClick={() => choose(o)}
+              style={{ minWidth: '13rem', padding: '.5rem 1.2rem', fontSize: 'clamp(1.6rem, 4vw, 3rem)', opacity: out ? 0.25 : 1, borderColor: K.col }}>
+              {o.w}</button>; })}
+          </div>}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <button className="btn big gray" onClick={() => go(-1)}>◀ もどる</button>
+            {s.type === 'q' && !open
+              ? <button className="btn big gray" onClick={() => { Sound.tap(); setOpen(true); }}>こたえを みる</button>
+              : s.type === 'end'
+                ? <button className="btn big green glow" onClick={() => { Speech.stop(); back(); }}>ぼうけんに しゅっぱつ！</button>
+                : <button className="btn big green" onClick={() => go(1)}>つぎへ ▶</button>}
+          </div>
         </div>
       );
     }
@@ -964,7 +1047,8 @@
       if (err) return <div style={{ padding: 40, color: '#fff', fontSize: 20 }}>読みこめませんでした。ページを開き直してください。<br />{err}</div>;
       if (!init) return <div style={{ padding: 60, textAlign: 'center', fontSize: 28, color: '#e0f2fe', fontWeight: 'bold' }}>じゅんび ちゅう…</div>;
       if (view === 'teacher') return <Teacher back={() => { setView('names'); loadInit(); }} onSettings={applySettings} />;
-      if (view === 'names' || !p) return <NameSelect init={init} onPick={pick} onTeacher={() => { Speech.stop(); setView('teacher'); }} />;
+      if (view === 'minna') return <Minna back={() => setView('names')} />;
+      if (view === 'names' || !p) return <NameSelect init={init} onPick={pick} onMinna={() => { Sound.tap(); setView('minna'); }} onTeacher={() => { Speech.stop(); setView('teacher'); }} />;
       if (view === 'hero') return <HeroSelect name={name} cur={p.hero} onPick={(h) => { onProgress({ ...p, hero: h }, []); setView(p.story ? 'map' : 'story'); }} />;
       if (view === 'story') return <Story onDone={() => { onProgress({ ...p, story: true }, []); setView('map'); }} />;
       if (view === 'battle') return <Battle key={stepId + ':' + round} name={name} p={p} stepId={stepId} settings={settings} onProgress={onProgress} onExit={() => setView('map')} />;
