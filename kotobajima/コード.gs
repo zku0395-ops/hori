@@ -1,5 +1,5 @@
 /**
- * コトハと のろいの モンスターじま（サーバー側）
+ * コトハと ことばの モンスターじま（サーバー側）
  *
  * スプレッドシートの「拡張機能 → Apps Script」に貼り付けて使います。
  * シート：名簿・きろく・まとめ・せってい（なければ自動で作ります）
@@ -24,7 +24,7 @@ const ONOFF = { sound: ['ならす', 'ならさない'], hatten: ['ひらく', '
 function doGet() {
   ensureSheets_();
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('コトハと のろいの モンスターじま')
+    .setTitle('コトハと ことばの モンスターじま')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
