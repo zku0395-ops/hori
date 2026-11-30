@@ -17,6 +17,8 @@ const SETTING_ROWS = [
   ['tts', 'よみきかせの こえ（Gemini）', 'つかう', 'つかう／つかわない（APIキーが ないときは、ブラウザの こえで 読みます）'],
   ['voice', 'こえの しゅるい', 'Sulafat', 'Sulafat（あたたかい）・Leda（わかわかしい）・Aoede（さわやか）・Achird（したしみやすい）・Callirrhoe（おだやか）・Despina（なめらか）'],
   ['hando', 'はんどく（🎧）', '出す', '出す／出さない（① きく に「🎧 はんどく」を出す。音声が ある 話だけ）'],
+  ['from', 'とりくむ おはなし（はじめ）', '1', '子どもが とりくめる おはなしの、はじめの 番号'],
+  ['to', 'とりくむ おはなし（おわり）', '999', '子どもが とりくめる おはなしの、おわりの 番号（999 は さいごの おはなしまで）'],
   ['handoMark', 'はんどくの マーカー', '出す', '出す／出さない（はんどくの あいだ、だいたいの 行を 黄色に する）'],
 ];
 // オン・オフの 設定の ことば（オンの ことば、オフの ことば）
@@ -149,7 +151,11 @@ function appSettings_() {
     rate: Number(get('rate')) || 0.8,
     font: Number(get('font')) || 1,
     voice: TTS_VOICES.indexOf(get('voice')) >= 0 ? get('voice') : TTS_VOICES[0],
+    // とりくむ おはなしの はんい（○話から ○話まで）
+    from: Math.max(1, Math.round(Number(get('from')) || 1)),
+    to: Math.max(1, Math.round(Number(get('to')) || 999)),
   };
+  if (s.from > s.to) { const t = s.from; s.from = s.to; s.to = t; }
   Object.keys(ONOFF).forEach(function (k) { s[k] = get(k) === ONOFF[k][0]; });
   return s;
 }

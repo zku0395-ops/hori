@@ -168,6 +168,18 @@ fetchReply = () => ({ getResponseCode: () => 429, getContentText: () => 'quota' 
 ok(ctx.getVoice('べつの ぶん', 'Sulafat').reason === 'pause', 'つかいすぎの ときは やすむ');
 ok(ctx.getTtsStatus('2468').hasKey === true, 'こえの ようす');
 
+// とりくむ おはなしの はんい
+ok(s0.from === 1 && s0.to === 999, 'はんい：はじめは 1話から さいごまで');
+ctx.saveSettings('2468', { from: 1, to: 3 });
+let sr = ctx.getInitData().settings;
+ok(sr.from === 1 && sr.to === 3 && sr.quiz === false, 'はんい：1〜3話を ほぞん（ほかの 設定は そのまま）');
+ctx.saveSettings('2468', { from: 6, to: 4 });
+sr = ctx.getInitData().settings;
+ok(sr.from === 4 && sr.to === 6, 'はんい：はじめと おわりが 逆でも 正しく 読む');
+ctx.saveSettings('2468', { from: '=x', to: 0 });
+sr = ctx.getInitData().settings;
+ok(sr.from === 1 && sr.to === 999, 'はんい：おかしな 値は はじめの 値に もどる');
+
 // いろ（先生の たしかめ）
 ok(Object.keys(ctx.getInitData().iro).length === 0 && sheets['いろ'], 'いろ：はじめは どの おはなしも たしかめて いない（「いろ」シートが できる）');
 ok(!ctx.saveIro('0000', 1, 'x', true, 'h', ['a']).ok, 'いろ：ちがう 暗証番号は だめ');

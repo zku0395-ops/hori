@@ -99,7 +99,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo, useCallback } = React;
-    const APP_VERSION = '0.7.0';
+    const APP_VERSION = '0.8.0';
     const BASE = window.MONO_BASE;
     const IMG = BASE + 'img/';
 
@@ -294,10 +294,19 @@
     };
     const iroOk = (s) => { const r = IRO[s.id]; return !!(r && r.ok && r.hash === storyHash(s)); };
     const iroAllOk = () => Object.fromEntries(D.ALL.map(s => [s.id, { ok: true, hash: storyHash(s), lines: null }]));
+    // ---- とりくむ おはなしの はんい（先生が「せってい」で きめる。○話から ○話まで）----
+    let RANGE = { from: 1, to: 999 };
+    const inRange = (s) => s.id >= RANGE.from && s.id <= RANGE.to;
+    function setRange(st) {
+      let a = Math.max(1, Math.round(Number(st && st.from) || 1)), b = Math.max(1, Math.round(Number(st && st.to) || 999));
+      if (a > b) { const t = a; a = b; b = t; }
+      RANGE = { from: a, to: b };
+    }
     function applyIro(iro) {
       IRO = iro || {};
       prepared.clear();
-      D.STORIES = D.ALL.filter(iroOk).map(s => { const l = iroLines(s); return l ? { ...s, lines: l } : s; });
+      // 子どもに 出すのは、先生が たしかめた おはなしで、はんいに 入って いる もの
+      D.STORIES = D.ALL.filter(s => iroOk(s) && inRange(s)).map(s => { const l = iroLines(s); return l ? { ...s, lines: l } : s; });
     }
     const lineSpeech = (nodes) => D.plain(nodes, true).replace(/〜/g, 'ー');
     // おはなしを よみやすい 形に して おく（行ごとの ノード・タグの いちらん）
@@ -352,7 +361,7 @@
     //  5. データの ほぞん（スプレッドシート／おためしモード）
     // =====================================================================
     const LOG_HEADER = ['日時', 'なまえ', 'おはなし', 'だいめい', 'しゅるい', 'もんだい', 'こたえ', 'けっか', 'まちがい', 'ヒント', 'えらんだ こたえ', 'びょう', 'ID'];
-    const DEFAULT_SETTINGS = { rate: 0.8, font: 1, quiz: true, sound: true, tts: true, voice: 'Sulafat', hando: true, handoMark: true };
+    const DEFAULT_SETTINGS = { rate: 0.8, font: 1, quiz: true, sound: true, tts: true, voice: 'Sulafat', hando: true, handoMark: true, from: 1, to: 999 };
     const VOICES = [['Sulafat', 'あたたかい'], ['Leda', 'わかわかしい'], ['Aoede', 'さわやか'], ['Achird', 'したしみやすい'], ['Callirrhoe', 'おだやか'], ['Despina', 'なめらか']];
     const CAT_NAMES = { dare: '①だれが いった', itsu: '②いつ', doko: '③どこ', kimochi: '④きもち', oto: '⑤オノマトペ' };
 
@@ -1361,7 +1370,7 @@
       const all = D.STORIES.every(s => progress.cleared[s.id]);
       const [msg, setMsg] = useState('');
       useEffect(() => {
-        const t = all ? 'ぜんぶの おはなしを よんだね。すきな おはなしを また よもう。'
+        const t = all ? (D.STORIES.length < D.ALL.length ? 'ここまで ぜんぶ よんだね。つぎの おはなしは、せんせいが ひらいて くれるよ。すきな おはなしを また よもう。' : 'ぜんぶの おはなしを よんだね。すきな おはなしを また よもう。')
           : resume ? `つづきから よもうね。「${resume.title}」だよ。` : `きょうは「${st.title}」を よもう。`;
         setMsg(t); Speech.sayVoice(t);
       }, []);
@@ -1421,15 +1430,17 @@
 
     function Zukan({ progress, onBack }) {
       useEffect(() => { Speech.sayVoice('よんだ おはなしの ずかんだよ。'); }, []);
+      // いま とりくめる おはなし と、まえに よみおえた おはなし（はんいの 外でも のこす）
+      const zlist = D.ALL.filter(s => D.STORIES.some(x => x.id === s.id) || progress.cleared[s.id]);
       return (
         <div className="w-full h-full night overflow-y-auto p-5">
           <div className="flex items-center gap-3 mb-4">
             <Btn color="white" onClick={onBack}>◀ もり</Btn>
             <div className="text-3xl font-bold text-amber-200">📖 おはなし ずかん</div>
-            <div className="text-xl text-indigo-200 font-bold">{clearedCount(progress)} / {D.STORIES.length}</div>
+            <div className="text-xl text-indigo-200 font-bold">{zlist.filter(s => progress.cleared[s.id]).length} / {zlist.length}</div>
           </div>
           <div className="grid grid-cols-4 gap-4">
-            {D.STORIES.map((s, i) => {
+            {zlist.map((s, i) => {
               const c = progress.cleared[s.id];
               return (
                 <div key={s.id} className={`rounded-3xl p-3 border-4 ${c ? 'bg-amber-50 border-amber-300' : 'bg-indigo-900 border-indigo-700'}`}>
@@ -1504,7 +1515,7 @@
             <div className="mt-8 bg-white/95 rounded-3xl px-8 py-6 text-center max-w-2xl">
               <div className="text-3xl font-bold text-stone-800">📖 おはなしの じゅんびちゅう</div>
               <div className="text-2xl text-stone-700 mt-3">せんせいに きいてね。</div>
-              <div className="text-base text-stone-500 mt-4">先生へ：右下の 🔒 →「🎨 いろの チェック」で、おはなしの いろを たしかめて「✅ たしかめた」を おすと、その おはなしが 出ます。</div>
+              <div className="text-base text-stone-500 mt-4">先生へ：右下の 🔒 →「🎨 いろの チェック」で、おはなしの いろを たしかめて「✅ たしかめた」を おすと、その おはなしが 出ます。「せってい」の「とりくむ おはなし」の はんいも たしかめて ください。</div>
             </div>
           ) : (
             <div className="mt-6 grid grid-cols-3 gap-4 w-full max-w-3xl">
@@ -1750,6 +1761,25 @@
               <div className="flex flex-col gap-4 max-w-3xl">
                 <Row label="読み上げの速さ">{[0.6, 0.7, 0.8, 0.9, 1.0].map(v => <Choice key={v} on={s.rate === v} onClick={() => saveS({ rate: v })}>{v === 0.8 ? '0.8（ふつう）' : v}</Choice>)}</Row>
                 <Row label="文字の大きさ">{[[0.9, 'ちいさめ'], [1, 'ふつう'], [1.15, 'おおきめ'], [1.3, 'とても おおきい']].map(([v, l]) => <Choice key={v} on={s.font === v} onClick={() => saveS({ font: v })}>{l}</Choice>)}</Row>
+                <Row label="とりくむ おはなし">
+                 <div className="flex flex-wrap items-center gap-2" style={{ flex: 1, minWidth: 0 }}>
+                  <select className="border-2 rounded-xl px-2 py-2 text-base bg-white" style={{ maxWidth: 330 }} value={s.from}
+                    onChange={(e) => { const v = Number(e.target.value); saveS({ from: v, to: Math.max(v, s.to) }); }}>
+                    {D.ALL.map(st => <option key={st.id} value={st.id}>{st.id}. {st.title}</option>)}
+                  </select>
+                  <span className="font-bold">から</span>
+                  <select className="border-2 rounded-xl px-2 py-2 text-base bg-white" style={{ maxWidth: 330 }} value={s.to >= D.ALL[D.ALL.length - 1].id ? 999 : s.to}
+                    onChange={(e) => { const v = Number(e.target.value); saveS({ from: Math.min(v, s.from), to: v }); }}>
+                    {D.ALL.slice(0, -1).map(st => <option key={st.id} value={st.id}>{st.id}. {st.title}</option>)}
+                    <option value={999}>さいごの おはなし（{D.ALL[D.ALL.length - 1].id}. {D.ALL[D.ALL.length - 1].title}）</option>
+                  </select>
+                  <span className="font-bold">まで</span>
+                  <div className="w-full text-sm text-stone-600">
+                    子どもは、この はんいの おはなし だけに とりくめます（はんいの 外は、えらぶ 画面に 出ません）。いま 子どもに 出て いる おはなし：<b>{D.STORIES.length ? D.STORIES.map(x => x.id).join('・') + ' 話' : 'ありません'}</b>
+                    {D.ALL.some(x => inRange(x) && !iroOk(x)) && <span className="text-rose-700">　※ はんいの 中に、まだ「🎨 いろの チェック」で ✅ に して いない おはなし（{D.ALL.filter(x => inRange(x) && !iroOk(x)).map(x => x.id).join('・')} 話）が あります。✅ に すると 出ます。</span>}
+                  </div>
+                 </div>
+                </Row>
                 <Row label="③ たしかめ">{[[true, 'する'], [false, 'しない']].map(([v, l]) => <Choice key={l} on={s.quiz === v} onClick={() => saveS({ quiz: v })}>{l}</Choice>)}</Row>
                 <Row label="効果音">{[[true, 'ならす'], [false, 'ならさない']].map(([v, l]) => <Choice key={l} on={s.sound === v} onClick={() => saveS({ sound: v })}>{l}</Choice>)}</Row>
                 <Row label="🎧 はんどく">{[[true, '出す'], [false, '出さない']].map(([v, l]) => <Choice key={l} on={s.hando === v} onClick={() => saveS({ hando: v })}>{l}</Choice>)}</Row>
@@ -1944,14 +1974,14 @@
         <div className="flex gap-4 items-start">
           {/* おはなしの いちらん */}
           <div className="w-72 shrink-0 bg-white rounded-xl border-2 p-2">
-            <div className="font-bold px-1 pb-1">子どもに 出して いる おはなし：{okCount} / {D.ALL.length}</div>
+            <div className="font-bold px-1 pb-1">子どもに 出して いる おはなし：{D.STORIES.length} / {D.ALL.length}</div>
             {D.ALL.map(s => (
               <button key={s.id} onClick={() => pick(s.id)}
                 className={`block w-full text-left px-2 py-2 rounded-lg border-2 mb-1 ${s.id === sid ? 'bg-amber-100 border-amber-500 font-bold' : 'bg-white border-stone-200'}`}>
-                {iroOk(s) ? '✅' : '⬜'} {s.id}. {s.title}
+                {iroOk(s) ? '✅' : '⬜'} {s.id}. {s.title}{iroOk(s) && !inRange(s) ? <span className="text-sm text-stone-500 font-normal">（はんいの 外）</span> : null}
               </button>
             ))}
-            <div className="text-sm text-stone-500 px-1 pt-1">✅＝たしかめた（子どもに 出る）　⬜＝まだ（子どもに 出ない）</div>
+            <div className="text-sm text-stone-500 px-1 pt-1">✅＝たしかめた（子どもに 出る）　⬜＝まだ（子どもに 出ない）。「はんいの 外」は、「せってい」の「とりくむ おはなし」に 入って いない おはなしです（子どもに 出ません）。</div>
           </div>
 
           <div className="flex-1 min-w-0">
@@ -2083,7 +2113,7 @@
       const [pinOpen, setPinOpen] = useState(false);
       const [pinErr, setPinErr] = useState(0);
       const [teacher, setTeacher] = useState(null);
-      const [, setIroVer] = useState(0);
+      const [iroVer, setIroVer] = useState(0);
       const pRef = useRef(null);
       const quizStat = useRef({ miss: 0 });
 
@@ -2096,6 +2126,7 @@
             D.ALL = D.STORIES;
             const r = await api.init();
             // 先生が たしかめた おはなし だけを 出す（おためしモードは、はじめは ぜんぶ 出す）
+            setRange({ ...DEFAULT_SETTINGS, ...(r.settings || {}) });
             applyIro(r.iro || (r.demo ? iroAllOk() : {}));
             const s = { ...DEFAULT_SETTINGS, ...(r.settings || {}) };
             setSettings(s); applySettings(s);
@@ -2176,7 +2207,7 @@
       let body = null;
       const lock = () => setPinOpen(true);
       if (screen === 'names' || !progress) body = <NameSelect students={boot.students || []} demo={boot.demo} empty={!D.STORIES.length} onPick={pickName} onLock={lock} />;
-      else if (screen === 'home') body = <Home name={name} progress={progress} onRead={openStory} onList={() => setScreen('list')} onZukan={() => setScreen('zukan')} onQuit={() => { Speech.stop(); setScreen('names'); setName(''); }} onLock={lock} />;
+      else if (screen === 'home') body = <Home key={iroVer} name={name} progress={progress} onRead={openStory} onList={() => setScreen('list')} onZukan={() => setScreen('zukan')} onQuit={() => { Speech.stop(); setScreen('names'); setName(''); }} onLock={lock} />;
       else if (screen === 'list') body = <StoryList progress={progress} onPick={(i) => openStory(i, progress.resume && progress.resume.story === D.STORIES[i].id ? progress.resume.step : 1)} onBack={() => setScreen('home')} />;
       else if (screen === 'zukan') body = <Zukan progress={progress} onBack={() => setScreen('home')} />;
       else if (screen === 'story' && cur) body = <StoryScreen key={cur.index + '-' + cur.step} story={D.STORIES[cur.index]} index={cur.index} settings={settings} hatten={!!progress.hatten} startStep={cur.step}
@@ -2188,7 +2219,11 @@
           {body}
           {pinOpen && <PinPad onSubmit={submitPin} onClose={() => setPinOpen(false)} error={pinErr} />}
           {teacher && <TeacherView data={teacher.data} pin={teacher.pin} onClose={() => setTeacher(null)} onChanged={reloadTeacher} onIro={onIro}
-            onSettings={(ns) => { setSettings(ns); applySettings(ns); }} />}
+            onSettings={(ns) => {
+              const moved = ns.from !== settings.from || ns.to !== settings.to;
+              setSettings(ns); applySettings(ns);
+              if (moved) { setRange(ns); onIro(IRO); } // はんいが 変わったら、出す おはなしを 入れかえる
+            }} />}
         </div>
       );
     }
