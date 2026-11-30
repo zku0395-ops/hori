@@ -17,6 +17,8 @@ const SETTING_ROWS = [
   ['sound', 'こうかおん', 'ならす', 'ならす／ならさない'],
   ['map', 'ちずの ボタン', 'つかう', 'つかう／つかわない（まち ぜんたいを 上から 見る ボタン）'],
   ['wide', 'まちの ひろさ', 'ひろい', 'ひろい／ふつう（ひろい：みちが まがり、あるく ところが 多い。ふつう：みちが まっすぐで、いえが ちかい）'],
+  ['from', 'はんいの はじめ', '', 'クラス ぜんたいの とりくむ はんい。ステージの ばんごう（1-1 など）。からっぽ＝きめない（ぜんぶ）'],
+  ['to', 'はんいの おわり', '', 'ステージの ばんごう（1-3 など）。はじめ と おわりの 両方を 入れます。子どもごとの はんいは 先生用画面で きめます'],
 ];
 // オン・オフの 設定の ことば（オンの ことば、オフの ことば）
 const ONOFF = { read: ['よみあげる', 'よみあげない'], sound: ['ならす', 'ならさない'], map: ['つかう', 'つかわない'], wide: ['ひろい', 'ふつう'] };
@@ -116,7 +118,15 @@ function appSettings_() {
   };
   const s = { rate: Number(get('rate')) || 0.8, font: Number(get('font')) || 1 };
   Object.keys(ONOFF).forEach(function (k) { s[k] = get(k) !== ONOFF[k][1]; });
+  // とりくむ はんい（ステージの ばんごう。きめない ときは からっぽ）
+  s.from = stageNo_(get('from')); s.to = stageNo_(get('to'));
   return s;
+}
+
+// ステージの ばんごう（1-1 など）だけを とおす。全角の 数字や「－」「ー」も 半角に そろえる
+function stageNo_(v) {
+  const t = String(v === undefined || v === null ? '' : v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[－ー‐―−/／]/g, '-').replace(/\s/g, '');
+  return /^[1-9]-[1-9]$/.test(t) ? t : '';
 }
 
 function setSetting_(label, value) {
@@ -185,7 +195,7 @@ function saveResult(payload) {
       const neu = parseProgress_(payload.progress);
       // 先生が変えた フラグは のこす。古い 端末の しんちょくでは 上書きしない
       if (!old.t || (neu.t || 0) >= old.t) {
-        if (old.flagT && old.flagT > (neu.t || 0)) { neu.unlockAll = !!old.unlockAll; neu.hatten = !!old.hatten; neu.flagT = old.flagT; }
+        if (old.flagT && old.flagT > (neu.t || 0)) { neu.unlockAll = !!old.unlockAll; neu.hatten = !!old.hatten; neu.from = old.from || ''; neu.to = old.to || ''; neu.flagT = old.flagT; }
         cell.setValue(JSON.stringify(neu));
       }
     }
@@ -247,9 +257,14 @@ function updateProgress_(name, fn) {
   return { ok: true, progress: json };
 }
 
-// 全部開く（unlockAll）・はってん（hatten）
+// 全部開く（unlockAll）・はってん（hatten）・その子の とりくむ はんい（range：{ from, to }。ステージの id。からっぽ＝クラスと 同じ）
 function setFlag(pin, name, key, value) {
   if (!checkPin_(pin)) return { ok: false };
+  if (key === 'range') {
+    const id = function (v) { v = String(v === undefined || v === null ? '' : v); return /^s[1-9][a-z]$/.test(v) ? v : ''; };
+    const a = id(value && value.from), b = id(value && value.to);
+    return updateProgress_(name, function (p) { p.from = a && b ? a : ''; p.to = a && b ? b : ''; p.flagT = Date.now(); });
+  }
   if (key !== 'unlockAll' && key !== 'hatten') return { ok: false };
   return updateProgress_(name, function (p) { p[key] = !!value; p.flagT = Date.now(); });
 }
@@ -260,6 +275,7 @@ function saveSettings(pin, s) {
     if (s[r[0]] === undefined) return;
     let v = s[r[0]];
     if (ONOFF[r[0]]) v = v ? ONOFF[r[0]][0] : ONOFF[r[0]][1];
+    if (r[0] === 'from' || r[0] === 'to') v = s.from && s.to ? stageNo_(v) : '';
     setSetting_(r[1], v);
   });
   if (s.newPin && /^\d{4}$/.test(String(s.newPin))) setSetting_('暗証番号', String(s.newPin));

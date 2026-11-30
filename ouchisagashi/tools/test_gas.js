@@ -100,6 +100,30 @@ const s2 = ctx.getInitData().settings;
 ok(s2.read === false && s2.sound === false && s2.map === false && s2.rate === 1 && s2.font === 1.3, '設定を 保存する（よみあげない）');
 ok(ctx.getTeacherData('0042').ok && !ctx.getTeacherData('1234').ok, '暗証番号を かえる（先頭の 0 も のこる）');
 
+// 4-2. とりくむ はんい（クラス ぜんたい と 子どもごと）
+ok(s2.from === '' && s2.to === '', 'はんい：きめて いない ときは からっぽ');
+ctx.saveSettings('0042', { from: '1-1', to: '1-3' });
+let s3 = ctx.getInitData().settings;
+ok(s3.from === '1-1' && s3.to === '1-3' && s3.read === false, 'はんい：クラス ぜんたいを 保存する（ほかの 設定は そのまま）');
+ok(sheets['せってい'].data.some(r => r[0] === 'はんいの はじめ' && r[1] === '1-1') && sheets['せってい'].data.some(r => r[0] === 'はんいの おわり' && r[1] === '1-3'), 'はんい：せってい シートに 書く');
+sheets['せってい'].data.forEach(r => { if (r[0] === 'はんいの はじめ') r[1] = '２－１'; if (r[0] === 'はんいの おわり') r[1] = ' 2-3 '; });
+s3 = ctx.getInitData().settings;
+ok(s3.from === '2-1' && s3.to === '2-3', 'はんい：シートに 全角で 書いても よめる');
+sheets['せってい'].data.forEach(r => { if (r[0] === 'はんいの はじめ') r[1] = 'あいう'; });
+ok(ctx.getInitData().settings.from === '', 'はんい：ステージの ばんごうで ない ものは つかわない');
+ctx.saveSettings('0042', { from: '', to: '' });
+s3 = ctx.getInitData().settings;
+ok(s3.from === '' && s3.to === '', 'はんい：「きめない」に もどす');
+r = ctx.setFlag('0042', 'たろう', 'range', { from: 's1a', to: 's1c' });
+ok(r.ok && JSON.parse(r.progress).from === 's1a' && JSON.parse(r.progress).to === 's1c' && JSON.parse(r.progress).hatten === true, 'はんい：子どもごとに きめる（ほかの フラグは そのまま）');
+ctx.saveResult({ name: 'たろう', progress: JSON.stringify({ t: 130, stickers: ['mori-01'] }), records: [] });
+ok(JSON.parse(sheets['名簿'].data[1][1]).from === 's1a' && JSON.parse(sheets['名簿'].data[1][1]).to === 's1c', 'はんい：古い 端末の しんちょくで けされない');
+r = ctx.setFlag('0042', 'たろう', 'range', { from: 's2a', to: '=1+1' });
+ok(r.ok && JSON.parse(r.progress).from === '' && JSON.parse(r.progress).to === '', 'はんい：おかしな 値は「クラスと 同じ」に する');
+ok(ctx.setFlag('1234', 'たろう', 'range', { from: 's1a', to: 's1c' }).ok === false, 'はんい：暗証番号が ちがうと かえられない');
+r = ctx.setFlag('0042', 'たろう', 'range', { from: '', to: '' });
+ok(r.ok && JSON.parse(r.progress).from === '', 'はんい：「クラスと 同じ」に もどす');
+
 // 5. 書き出し・バックアップ・消去
 ok(ctx.getLogRows('0042').rows.length === 4, 'きろくを 書き出す');
 const bk = ctx.getBackup('0042');
