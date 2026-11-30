@@ -64,7 +64,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.2.0';
+    const APP_VERSION = '1.3.0';
     const BASE = window.OUCHI_BASE;
     const IMG = BASE + 'img/';
     let D = null, HAS_IMG = new Set();
@@ -269,17 +269,34 @@
     // =====================================================================
     //  4. しんちょく
     // =====================================================================
-    const newProgress = () => ({ t: 0, clear: {}, stickers: [], solved: 0, part: null, unlockAll: false, hatten: false, flagT: 0 });
+    // from・to：その子の とりくむ はんい（ステージの id。からっぽ＝クラスの せっていと 同じ）
+    const newProgress = () => ({ t: 0, clear: {}, stickers: [], solved: 0, part: null, unlockAll: false, hatten: false, from: '', to: '', flagT: 0 });
+    // 先生が 変える もの（全部開く・はってん・はんい）
+    const flagsOf = (a) => ({ unlockAll: !!a.unlockAll, hatten: !!a.hatten, from: a.from || '', to: a.to || '', flagT: a.flagT });
     const parseProgress = (s) => { let p = null; try { p = JSON.parse(s || 'null'); } catch (e) {} const n = newProgress(); return p && typeof p === 'object' ? { ...n, ...p, clear: p.clear || {}, stickers: p.stickers || [] } : n; };
     const mainStages = () => D.STAGES.filter(s => !s.hatten);
     const isCleared = (p, st) => (p.clear[st.id] || 0) > 0;
+    // とりくむ はんい：クラス ぜんたい（せってい。ステージの ばんごう）と、子どもごと（しんちょくの from・to。ステージの id）
+    //   その子の はんいが あれば それを、なければ クラスの はんいを、どちらも なければ ぜんぶを つかう
+    const CLASS_RANGE = { from: '', to: '' };
+    const rangeOf = (p) => {
+      const ms = mainStages();
+      let a = ms.findIndex(s => s.id === p.from), b = ms.findIndex(s => s.id === p.to);
+      if (a < 0 || b < 0) { a = ms.findIndex(s => s.no === CLASS_RANGE.from); b = ms.findIndex(s => s.no === CLASS_RANGE.to); }
+      if (a < 0 || b < 0) return [0, ms.length - 1];
+      return a <= b ? [a, b] : [b, a];
+    };
+    const inRange = (p, st) => { if (st.hatten) return true; const r = rangeOf(p), i = mainStages().findIndex(s => s.id === st.id); return i >= r[0] && i <= r[1]; };
+    const rangeText = (r) => { const ms = mainStages(); return r[0] === 0 && r[1] === ms.length - 1 ? 'ぜんぶ' : r[0] === r[1] ? ms[r[0]].no + ' だけ' : ms[r[0]].no + ' から ' + ms[r[1]].no + ' まで'; };
+    // はんいの 中では、はじめの ステージは 開いて いて、あとは 前を クリアすると 開く
     const stageOpen = (p, st) => {
       if (st.hatten) return !!p.hatten;
+      const ms = mainStages(), i = ms.findIndex(s => s.id === st.id), r = rangeOf(p);
+      if (i < r[0] || i > r[1]) return false;
       if (p.unlockAll) return true;
-      const ms = mainStages(), i = ms.findIndex(s => s.id === st.id);
-      return i <= 0 || isCleared(p, ms[i - 1]);
+      return i === r[0] || isCleared(p, ms[i - 1]);
     };
-    const currentStage = (p) => { const ms = mainStages(); return ms.find(s => !isCleared(p, s)) || ms[ms.length - 1]; };
+    const currentStage = (p) => { const r = rangeOf(p), ms = mainStages().slice(r[0], r[1] + 1); return ms.find(s => !isCleared(p, s)) || ms[ms.length - 1]; };
     const areaName = (st) => st.area === 'all' ? 'いろいろな ばしょ' : D.area(st.area).n;
 
     // =====================================================================
@@ -290,7 +307,7 @@
       google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
     });
     const LOG_HEADER = ['日時', 'なまえ', 'ステージ', 'もん', 'ばしょ', 'じゅうにん', 'ヒントの ぶん', 'けっか', 'まちがい', 'ヒント', 'まちがえた いえ', 'まちがいの しゅるい', 'よみあげ', 'びょう', 'ID'];
-    const DEFAULT_SETTINGS = { rate: 0.8, font: 1, read: true, sound: true, map: true, wide: true };
+    const DEFAULT_SETTINGS = { rate: 0.8, font: 1, read: true, sound: true, map: true, wide: true, from: '', to: '' };
     const KIND_ORDER = ['やね', 'かべ', 'ドア', 'まど', 'にわ', 'のりもの', 'みち', 'となり（めじるし）', 'となり（いえ）', 'むかい', 'みぎ／ひだり', 'なんけんめ', 'あいだ', 'うちけし', 'うちけし（2つ）', 'いらない ぶん'];
 
     // まとめ（先生用）— コード.gs の aggregate_ と おなじ しくみ
@@ -342,7 +359,7 @@
         const d = Local.data();
         const old = parseProgress(d.progress[p.name]), neu = parseProgress(p.progress);
         if (neu.t >= old.t) {
-          if (old.flagT && old.flagT > (neu.t || 0)) { neu.unlockAll = !!old.unlockAll; neu.hatten = !!old.hatten; neu.flagT = old.flagT; }
+          if (old.flagT && old.flagT > (neu.t || 0)) Object.assign(neu, flagsOf(old));
           d.progress[p.name] = JSON.stringify(neu);
         }
         const ids = new Set(d.log.map(r => r[14]));
@@ -384,7 +401,9 @@
       },
       async setFlag(pin, name, key, val) {
         if (HAS_GAS) return gas('setFlag', pin, name, key, val);
-        const d = Local.data(); const p = parseProgress(d.progress[name]); p[key] = !!val; p.t = Date.now(); p.flagT = Date.now();
+        const d = Local.data(); const p = parseProgress(d.progress[name]);
+        if (key === 'range') { const ok = val && val.from && val.to; p.from = ok ? val.from : ''; p.to = ok ? val.to : ''; } else p[key] = !!val;
+        p.t = Date.now(); p.flagT = Date.now();
         d.progress[name] = JSON.stringify(p); Local.save(); return { ok: true, progress: d.progress[name] };
       },
       async saveSettings(pin, s) {
@@ -459,7 +478,8 @@
 
     function HomeScreen({ name, progress, onContinue, onStages, onAlbum, say }) {
       const st = currentStage(progress);
-      const part = progress.part && D.STAGES.find(s => s.id === progress.part.st);
+      const part0 = progress.part && D.STAGES.find(s => s.id === progress.part.st);
+      const part = part0 && stageOpen(progress, part0) ? part0 : null;
       const msg = part ? `${name} たんてい、おかえり。じけんの つづきを しらべよう。` : progress.solved ? `${name} たんてい、きょうも おうちを さがそう。` : `${name} たんてい、ようこそ。みんなの おうちを さがして ほしいんだ。`;
       useEffect(() => { say(msg); }, []);
       const next = D.TITLES.find(t => t[0] > progress.stickers.length);
@@ -482,7 +502,7 @@
     }
 
     function StageScreen({ progress, onStart }) {
-      const groups = D.AREAS.map(a => ({ a, list: D.STAGES.filter(s => s.area === a.id) }));
+      const groups = D.AREAS.map(a => ({ a, list: D.STAGES.filter(s => s.area === a.id && inRange(progress, s)) })).filter(g => g.list.length);
       const hat = D.STAGES.filter(s => s.hatten);
       const btn = (st) => {
         const open = stageOpen(progress, st), cl = isCleared(progress, st);
@@ -492,7 +512,7 @@
       return (
         <div className="flex-1 p-4">
           <h2 className="text-2xl font-bold text-amber-900 mb-3">🗺️ じけんを えらぶ</h2>
-          <div className="grid grid-cols-3 gap-4">
+          <div className={`grid gap-4 ${groups.length >= 3 ? 'grid-cols-3' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-1 max-w-xl'}`}>
             {groups.map(({ a, list }) => (
               <div key={a.id} className="rounded-2xl p-3 border-2 border-white shadow" style={{ background: a.sky }}>
                 <div className="text-2xl font-bold mb-2">{a.e} {a.n}</div>
@@ -1161,7 +1181,16 @@
                     <tbody>{D.STAGES.filter(st => stu.stages[st.id] || isCleared(sp, st)).map(st => { const g = stu.stages[st.id] || [0, 0, 0]; return <tr key={st.id}><td className={td}>{st.no}（{st.id}）</td><td className={td}>{areaName(st)}：{st.t}</td><td className={td + ' text-center'}>{isCleared(sp, st) ? '⭐' : ''}</td>
                       <td className={td + ' text-right'}>{g[0]}</td><td className={`${td} text-right ${rateColor(g[1], g[0])}`}>{pct(g[1], g[0])}</td><td className={td + ' text-right'}>{g[2]}</td></tr>; })}</tbody></table></div>
                 <div className="flex gap-3 flex-wrap items-center border-t pt-3">
-                  <label className="flex items-center gap-2"><input type="checkbox" className="w-5 h-5" checked={!!sp.unlockAll} disabled={busy} onChange={e => act(() => api.setFlag(pin, who, 'unlockAll', e.target.checked))} />ステージを 全部開く</label>
+                  <div className="w-full flex gap-2 flex-wrap items-center">
+                    <span className="font-bold">とりくむ はんい</span>
+                    <select className="border rounded-lg px-2 py-1 bg-white" disabled={busy} value={sp.from && sp.to ? sp.from : ''} onChange={e => { const v = e.target.value; act(() => api.setFlag(pin, who, 'range', v ? { from: v, to: sp.from && sp.to && mainStages().findIndex(x => x.id === sp.to) >= mainStages().findIndex(x => x.id === v) ? sp.to : v } : { from: '', to: '' })); }}>
+                      <option value="">クラスと 同じ</option>{mainStages().map(st => <option key={st.id} value={st.id}>{st.no}　{st.t}</option>)}</select>
+                    {sp.from && sp.to && <React.Fragment><span>から</span>
+                      <select className="border rounded-lg px-2 py-1 bg-white" disabled={busy} value={sp.to} onChange={e => { const v = e.target.value; act(() => api.setFlag(pin, who, 'range', { from: mainStages().findIndex(x => x.id === v) < mainStages().findIndex(x => x.id === sp.from) ? v : sp.from, to: v })); }}>
+                        {mainStages().map(st => <option key={st.id} value={st.id}>{st.no}　{st.t}</option>)}</select><span>まで</span></React.Fragment>}
+                    <span className="text-sm text-slate-500">いまの はんい：{rangeText(rangeOf(sp))}{sp.from && sp.to ? '' : '（クラスの 設定）'}</span>
+                  </div>
+                  <label className="flex items-center gap-2"><input type="checkbox" className="w-5 h-5" checked={!!sp.unlockAll} disabled={busy} onChange={e => act(() => api.setFlag(pin, who, 'unlockAll', e.target.checked))} />はんいの 中の ステージを 全部開く</label>
                   <label className="flex items-center gap-2"><input type="checkbox" className="w-5 h-5" checked={!!sp.hatten} disabled={busy} onChange={e => act(() => api.setFlag(pin, who, 'hatten', e.target.checked))} />はってんを 開く</label>
                   <button disabled={busy} className="ml-auto px-3 py-1 rounded-lg bg-red-100 border border-red-300 text-red-700 font-bold" onClick={() => { if (window.confirm(`${who} の 記録と 進み具合を 消します。元に もどせません。よろしいですか？`)) act(() => api.clear(pin, who), '消しました。'); }}>この子の 記録を 消す</button>
                 </div>
@@ -1182,6 +1211,15 @@
               <div><div className="font-bold">まちの ひろさ</div>
                 <div className="flex gap-2 mt-1">{[[true, 'ひろい（みちが まがる・たくさん あるく）'], [false, 'ふつう（みちが まっすぐ・いえが ちかい）']].map(([v, n]) => <button key={n} onClick={() => setS({ ...s, wide: v })} className={`px-3 py-1 rounded-lg border font-bold ${(s.wide !== false) === v ? 'bg-sky-500 text-white' : 'bg-white'}`}>{n}</button>)}</div>
                 <div className="text-xs text-slate-500">あるくのが たいへんな 子が いる ときは「ふつう」に します。いえの ならびは どちらも 同じです。</div></div>
+              <div><div className="font-bold">とりくむ はんい（クラス ぜんたい）</div>
+                <div className="flex gap-2 mt-1 flex-wrap items-center">
+                  <select className="border rounded-lg px-2 py-1 bg-white" value={s.from && s.to ? s.from : ''} onChange={e => { const v = e.target.value, ms = mainStages(), ix = n => ms.findIndex(x => x.no === n); setS({ ...s, from: v, to: !v ? '' : s.to && ix(s.to) >= ix(v) ? s.to : v }); }}>
+                    <option value="">きめない（ぜんぶ）</option>{mainStages().map(st => <option key={st.id} value={st.no}>{st.no}　{st.t}</option>)}</select>
+                  {s.from && s.to && <React.Fragment><span>から</span>
+                    <select className="border rounded-lg px-2 py-1 bg-white" value={s.to} onChange={e => { const v = e.target.value, ms = mainStages(), ix = n => ms.findIndex(x => x.no === n); setS({ ...s, from: ix(v) < ix(s.from) ? v : s.from, to: v }); }}>
+                      {mainStages().map(st => <option key={st.id} value={st.no}>{st.no}　{st.t}</option>)}</select><span>まで</span></React.Fragment>}
+                </div>
+                <div className="text-xs text-slate-500">はんいの 外の ステージは、子どもの 画面に 出ません。はんいの 中では、はじめの ステージから じゅんに 開きます。子どもごとに 変える ときは「子どもごと」で きめます。「はってん」は べつです。</div></div>
               <div><div className="font-bold">効果音</div>
                 <div className="flex gap-2 mt-1">{[[true, 'ならす'], [false, 'ならさない']].map(([v, n]) => <button key={n} onClick={() => setS({ ...s, sound: v })} className={`px-3 py-1 rounded-lg border font-bold ${s.sound === v ? 'bg-sky-500 text-white' : 'bg-white'}`}>{n}</button>)}</div></div>
               <div><div className="font-bold">暗証番号を 変える（4けたの 数字）</div>
@@ -1226,6 +1264,7 @@
       const applySettings = (s) => {
         const v = { ...DEFAULT_SETTINGS, ...s };
         ['sound', 'read', 'map', 'wide'].forEach(k => { v[k] = v[k] !== false && v[k] !== 'false'; });
+        CLASS_RANGE.from = v.from && v.to ? String(v.from) : ''; CLASS_RANGE.to = v.from && v.to ? String(v.to) : '';
         setSettings(v);
         Speech.rate = Number(v.rate) || 0.8;
         Sound.on = v.sound; setSoundOn(Sound.on);
@@ -1258,7 +1297,7 @@
         const a = parseProgress(server), b = parseProgress(safeStore.get(COPY_KEY(n)));
         // あたらしい ほうを つかう。先生が変えた フラグ（全部開く・はってん）は スプレッドシートの ほうを つかう
         let p = b.t > a.t ? b : a;
-        if ((a.flagT || 0) > (p.flagT || 0)) p = { ...p, unlockAll: !!a.unlockAll, hatten: !!a.hatten, flagT: a.flagT };
+        if ((a.flagT || 0) > (p.flagT || 0)) p = { ...p, ...flagsOf(a) };
         progRef.current = p; setProgress(p); setName(n); setBusy(false);
         setView({ v: 'home' });
       };
@@ -1302,7 +1341,7 @@
             const me = d.students.find(x => x.name === name);
             if (me) {
               const sp = parseProgress(me.progress);
-              const q = me.progress ? { ...progRef.current, unlockAll: !!sp.unlockAll, hatten: !!sp.hatten, flagT: sp.flagT, t: sp.t || Date.now() } : { ...newProgress(), t: Date.now() };
+              const q = me.progress ? { ...progRef.current, ...flagsOf(sp), t: sp.t || Date.now() } : { ...newProgress(), t: Date.now() };
               progRef.current = q; setProgress(q); safeStore.set(COPY_KEY(name), JSON.stringify(q));
               if (!me.progress) setView({ v: 'home' });
             }
