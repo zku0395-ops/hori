@@ -57,7 +57,7 @@
   .q { flex: 1; min-height: 0; border: 0.7mm solid #1f2937; border-radius: 3.5mm; padding: 2.5mm 4mm 2.5mm; display: flex; flex-direction: column; position: relative; }
   .q .qno { position: absolute; left: -0.7mm; top: -0.7mm; width: 9mm; height: 9mm; background: #1f2937; color: #fff; font-weight: bold; font-size: 14pt; border-radius: 3.5mm 0 3.5mm 0; display: flex; align-items: center; justify-content: center; }
   .step { font-size: 10.5pt; font-weight: bold; margin: 0 0 1mm; padding-left: 8mm; }
-  .step + .step, .pair + .step, .chips + .step { padding-left: 0; }
+  .step + .step, .room + .step, .chips + .step { padding-left: 0; }
   .step .sn { display: inline-flex; width: 5.4mm; height: 5.4mm; border: 0.5mm solid #1f2937; border-radius: 50%; align-items: center; justify-content: center; font-size: 9pt; margin-right: 1.2mm; vertical-align: 0.3mm; }
   .step small { font-weight: normal; font-size: 9pt; }
 
@@ -116,6 +116,26 @@
   .C .body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin-top: 1mm; }
   .C .clab { font-size: 10pt; font-weight: bold; margin-bottom: 0.8mm; }
   .C .clab small { font-weight: normal; color: #4b5563; font-size: 9pt; }
+
+  /* 展示室：アプリの「じぶんの はくぶつかん」と おなじ かべの 絵。ものは 台に のせる */
+  .room { flex: none; display: flex; align-items: flex-end; justify-content: space-around; border: 0.5mm solid #6b7280; border-radius: 3mm; overflow: hidden;
+    background: #fdf6e3 url(../sukihaku/img/tenji_room.webp) center / 100% 100% no-repeat; padding: 5mm 6mm 1.6mm; }
+  .room .to { align-self: center; font-size: 15pt; font-weight: bold; color: #57534e; background: #fff; border: 0.4mm solid #a8a29e; border-radius: 50%; width: 9mm; height: 9mm; display: flex; align-items: center; justify-content: center; }
+  .ex { display: flex; flex-direction: column; align-items: center; }
+  .ex img { display: block; object-fit: contain; object-position: bottom; }
+  .ex .ptop { height: 1.7mm; background: #fff7ed; border: 0.4mm solid #9a3412; border-radius: 0.9mm; }
+  .ex .pbody { height: 3.6mm; background: #f97316; border: 0.4mm solid #9a3412; border-top: 0; border-radius: 0 0 0.8mm 0.8mm; }
+  .ex .nm { margin-top: 1mm; background: #fff; border: 0.4mm solid #6b7280; border-radius: 2mm; padding: 0.2mm 3.5mm; font-weight: bold; white-space: nowrap; }
+  .A .room { padding: 6mm 4mm 1.8mm; }
+  .A .ex { width: 80mm; }
+  .A .ex img { width: 44mm; height: 33mm; }
+  .A .ex .ptop { width: 50mm; } .A .ex .pbody { width: 43mm; }
+  .A .ex .nm { font-size: 14pt; }
+  .A .cols { display: flex; justify-content: space-around; padding: 0 4mm; }
+  .B .room, .C .room { margin: 0 14mm; }
+  .B .ex img, .C .ex img { width: 30mm; height: 20mm; }
+  .B .ex .ptop, .C .ex .ptop { width: 34mm; } .B .ex .pbody, .C .ex .pbody { width: 29mm; }
+  .B .ex .nm, .C .ex .nm { font-size: 11pt; }
 
   .foot { flex: none; display: flex; justify-content: space-between; align-items: center; margin-top: 2mm; font-size: 8pt; color: #6b7280; }
   .foot .mark { display: flex; gap: 2mm; align-items: center; color: #1f2937; font-size: 9pt; }
@@ -181,16 +201,17 @@
   var reasons = function (item, n) { return item.ok.slice(0, n).map(function (id) { return CARD[id]; }); };
   var masu = function (n) { var s = '<div class="masu">'; for (var i = 0; i < n; i++) s += '<span></span>'; return s + '</div>'; };
   var card = function (it) { return '<div class="card"><img src="' + IMG + 'items/' + it.id + '.webp" alt=""><div class="nm">' + esc(it.n) + '</div></div>'; };
-  var pairHtml = function (p) { return '<div class="pair">' + card(p[0]) + '<div class="to">と</div>' + card(p[1]) + '</div>'; };
+  var ex = function (it) { return '<div class="ex"><img src="' + IMG + 'items/' + it.id + '.webp" alt=""><div class="ptop"></div><div class="pbody"></div><div class="nm">' + esc(it.n) + '</div></div>'; };
+  var pairHtml = function (p) { return '<div class="room">' + ex(p[0]) + '<div class="to">と</div>' + ex(p[1]) + '</div>'; };
   var chip = function (c) { return '<div class="chip">' + esc(c.t) + ' <i>' + tail(c) + '</i></div>'; };
 
   function qA(p, no) {
     var col = function (it) {
-      return '<div class="col">' + card(it) + '<div class="arrow">▼ この えの わけ</div><div class="chips">' + reasons(it, 3).map(chip).join('') + '</div></div>';
+      return '<div class="col"><div class="arrow">▲ この えの わけ</div><div class="chips">' + reasons(it, 3).map(chip).join('') + '</div></div>';
     };
     return '<div class="q"><div class="qno">' + no + '</div>' +
       '<div class="step"><span class="sn">1</span>すきな ほうの えに ○を つけよう。　<span class="sn">2</span>その したの わけから 1つ えらんで ○を つけよう。</div>' +
-      '<div class="pair">' + col(p[0]) + '<div class="to" style="align-self:center">と</div>' + col(p[1]) + '</div>' +
+      pairHtml(p) + '<div class="cols">' + col(p[0]) + col(p[1]) + '</div>' +
       '<div class="read"><b><span class="sn" style="display:inline-flex;width:5.4mm;height:5.4mm;border:0.5mm solid #1f2937;border-radius:50%;align-items:center;justify-content:center;font-size:9pt;margin-right:1.2mm">3</span>こえに だして よもう。</b>　' +
       '「ぼく（わたし）は、<u>○を つけた もの</u><b style="color:#c2410c">の ほうが</b> すきです。<b style="color:#1d4ed8">なぜなら、</b><u>○を つけた わけ</u><b style="color:#1d4ed8">です。</b>」</div>' +
       '</div>';
