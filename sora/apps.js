@@ -112,6 +112,7 @@ window.SORA = {
           { id: 'kurisagari', emoji: '🐿️', name: 'くりさがりの ある ひきざんマスター', url: 'https://sites.google.com/view/kurisagariarihissann/%E3%83%9B%E3%83%BC%E3%83%A0' },
           { id: 'donguriginkou', emoji: '🌰', name: 'クルミせんせいの どんぐり ぎんこう', say: 'クルミせんせいの どんぐり ぎんこう', url: 'https://zku0395-ops.github.io/hori/hissan/' },
           { id: 'bunshoumondai', emoji: '📝', name: 'ぶんしょうもんだいマスター（たしざん・ひきざん）', url: 'https://sites.google.com/view/bunsyoumondai1/%E3%83%9B%E3%83%BC%E3%83%A0' },
+          { id: 'hoshimeguri', emoji: '🚀', name: 'ポルカの ほしめぐり ぶんしょうだい たんけん', say: 'ポルカの ほしめぐり ぶんしょうだい たんけん', url: 'https://script.google.com/macros/s/AKfycbwHUTnn3pnfkgF9Y0ITzGLZVDKgOUYFojSPF0XiRiD2TTJvYV0vFGYRjtf0_oX3r_iQ/exec' },
           { id: 'kaimono', emoji: '🛒', name: 'かいものマスター', url: 'https://sites.google.com/view/kaimonomasternew/%E3%83%9B%E3%83%BC%E3%83%A0' },
           { id: 'tsurimaster', emoji: '🎣', name: 'ゲンじいの つりマスター への みち', url: 'https://script.google.com/macros/s/AKfycbzPdlp3vc2V6KOM0Mta6P4qFObfaGoxYf97l-aUhhF-kwrglbW7iX3OJ7D6ZPCrzNnR/exec' },
         ] },
@@ -214,6 +215,7 @@ window.SORA = {
   prints: [
     { id: 'p-tashizan', emoji: '⚔️', name: 'たし算の ひっ算（プリント）', url: 'https://zku0395-ops.github.io/hori/tashizan/print/' },
     { id: 'p-hissan', emoji: '🐿️', name: 'くりさがりの ある ひき算（プリント）', url: 'https://zku0395-ops.github.io/hori/hissan/print/' },
+    { id: 'p-hoshimeguri', emoji: '🚀', name: 'たし算・ひき算の 文章問題 プリント（ほしめぐり）', url: 'https://zku0395-ops.github.io/hori/hoshimeguriprint/' },
     { id: 'p-kakezan', emoji: '🧙', name: 'かけ算の ひっ算（プリント）', url: 'https://zku0395-ops.github.io/hori/kakezan/print/' },
     { id: 'p-katakana', emoji: '🤖', name: 'カタカナプリント作成', url: 'https://sites.google.com/view/katakanapurinnto/%E3%83%9B%E3%83%BC%E3%83%A0' },
     { id: 'p-kanji1', emoji: '1️⃣', name: '漢字（1年）プリント', url: 'https://zku0395-ops.github.io/hori/kanjiprint/' },
