@@ -174,5 +174,7 @@ window.SUKIHAKU_IMG = [
   'room_6.webp',
   'room_7.webp',
   'room_8.webp',
+  'tenji_room.webp',
+  'tenji_stage.webp',
   'title.webp',
 ];
