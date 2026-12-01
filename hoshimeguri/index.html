@@ -123,7 +123,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.5.0';
+    const APP_VERSION = '1.6.0';
     const IMG = window.HOSHI_BASE + 'img/';
 
     // =====================================================================
@@ -721,7 +721,9 @@
       const p = list[idx];
       const cards = subId <= 2 ? ['add', 'sub'] : ['add', 'sub', 'cmp'];
       const useHz = settings.hissan && p.lv === 4;
-      const fresh = () => ({ step: 'scene', off: [], bx: '', by: '', act: 'x', ans: '', hz: { pos: 'ones' }, miss: 0, stepMiss: 0, hint: 0, hintLv: 0, kinds: [], msg: '', shake: 0, t0: Date.now() });
+      // 「どちらが なんこ おおい」は、けいさんの あとで なまえを えらび、「○○が □こ おおい」と こたえる
+      const isWho = p.tpl === 'c2', bigName = p.a > p.b ? p.labA : p.labB, cnt = p.c === '人' ? 'にん' : p.c;
+      const fresh = () => ({ step: 'scene', off: [], whoOff: [], bx: '', by: '', act: 'x', ans: '', hz: { pos: 'ones' }, miss: 0, stepMiss: 0, hint: 0, hintLv: 0, kinds: [], msg: '', shake: 0, t0: Date.now() });
       const [s, setS] = useState(fresh);
       const records = useRef([]);
       const up = (o) => setS(v => ({ ...v, ...(typeof o === 'function' ? o(v) : o) }));
@@ -745,6 +747,7 @@
       const next = (step, msg) => { Sound.step(); up({ step, stepMiss: 0, hintLv: 0, msg }); Speech.say(msg); };
       const hintMsg = () => {
         const lv = s.hintLv, sc = SCENE[p.kind];
+        if (s.step === 'who') return lv === 1 ? 'かずを くらべよう。おおきい かずを もって いるのは だれかな？' : lv === 2 ? `${p.labA}は ${p.a}${cnt}、${p.labB}は ${p.b}${cnt}。おおきい かずは どっち？` : 'ひかって いる なまえを おそう。';
         if (s.step === 'scene') return lv === 1 ? `いろの ついた ことばを さがそう。「${p.kw}」は どっちの ことばかな？` : lv === 2 ? `「${p.kw}」は ${sc.calc}の ことば。えが うごくよ。よく みてね。` : `「${sc.name}」の えが ひかって いるよ。`;
         if (s.step === 'eq') return lv === 1 ? (p.kind === 'add' ? 'はじめの かずと、ふえた かずを いれよう。' : p.kind === 'sub' ? 'はじめの かずから、へった かずを ひくよ。' : 'おおきい かずから、ちいさい かずを ひくよ。') : lv === 2 ? 'おはなしの かずと、はこの いろを あわせよう。' : `しきは ${p.x} ${p.op} ${p.y} だよ。うすい すうじを なぞって いれよう。`;
         if (s.step === 'hz') {
@@ -826,21 +829,32 @@
         if (Math.abs(v - p.ans) <= 2) return wrong('かぞえまちがい', 'おしい！ もういちど かぞえて みよう。');
         wrong('けいさん', 'もういちど けいさん して みよう。');
       };
-      const finish = () => {
+      const pickWho = (name) => {
+        if (s.step !== 'who' || s.whoOff.includes(name)) return;
+        if (name === bigName) return finish(true);
+        up(v => ({ whoOff: [...v.whoOff, name] }));
+        wrong('どちら', `${name}は ${name === p.labA ? p.a : p.b}${cnt}。かずが おおきい ほうを えらぼう。`);
+      };
+      const finish = (whoDone) => {
+        if (isWho && whoDone !== true) {
+          const m = `${p.x} ${p.op} ${p.y} ＝ ${p.ans}。けいさんが できたね。どちらが おおいかな？ なまえを えらぼう。`;
+          Sound.step(); up({ step: 'who', stepMiss: 0, hintLv: 0, ans: String(p.ans), hz: { pos: 'done' }, msg: m }); Speech.say(m);
+          return;
+        }
         Sound.ok();
-        const rec = { id: p.id, stage, label: p.label, ans: `${p.ans}${p.c === '人' ? 'にん' : p.c}`, result: s.miss === 0 && s.hint === 0 ? '○' : '△', miss: s.miss, hint: s.hint,
+        const rec = { id: p.id, stage, label: p.label, ans: isWho ? `${bigName}が ${p.ans}${cnt} おおい` : `${p.ans}${cnt}`, result: s.miss === 0 && s.hint === 0 ? '○' : '△', miss: s.miss, hint: s.hint,
           kinds: s.kinds.join('・'), scene: SCENE[p.kind].rec, kw: p.kw, secs: Math.round((Date.now() - s.t0) / 1000) };
         records.current.push(rec);
         const last = idx + 1 >= list.length;
         onSave({ stars: 1, sess: last ? null : { st: stage, i: idx + 1 } }, [rec]);
         const m = pickOne(['せいかい！ ほしの かけらを 1こ あげるよ。', 'やったね！ ほしの かけら ゲット。', 'すごい！ その ちょうし。']);
         up({ step: 'done', ans: String(p.ans), hz: { pos: 'done' }, msg: `${p.x} ${p.op} ${p.y} ＝ ${p.ans}。${m}` });
-        Speech.say(`${p.x} ${p.op} ${p.y} ＝ ${p.ans}。こたえは ${p.ans}${p.c}。${m}`);
+        Speech.say(isWho ? `こたえは、${bigName}が ${p.ans}${cnt} おおい。${m}` : `${p.x} ${p.op} ${p.y} ＝ ${p.ans}。こたえは ${p.ans}${p.c}。${m}`);
       };
       const goNext = () => { if (idx + 1 >= list.length) onDone(records.current); else setIdx(idx + 1); };
 
       const fs = '1.9rem';
-      const sc = SCENE[p.kind], after = s.step !== 'scene';
+      const sc = SCENE[p.kind], after = s.step !== 'scene', solved = s.step === 'done' || s.step === 'who';
       const showCount = s.step === 'ans' && s.hintLv >= 2 && Math.max(p.a, p.b) <= 20;
       const box = (f, col) => {
         const v = s[f], act = s.step === 'eq' && s.act === (f === 'bx' ? 'x' : 'y'), ghost = s.step === 'eq' && s.hintLv >= 3 && v === '';
@@ -904,11 +918,22 @@
                 <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem', flexWrap: 'wrap' }}>
                   {box('bx', 'c1')}<span className="opbox" style={{ color: sc.op === '＋' ? '#b91c1c' : '#1d4ed8' }}>{sc.op}</span>{box('by', 'c2')}
                   <span className="opbox">＝</span>
-                  <span className={'box' + (s.step === 'ans' ? ' act' : s.step === 'done' ? ' ok' : '')}>{s.step === 'done' ? p.ans : s.step === 'ans' && s.hintLv >= 3 && s.ans === '' ? <span className="ghost">{p.ans}</span> : s.step === 'ans' ? s.ans : ''}</span>
-                  {s.step === 'done' && <span style={{ fontSize: '1.6rem', fontWeight: 700, marginLeft: '1rem' }}>こたえ　<span className="num c1" style={{ fontSize: '2rem' }}>{p.ans}</span> {p.c === '人' ? <ruby>人<rt>にん</rt></ruby> : p.c}</span>}
+                  <span className={'box' + (s.step === 'ans' ? ' act' : solved ? ' ok' : '')}>{solved ? p.ans : s.step === 'ans' && s.hintLv >= 3 && s.ans === '' ? <span className="ghost">{p.ans}</span> : s.step === 'ans' ? s.ans : ''}</span>
+                  {s.step === 'done' && !isWho && <span style={{ fontSize: '1.6rem', fontWeight: 700, marginLeft: '1rem' }}>こたえ　<span className="num c1" style={{ fontSize: '2rem' }}>{p.ans}</span> {p.c === '人' ? <ruby>人<rt>にん</rt></ruby> : p.c}</span>}
                 </div>
+                {isWho && solved && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap', marginTop: '.6rem', fontSize: '1.6rem', fontWeight: 700 }}>
+                    <span style={{ color: '#64748b', fontSize: '1rem' }}>● こたえ</span>
+                    {s.step === 'done'
+                      ? <span className="box ok" style={{ width: 'auto', padding: '0 .8rem' }}>{bigName}</span>
+                      : [p.labA, p.labB].map(n => <button key={n} disabled={s.whoOff.includes(n)} onClick={() => pickWho(n)}
+                          className={'btn white' + (s.hintLv >= 3 && n === bigName ? ' glow' : '')} style={{ fontSize: '1.5rem', opacity: s.whoOff.includes(n) ? .3 : 1 }}>{n}</button>)}
+                    <span>が</span><span className="num c1" style={{ fontSize: '2rem' }}>{p.ans}</span>
+                    <span>{p.c === '人' ? <ruby>人<rt>にん</rt></ruby> : p.c} おおい</span>
+                  </div>
+                )}
               </div>
-              {(s.step === 'hz' || (s.step === 'done' && useHz)) && (
+              {(s.step === 'hz' || (solved && useHz)) && (
                 <div className="card" style={{ padding: '.6rem 1rem' }}>
                   <div style={{ fontWeight: 700, color: '#64748b' }}>● ひっさん</div>
                   <Hissan p={p} state={s.hz} hintLv={s.hintLv} onMark={markTens} />
@@ -920,6 +945,11 @@
                     <Poruka mood="happy" size={110} className="pop" />
                     <div className="pop" style={{ fontSize: '2.4rem' }}>⭐ ＋1</div>
                     <button className="btn big green glow" onClick={goNext}>{idx + 1 >= list.length ? 'おわり ▶' : 'つぎへ ▶'}</button>
+                  </div>
+                ) : s.step === 'who' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '.6rem', padding: '.6rem 1rem', fontWeight: 700, fontSize: '1.2rem', textAlign: 'center' }}>
+                    <Poruka mood="think" size={110} />
+                    <div>どちらが おおい？<br />なまえを おしてね</div>
                   </div>
                 ) : (
                   <div>
