@@ -58,6 +58,7 @@
 | `index.html` | アプリ本体（1ファイルで動きます。ビルドはしません） |
 | `img/hoshimaru.jpg` | 案内役の「ホシまる」 |
 | `img/gakkou.jpg` `bus.jpg` `kagakukan.jpg` `planetarium.jpg` `jikken.jpg` `bento.jpg` `shashin.jpg` `tenji.jpg` `sensei.jpg` | 場面の絵（先生は 男性の先生の絵です） |
+| `img/kagakukan_photo.webp` | 科学館の写真（「いつ・どこへ」の「行く ところ」の画面に出ます。先生が用意した写真です） |
 | `img/y1.jpg`〜`y6.jpg` | やくそくの絵 |
 | `img/m01.jpg`〜`m12.jpg` | 持ち物の絵 |
 | `img/q_densha.jpg` `q_aruku.jpg` `q_hashiru.jpg` `q_skip.jpg` `q_damaru.jpg` `q_hitori.jpg` | クイズの答えの絵（ほかの答えは、場面や やくそくの絵を使います） |
