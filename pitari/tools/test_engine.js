@@ -15,10 +15,11 @@ let fine = true;
 for (let r = 0; r < 4; r++) for (let f = 0; f < 2; f++) if (PZ.keyOf(PZ.orient(L, (4 - r) % 4, 1 - f)) !== PZ.keyOf(PZ.flipH(PZ.orient(L, r, f)))) fine = false;
 ok(fine, 'うらがえす ボタンは、見えて いる 形を 左右に うらがえす');
 
-for (let a = 1; a <= 10; a++) {
+let slowest = 0;
+for (let a = 1; a <= 20; a++) {
   let good = true, why = '', t0 = Date.now(), needRot = 0, needFlip = 0, N = 60 * PZ_SPECS[a].length;
   for (let k = 0; k < N && good; k++) {
-    const spec = PZ_SPECS[a][k % PZ_SPECS[a].length], pz = PZ.generate(spec);
+    const spec = PZ_SPECS[a][k % PZ_SPECS[a].length], t1 = Date.now(), pz = PZ.generate(spec); slowest = Math.max(slowest, Date.now() - t1);
     if (!pz) { good = false; why = 'つくれない'; break; }
     if (pz.pieces.length !== spec.n) { good = false; why = 'ピースの 数'; }
     const cells = pz.mask.flat().filter(Boolean).length, sum = pz.pieces.reduce((s, p) => s + p.base.length, 0);
@@ -36,6 +37,14 @@ for (let a = 1; a <= 10; a++) {
     if (!spec.rot && pz.pieces.some(p => sol[p.id].r || sol[p.id].f)) { good = false; why = 'まわさないと とけない'; }
   }
   ok(good, `エリア${a}：${N}もん つくって、ぜんぶ とける（${Date.now() - t0}ms、まわす ${needRot}・うらがえす ${needFlip}）${why}`);
+}
+ok(slowest < 1500, `1もん つくる のに かかる 時間は、いちばん 長くて ${slowest}ms`);
+// エリア15：わくの まん中に あなが 1こ ある
+{
+  let holes = 0, N = 80;
+  for (let k = 0; k < N; k++) { const sp = PZ_SPECS[15][k % PZ_SPECS[15].length], pz = PZ.generate(sp); let h = 0;
+    for (let y = 1; y < pz.h - 1; y++) for (let x = 1; x < pz.w - 1; x++) if (!pz.mask[y][x]) h++; if (h >= 1) holes++; }
+  ok(holes === N, `エリア15：まん中に あなが ある（${holes}／${N}）`);
 }
 // エリア6：うらがえさないと とけない
 {

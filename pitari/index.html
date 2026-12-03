@@ -51,6 +51,10 @@
     .walk { animation: walk .3s ease-in-out infinite; }
     @keyframes cloudgo { 0%,35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
     .cloudgo { animation: cloudgo 2.6s ease-out forwards; }
+    @keyframes sailfade { 0% { opacity: 0; } 25%,75% { opacity: 1; } 100% { opacity: 0; } }
+    .sail { animation: sailfade 2.2s ease-in-out forwards; z-index: 5; }
+    @keyframes sailship { from { left: -15%; } to { left: 100%; } }
+    .sailship { animation: sailship 2.2s linear forwards; }
     @keyframes jump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-34px) scale(1.08); } }
     .win { background: linear-gradient(#1e3a8aee, #0f1e52ee); border: 4px solid #fff; border-radius: 14px; color: #fff;
       box-shadow: 0 0 0 3px #0f172a, 0 8px 20px #0008; }
@@ -160,7 +164,7 @@
       }
 
       // わくを つくる（かどや ふちを けずって でこぼこに する）
-      function makeMask(w, h, cut, rnd) {
+      function makeMask(w, h, cut, rnd, hole) {
         var mask = []; for (var y = 0; y < h; y++) { mask.push([]); for (var x = 0; x < w; x++) mask[y].push(true); }
         function count() { var n = 0; mask.forEach(function (r) { r.forEach(function (m) { if (m) n++; }); }); return n; }
         function connected() {
@@ -176,6 +180,15 @@
           return true;
         }
         var tries = 0;
+        // まん中の あな（ふちで ない ます を ぬく）
+        hole = hole || 0;
+        while (hole > 0 && tries++ < 200) {
+          var hx = 1 + Math.floor(rnd() * (w - 2)), hy = 1 + Math.floor(rnd() * (h - 2));
+          if (!mask[hy] || !mask[hy][hx]) continue;
+          mask[hy][hx] = false;
+          if (connected()) hole--; else mask[hy][hx] = true;
+        }
+        tries = 0;
         while (cut > 0 && tries++ < 400) {
           var x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
           if (!mask[y][x]) continue;
@@ -220,7 +233,7 @@
         rnd = rnd || Math.random;
         for (var attempt = 0; attempt < 4000; attempt++) {
           var cut = spec.cut ? spec.cut[0] + Math.floor(rnd() * (spec.cut[1] - spec.cut[0] + 1)) : 0;
-          var mask = makeMask(spec.w, spec.h, cut, rnd);
+          var mask = makeMask(spec.w, spec.h, cut, rnd, spec.hole);
           var total = 0; mask.forEach(function (r) { r.forEach(function (m) { if (m) total++; }); });
           var sizes = splitSizes(total, spec.n, rnd); if (!sizes) continue;
           var regions = partition(mask, spec.w, spec.h, sizes, rnd); if (!regions) continue;
@@ -271,7 +284,7 @@
         occupancy: occupancy, canPlace: canPlace, solve: solve, generate: generate };
     })();
     // エリアごとの もんだいの きまり
-    var R = function (w, h, n, o) { o = o || {}; return { w: w, h: h, n: n, cut: o.cut || null, rot: !!o.rot, flip: !!o.flip, scr: o.scr || 'none' }; };
+    var R = function (w, h, n, o) { o = o || {}; return { w: w, h: h, n: n, cut: o.cut || null, hole: o.hole || 0, rot: !!o.rot, flip: !!o.flip, scr: o.scr || 'none' }; };
     var PZ_SPECS = {
       1: [R(3, 2, 2), R(4, 2, 2), R(3, 3, 2), R(5, 2, 2)],
       2: [R(3, 2, 2, { rot: 1, scr: 'rot1' }), R(4, 2, 2, { rot: 1, scr: 'rot1' }), R(3, 3, 2, { rot: 1, scr: 'rot1' }), R(5, 2, 2, { rot: 1, scr: 'rot1' })],
@@ -283,13 +296,24 @@
       8: [R(4, 4, 4, { rot: 1, flip: 1, scr: 'mix' }), R(5, 3, 4, { rot: 1, flip: 1, scr: 'mix' }), R(5, 4, 4, { rot: 1, flip: 1, scr: 'mix' })],
       9: [R(5, 4, 4, { rot: 1, flip: 1, scr: 'mix', cut: [2, 3] }), R(5, 5, 4, { rot: 1, flip: 1, scr: 'mix', cut: [6, 8] }), R(6, 4, 4, { rot: 1, flip: 1, scr: 'mix', cut: [5, 6] })],
       10: [R(5, 4, 4, { rot: 1, flip: 1, scr: 'mix' }), R(5, 4, 5, { rot: 1, flip: 1, scr: 'mix' }), R(5, 5, 5, { rot: 1, flip: 1, scr: 'mix' }), R(5, 5, 5, { rot: 1, flip: 1, scr: 'mix', cut: [2, 4] }), R(6, 4, 5, { rot: 1, flip: 1, scr: 'mix' })],
+      // ここから あたらしい たいりく（11〜20）
+      11: [R(4, 4, 4, { rot: 1, scr: 'rot' }), R(5, 3, 4, { rot: 1, scr: 'rot' }), R(6, 3, 4, { rot: 1, scr: 'rot' })],
+      12: [R(4, 4, 4, { rot: 1, flip: 1, scr: 'mix' }), R(5, 3, 4, { rot: 1, flip: 1, scr: 'mix' }), R(5, 4, 4, { rot: 1, flip: 1, scr: 'mix' })],
+      13: [R(5, 4, 5, { rot: 1, scr: 'rot' }), R(5, 5, 5, { rot: 1, scr: 'rot' }), R(6, 4, 5, { rot: 1, scr: 'rot' })],
+      14: [R(5, 4, 5, { rot: 1, flip: 1, scr: 'mix' }), R(5, 5, 5, { rot: 1, flip: 1, scr: 'mix' }), R(6, 4, 5, { rot: 1, flip: 1, scr: 'mix' })],
+      15: [R(4, 4, 4, { rot: 1, scr: 'rot', hole: 1 }), R(5, 3, 4, { rot: 1, scr: 'rot', hole: 1 }), R(5, 4, 4, { rot: 1, scr: 'rot', hole: 1 }), R(5, 4, 5, { rot: 1, scr: 'rot', hole: 1 })],
+      16: [R(4, 4, 4, { rot: 1, flip: 1, scr: 'mix', hole: 1 }), R(5, 4, 5, { rot: 1, flip: 1, scr: 'mix', hole: 1 }), R(5, 5, 5, { rot: 1, flip: 1, scr: 'mix', hole: 1 })],
+      17: [R(6, 4, 5, { rot: 1, flip: 1, scr: 'mix', cut: [1, 3] }), R(5, 5, 5, { rot: 1, flip: 1, scr: 'mix', cut: [1, 3] }), R(7, 4, 5, { rot: 1, flip: 1, scr: 'mix', cut: [3, 5] }), R(6, 5, 5, { rot: 1, flip: 1, scr: 'mix', cut: [5, 7] })],
+      18: [R(6, 4, 5, { rot: 1, flip: 1, scr: 'mix', hole: 1 }), R(5, 5, 5, { rot: 1, flip: 1, scr: 'mix', hole: 1, cut: [0, 2] }), R(6, 4, 5, { rot: 1, flip: 1, scr: 'mix', hole: 2 }), R(6, 5, 5, { rot: 1, flip: 1, scr: 'mix', hole: 1, cut: [4, 6] })],
+      19: [R(6, 4, 6, { rot: 1, flip: 1, scr: 'mix' }), R(5, 5, 6, { rot: 1, flip: 1, scr: 'mix' }), R(7, 4, 6, { rot: 1, flip: 1, scr: 'mix' }), R(6, 5, 6, { rot: 1, flip: 1, scr: 'mix', cut: [1, 3] })],
+      20: [R(6, 4, 6, { rot: 1, flip: 1, scr: 'mix' }), R(5, 5, 6, { rot: 1, flip: 1, scr: 'mix', hole: 1 }), R(7, 4, 6, { rot: 1, flip: 1, scr: 'mix', cut: [1, 3] }), R(6, 5, 6, { rot: 1, flip: 1, scr: 'mix', hole: 1, cut: [1, 3] }), R(6, 5, 6, { rot: 1, flip: 1, scr: 'mix', cut: [2, 4] })],
     };
     // ==ENGINE-END==
   </script>
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.2.0';
+    const APP_VERSION = '1.3.0';
     const IMG = window.PITARI_BASE + 'img/';
 
     // =====================================================================
@@ -394,9 +418,21 @@
       { name: 'ひの やま', color: '#fb923c', icon: '🌋', intro: '「まわす」と「うらがえす」を りょうほう つかうよ。', mons: [['ヒノタマ', '🔥'], ['マグマガメ', '🐢'], ['ホノトカゲ', '🦎'], ['ヒバナコウモリ', '🦇'], ['エンリュウ', '🐲']] },
       { name: 'くもの うえの とう', color: '#f5d0fe', icon: '🌈', intro: 'おおきくて でこぼこの わくだよ。', mons: [['クモヒツジ', '🐑'], ['ビリネコ', '🐈'], ['ヨロイドリ', '🐦'], ['ホシノコ', '⭐'], ['ゴロガーン', '⚡']] },
       { name: 'まおうの しろ', color: '#c4b5fd', icon: '🏰', intro: 'さいごの たたかいだ。ぜんぶの わざを つかおう。', mons: [['ホネヘイ', '💀'], ['カゲボウ', '👻'], ['クロヨロイ', '🛡️'], ['コアクマ', '😈'], ['まおう バラバラン', '👹']] },
+      // ここから あたらしい たいりく「ほしぞらの たいりく」（11〜20）
+      { name: 'みなとまち', color: '#7dd3fc', icon: '⚓', intro: 'あたらしい たいりくだ。4この ピースを まわして いれよう。', mons: [['カモメン', '🐦'], ['タルオバケ', '🛢️'], ['イカリガニ', '🦀'], ['セーラーネズミ', '🐭'], ['キャプテン・タコ', '🐙']] },
+      { name: 'サンゴの うみ', color: '#5eead4', icon: '🪸', intro: '4この ピースを「うらがえす」も つかって いれよう。', mons: [['トゲウニン', '🟣'], ['チョウチンウオ', '🐟'], ['タツノナイト', '🐴'], ['カイガラン', '🐚'], ['サメキング', '🦈']] },
+      { name: 'ジャングル', color: '#4ade80', icon: '🌴', intro: 'ピースが 5こに ふえるよ。', mons: [['バナナザル', '🐒'], ['オウムン', '🦜'], ['パックンソウ', '🌱'], ['ヒョウマル', '🐆'], ['ゴリラオウ', '🦍']] },
+      { name: 'きょうりゅうの しま', color: '#a3e635', icon: '🦕', intro: '5この ピースを まわしたり、うらがえしたり しよう。', mons: [['タマゴザウルス', '🥚'], ['プテラン', '🦅'], ['トリケラン', '🦏'], ['ラプトン', '🦎'], ['ティラノキング', '🦖']] },
+      { name: 'こおりの どうくつ', color: '#bae6fd', icon: '🧊', intro: 'わくの まん中に あなが あるよ。あなを よけて いれよう。', mons: [['ツララン', '🧊'], ['シロクマル', '🐻'], ['ツノアザラシ', '🦭'], ['コオリコウモリ', '🦇'], ['アイスゴーレム', '⛄']] },
+      { name: 'きのこの もり', color: '#d8b4fe', icon: '🍄', intro: 'あなの ある わくに、まわしたり うらがえしたり して いれよう。', mons: [['ドクキノコン', '🍄'], ['ホタルン', '✨'], ['キノコマイマイ', '🐌'], ['キノコナイト', '🛡️'], ['オオキノコオウ', '👑']] },
+      { name: 'きかいの まち', color: '#fdba74', icon: '⚙️', intro: 'おおきくて でこぼこの わくだよ。', mons: [['ネジロボ', '🤖'], ['ハグルマン', '⚙️'], ['メダマドローン', '🛸'], ['ガラクタイヌ', '🐕'], ['メカドラゴン', '🐲']] },
+      { name: 'かみなりの とうげ', color: '#fde047', icon: '⚡', intro: 'おおきい わくに、あなも あるよ。', mons: [['ゴロゴログモ', '🌩️'], ['カミナリドリ', '🐤'], ['ビリビリヒツジ', '🐑'], ['イナズマオオカミ', '🐺'], ['ライジンオニ', '👹']] },
+      { name: 'にじの はし', color: '#f9a8d4', icon: '🌈', intro: 'ピースが 6こに ふえるよ。', mons: [['ニジプルン', '🌈'], ['コユニコーン', '🦄'], ['プリズムチョウ', '🦋'], ['ニジヘビ', '🐍'], ['ニジノキョジン', '💎']] },
+      { name: 'ほしの しんでん', color: '#a5b4fc', icon: '🌟', intro: 'ほんとうに さいごの たたかいだ。ぜんぶの ちからを つかおう。', mons: [['ホシヘイ', '⭐'], ['ツキウサギ', '🐇'], ['スイセイン', '☄️'], ['ホシノキシ', '🌌'], ['ホシノリュウ', '🐉']] },
     ];
-    const SKILL = ['そのまま', 'まわす', 'そのまま', 'まわす', 'でこぼこ', 'うらがえす', 'まわす', 'まわす・うらがえす', 'でこぼこ', 'まとめ'];
-    const monId = (a, i) => `${a}-${i}`;              // a：1〜10、i：1〜5
+    const SKILL = ['そのまま', 'まわす', 'そのまま', 'まわす', 'でこぼこ', 'うらがえす', 'まわす', 'まわす・うらがえす', 'でこぼこ', 'まとめ',
+      'まわす', 'うらがえす', 'まわす', 'まわす・うらがえす', 'あな', 'あな・うらがえす', 'でこぼこ', 'あな・でこぼこ', '6こ', 'まとめ'];
+    const monId = (a, i) => `${a}-${i}`;              // a：1〜20、i：1〜5
     const monOf = (id) => { const [a, i] = id.split('-').map(Number); const m = AREAS[a - 1].mons[i - 1]; return { id, a, i, name: m[0], fb: m[1], boss: i === 5, maxHp: i === 5 ? 4 : 2 }; };
     const ALL_MONS = AREAS.flatMap((_, a) => [1, 2, 3, 4, 5].map(i => monId(a + 1, i)));
     // たからもの（モンスター 1たいに 1こ）
@@ -404,8 +440,19 @@
       'きんの すず', 'コンパス', 'ほしの つえ', 'かいの しんじゅ', 'すいしょうだま', 'ルビーの ゆびわ', 'ぎんの かぶと', 'ゆみや', 'あおい くすり', 'むかしの きんか',
       'エメラルドの くびかざり', 'はがねの よろい', 'まほうの ほん', 'すなどけい', 'きんの トロフィー', 'きんの かんむり', 'こおりの つるぎ', 'ほのおの ほうせき', 'はねの ブーツ', 'きんの たてごと',
       'りゅうの うろこ', 'ふしちょうの はね', 'つきの ペンダント', 'たいようの メダル', 'ほしの クリスタル', 'きんの たからばこ', 'まほうの かがみ', 'ぎんの ふえ', 'にじの ほうせき', 'むかしの せきばん',
-      'ししの たて', 'まほうつかいの ぼうし', 'かみなりの ハンマー', 'ダイヤモンド', 'ようせいの びん', 'はねの かぎ', 'まほうの じゅうたん', 'スノードーム', 'りゅうの たまご', 'でんせつの つるぎ'];
-    const TreIcon = ({ n, size = 72, dark }) => <Sprite sheet={n < 25 ? 'tre1' : 'tre2'} cols={5} rows={5} i={n % 25} size={size} fb="💎" dark={dark} />;
+      'ししの たて', 'まほうつかいの ぼうし', 'かみなりの ハンマー', 'ダイヤモンド', 'ようせいの びん', 'はねの かぎ', 'まほうの じゅうたん', 'スノードーム', 'りゅうの たまご', 'でんせつの つるぎ',
+      // あたらしい たいりく（tre3・tre4）
+      'いかり', 'ふねの かじ', 'ぼうえんきょう', 'たからの まきもの', 'かいぞくの ぼうし',
+      'しんじゅの かい', 'あかい サンゴ', 'うみの ほこ', 'あおい ヒトデ', 'にんぎょの くし',
+      'きんの バナナ', 'オウムの はね', 'ジャングルの たいこ', 'きぼりの おめん', 'はっぱの ブローチ',
+      'きょうりゅうの たまご', 'こはく', 'きょうりゅうの きば', 'アンモナイト', 'ほねの ふえ',
+      'こおりの けっしょう', 'ゆきの ペンダント', 'こおりの バラ', 'こおりの かんむり', 'ほくとの ランタン',
+      'きのこの ランプ', 'ホタルの びん', 'こけの マント', 'まきがいの ふえ', 'どんぐりの ほうせき',
+      'しんちゅうの はぐるま', 'ぜんまいの かぎ', 'スチームゴーグル', 'ブリキの ロボット', 'きんの らしんばん',
+      'いなずまの ほうせき', 'かみなりの たいこ', 'あらしの びん', 'ひかる はね', 'どうの ひらいしん',
+      'にじの プリズム', 'ユニコーンの つの', 'にじの リボン', 'すいしょうの ちょう', 'にじの パレット',
+      'きんの ほし', 'みかづきの たてごと', 'すいせいの たま', 'ほしぞらの マント', 'りゅうの うろこの たて'];
+    const TreIcon = ({ n, size = 72, dark }) => <Sprite sheet={'tre' + (Math.floor(n / 25) + 1)} cols={5} rows={5} i={n % 25} size={size} fb="💎" dark={dark} />;
     const MonPic = ({ m, size = 120, className, dark, style }) => <Sprite sheet={'mon' + m.a} cols={5} i={m.i - 1} size={size} fb={m.fb} className={className} dark={dark} style={style} />;
     // 町の たてもの：なまえ・ねだん・町の 絵の 中の ばしょ（％）
     const BUILDINGS = [
@@ -429,7 +476,7 @@
     // レベル
     const xpFor = (lv) => 25 * (lv - 1) * lv;           // その レベルに なるのに いる けいけんち
     const levelOf = (xp) => { let l = 1; while (l < 30 && xp >= xpFor(l + 1)) l++; return l; };
-    const TITLES = [[1, 'みならい'], [3, 'かけだしの ぼうけんしゃ'], [5, 'パズルの せんし'], [7, 'かたちの きし'], [9, 'ゆうしゃ'], [12, 'でんせつの ゆうしゃ']];
+    const TITLES = [[1, 'みならい'], [3, 'かけだしの ぼうけんしゃ'], [5, 'パズルの せんし'], [7, 'かたちの きし'], [9, 'ゆうしゃ'], [12, 'でんせつの ゆうしゃ'], [14, 'うみを こえた ゆうしゃ'], [16, 'ほしぞらの ゆうしゃ']];
     const titleOf = (lv) => TITLES.filter(t => lv >= t[0]).pop()[1];
     const hpOf = (lv) => 20 + lv * 10;
 
@@ -782,7 +829,7 @@
       async setFlag(pin, name, key, val) {
         if (HAS_GAS) return gas('setFlag', pin, name, key, val);
         const d = Local.data(), p = parseProgress(d.progress[name]); const n = Number(val) || 0;
-        p.openTo = n >= 2 && n <= 10 ? n : 0; p.flagT = p.t = Date.now(); d.progress[name] = JSON.stringify(p); Local.save(); return { ok: true };
+        p.openTo = n >= 2 && n <= 20 ? n : 0; p.flagT = p.t = Date.now(); d.progress[name] = JSON.stringify(p); Local.save(); return { ok: true };
       },
       async addCoins(pin, name, delta) {
         if (HAS_GAS) return gas('addCoins', pin, name, delta);
@@ -837,7 +884,7 @@
           <div className="bar"><i style={{ width: `${Math.min(100, (p.xp - a) / (b - a) * 100)}%`, background: '#38bdf8' }} /></div>
         </div>
         <div style={{ marginLeft: 'auto', fontSize: '1.4rem' }}>🪙 {p.coins}</div>
-        <div style={{ fontSize: '1.2rem' }}>💎 {p.tre.length}／50</div>
+        <div style={{ fontSize: '1.2rem' }}>💎 {p.tre.length}／{ALL_MONS.length}</div>
       </div>;
     }
 
@@ -891,7 +938,8 @@
       const next = p.cur ? p.cur.mon : nextMon(p);
       const allDone = ALL_MONS.every(id => p.win[id] > 0);
       const text = useMemo(() => p.cur ? `${monOf(p.cur.mon).name}との たたかいの つづきから はじめられるよ。`
-        : allDone ? 'おうこくが もとに もどったよ！ ありがとう、でんせつの ゆうしゃ！'
+        : allDone ? 'ほしぞらの たいりくも すくったよ！ ありがとう、でんせつの ゆうしゃ！'
+          : areaCleared(p, 10) && !p.win['11-1'] ? 'おうこくが もとに もどったよ！ ちずの ふねに のって、あたらしい たいりくへ いこう！'
           : p.tre.length === 0 ? 'ここが きみの まちだよ。ぼうけんに いって、モンスターを たおそう！'
             : pickOne(['きょうも ぼうけんに いこう！', 'あつめた おかねで、まちに たてものを たてられるよ。', 'たからものは いくつ あつまったかな？']), []);
       return <div className="screen" style={{ ...bgStyle('town', '#4ade80'), position: 'relative', overflow: 'hidden' }}>
@@ -918,7 +966,11 @@
     }
 
     // せかいの ちず：1まいの 絵の 上を、ゆうしゃが みちに そって あるく（ばしょは 1600×900 の めもり）
-    const WORLD = [[272, 693], [352, 450], [320, 216], [608, 153], [784, 351], [784, 630], [1280, 630], [1248, 387], [1152, 180], [1424, 135]];
+    const WORLDS = [
+      [[272, 693], [352, 450], [320, 216], [608, 153], [784, 351], [784, 630], [1280, 630], [1248, 387], [1152, 180], [1424, 135]],
+      [[256, 666], [176, 414], [272, 198], [624, 135], [768, 378], [736, 648], [1280, 630], [1312, 360], [1200, 216], [1408, 90]],
+    ];
+    const SHIP = [[1535, 500], [70, 735]];          // ふねの ばしょ（もとの たいりく・あたらしい たいりく）
     const SEEN_KEY = 'pitari_mapseen_v1';
     const seenOpen = (name) => { try { return Number((JSON.parse(localStorage.getItem(SEEN_KEY)) || {})[name]) || 0; } catch (e) { return 0; } };
     const setSeenOpen = (name, n) => { try { const o = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; o[name] = n; localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) {} };
@@ -933,9 +985,12 @@
       const box = useRef(null), timers = useRef([]);
       const [k, setK] = useState(1);
       const [at, setAt] = useState(start), [pos, setPos] = useState(start), [walking, setWalking] = useState(false), [face, setFace] = useState(1);
-      const [msg, setMsg] = useState(null);
-      const openMax = useMemo(() => { let n = 1; while (n < 10 && areaOpen(p, n + 1)) n++; return n; }, [p]);
+      const [msg, setMsg] = useState(null), [sail, setSail] = useState(false);
+      const cont = pos > 10 ? 1 : 0, base = cont * 10, nodes = WORLDS[cont], XY = (n) => WORLDS[n > 10 ? 1 : 0][(n - 1) % 10];
+      const openMax = useMemo(() => { let n = 1; while (n < AREAS.length && areaOpen(p, n + 1)) n++; return n; }, [p]);
       const [fresh] = useState(() => { const s = seenOpen(name); return s > 0 && openMax > s ? [s + 1, openMax] : null; });
+      const isFresh = (n) => fresh && n >= fresh[0] && n <= fresh[1];
+      const shipOn = areaOpen(p, 11);
       useEffect(() => { setSeenOpen(name, openMax); }, [openMax]);
       useEffect(() => {
         const fit = () => { const b = box.current; if (b) setK(Math.min(b.clientWidth / 1600, b.clientHeight / 900)); };
@@ -943,51 +998,69 @@
         return () => { window.removeEventListener('resize', fit); timers.current.forEach(clearTimeout); };
       }, []);
       const walkTo = (n) => {
-        if (walking || n === pos) return;
+        if (walking || sail || n === pos) return;
         if (!areaOpen(p, n)) { Sound.tone([300], 0.1); setMsg(`まだ くもが かかって いるよ。${AREAS[n - 2].name}の ボスを たおすと、くもが はれるよ。`); return; }
         Sound.tap(); setMsg(null); setWalking(true);
         const dir = n > pos ? 1 : -1, steps = Math.abs(n - pos);
         for (let i = 1; i <= steps; i++) timers.current.push(setTimeout(() => {
-          const to = pos + dir * i; setFace(WORLD[to - 1][0] >= WORLD[to - 1 - dir][0] ? 1 : -1); setPos(to); Sound.tone([520], 0.05, 'sine', 0.05);
+          const to = pos + dir * i; setFace(XY(to)[0] >= XY(to - dir)[0] ? 1 : -1); setPos(to); Sound.tone([520], 0.05, 'sine', 0.05);
           if (i === steps) timers.current.push(setTimeout(() => { setAt(n); setWalking(false); }, 620));
         }, (i - 1) * 620));
       };
+      // ふね：2つの たいりくを いったり きたり する
+      const sailGo = () => {
+        if (walking || sail) return;
+        Sound.tap(); setMsg(null); setSail(true);
+        timers.current.push(setTimeout(() => { const to = cont === 0 ? 11 : 10; setPos(to); setAt(to); setFace(1); }, 1100));
+        timers.current.push(setTimeout(() => setSail(false), 2200));
+      };
       const wins = (n) => [1, 2, 3, 4, 5].filter(i => p.win[monId(n, i)] > 0).length;
-      const text = msg || (walking ? 'てくてく…' : fresh && at === start ? `くもが はれて、${AREAS[fresh[1] - 1].name}に いけるように なったよ！ 「つぎ」を おして、すすもう。`
-        : `${AREAS[at - 1].name}に いるよ。いきたい ばしょを おすと、あるいて いけるよ。`);
+      const busy = walking || sail;
+      const text = msg || (sail ? 'ふねで うみを わたるよ。ざぶーん！' : walking ? 'てくてく…'
+        : fresh && at === start && fresh[1] === 11 && cont === 0 ? 'うみの むこうに、あたらしい たいりくが みつかったよ！ ふねを おして、いって みよう。'
+          : fresh && at === start && fresh[1] > base && fresh[1] <= base + 10 ? `くもが はれて、${AREAS[fresh[1] - 1].name}に いけるように なったよ！ 「つぎ」を おして、すすもう。`
+            : `${AREAS[at - 1].name}に いるよ。いきたい ばしょを おすと、あるいて いけるよ。`);
       useEffect(() => { if (!walking) Speech.say(text); return () => Speech.stop(); }, [text]);
-      const [hx, hy] = WORLD[pos - 1];
-      return <div className="screen" style={{ background: '#0b3a6b', height: '100vh', overflow: 'hidden' }}>
-        <div ref={box} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      const [hx, hy] = XY(pos), [sx, sy] = SHIP[cont];
+      return <div className="screen" style={{ background: cont ? '#0a2550' : '#0b3a6b', height: '100vh', overflow: 'hidden' }}>
+        <div ref={box} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}>
           <div style={{ width: 1600 * k, height: 900 * k, position: 'relative', flex: 'none' }}>
-            <div style={{ ...bgStyle('world', '#3b82f6'), width: 1600, height: 900, position: 'absolute', left: 0, top: 0, transform: `scale(${k})`, transformOrigin: '0 0' }}>
+            <div style={{ ...bgStyle(cont ? 'world2' : 'world', '#3b82f6'), width: 1600, height: 900, position: 'absolute', left: 0, top: 0, transform: `scale(${k})`, transformOrigin: '0 0' }}>
               <svg viewBox="0 0 1600 900" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-                <polyline points={WORLD.map(w => w.join(',')).join(' ')} fill="none" stroke="#fff" strokeWidth="10" strokeDasharray="4 22" strokeLinecap="round" opacity=".9" />
-                {WORLD.map(([x, y], i) => areaOpen(p, i + 1) ? (fresh && i + 1 >= fresh[0] && i + 1 <= fresh[1] ? <Cloud key={i} x={x} y={y} fade /> : null) : <Cloud key={i} x={x} y={y} />)}
+                <polyline points={nodes.map(w => w.join(',')).join(' ')} fill="none" stroke="#fff" strokeWidth="10" strokeDasharray="4 22" strokeLinecap="round" opacity=".9" />
+                {nodes.map(([x, y], i) => areaOpen(p, base + i + 1) ? (isFresh(base + i + 1) ? <Cloud key={i} x={x} y={y} fade /> : null) : <Cloud key={i} x={x} y={y} />)}
               </svg>
-              {WORLD.map(([x, y], i) => {
-                const n = i + 1, open = areaOpen(p, n), w = wins(n);
-                return <button key={n} onClick={() => walkTo(n)} aria-label={AREAS[i].name} style={{ position: 'absolute', left: x, top: y, transform: 'translate(-50%, -18px)', background: 'none', border: 'none', padding: '0 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', fontFamily: 'inherit' }}>
+              {nodes.map(([x, y], i) => {
+                const n = base + i + 1, open = areaOpen(p, n), w = wins(n);
+                return <button key={n} onClick={() => walkTo(n)} aria-label={AREAS[n - 1].name} style={{ position: 'absolute', left: x, top: y, transform: 'translate(-50%, -18px)', background: 'none', border: 'none', padding: '0 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', fontFamily: 'inherit' }}>
                   {!open && <div style={{ width: 150, height: 110, marginTop: -40 }} />}
                   {open && <div style={{ width: 36, height: 36, borderRadius: '50%', background: open ? (n === at ? '#f97316' : '#fde047') : '#94a3b8', border: '4px solid #fff', boxShadow: '0 3px 0 rgba(0,0,0,.45)', color: n === at ? '#fff' : '#1e293b', fontWeight: 700, fontSize: 18, lineHeight: '28px' }}>{n}</div>}
                   {open && <div className="win" style={{ marginTop: 4, padding: '2px 10px', fontSize: 19, fontWeight: 700, whiteSpace: 'nowrap', borderWidth: 3, borderColor: n === at ? '#fdba74' : '#fff' }}>
-                    {AREAS[i].name}<span style={{ marginLeft: 6, color: '#fde047', letterSpacing: 1 }}>{w === 5 ? '👑' : '★'.repeat(w)}</span>
+                    {AREAS[n - 1].name}<span style={{ marginLeft: 6, color: '#fde047', letterSpacing: 1 }}>{w === 5 ? '👑' : '★'.repeat(w)}</span>
                   </div>}
                 </button>;
               })}
-              <div style={{ position: 'absolute', left: hx, top: hy, transform: 'translate(-50%, -100%)', transition: 'left .6s linear, top .6s linear', pointerEvents: 'none', filter: 'drop-shadow(0 4px 3px rgba(0,0,0,.6))' }}>
+              {shipOn && <button onClick={sailGo} aria-label="ふねに のる" className={busy ? '' : 'float'} style={{ position: 'absolute', left: sx, top: sy, transform: 'translate(-50%, -50%)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{ fontSize: 76, lineHeight: 1, filter: 'drop-shadow(0 4px 3px rgba(0,0,0,.6))' }}>⛵</div>
+                <div className="win" style={{ padding: '2px 10px', fontSize: 19, fontWeight: 700, whiteSpace: 'nowrap', borderWidth: 3, borderColor: '#fde047' }}>ふねに のる</div>
+              </button>}
+              <div style={{ position: 'absolute', left: hx, top: hy, transform: 'translate(-50%, -100%)', transition: sail ? 'none' : 'left .6s linear, top .6s linear', pointerEvents: 'none', filter: 'drop-shadow(0 4px 3px rgba(0,0,0,.6))' }}>
                 <div className={walking ? 'walk' : 'float'}><div style={{ transform: `scaleX(${face})` }}><HeroPic p={p} size={104} /></div></div>
               </div>
             </div>
           </div>
+          {sail && <div className="sail" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#38bdf8,#1d4ed8)', overflow: 'hidden' }}>
+            <div className="sailship" style={{ position: 'absolute', top: '38%', fontSize: '9rem', lineHeight: 1 }}>⛵</div>
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: '18%', textAlign: 'center', fontSize: '4rem', letterSpacing: '1.2rem', opacity: .7 }}>🌊🌊🌊🌊🌊🌊🌊🌊</div>
+          </div>}
         </div>
         <div style={{ display: 'flex', gap: '.5rem', alignItems: 'center', padding: '.4rem .6rem', background: '#0f1e52' }}>
           <button className="btn gray small" style={{ whiteSpace: 'nowrap' }} onClick={back}>◀ まちへ</button>
           <button onClick={() => Speech.say(text)} aria-label="ピタリ（もういちど きく）" className="float" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}><FairyPic pose={0} size={56} /></button>
           <div className="win" onClick={() => Speech.say(text)} style={{ flex: 1, minWidth: 0, padding: '.4rem .8rem', fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.45, cursor: 'pointer' }}>{text} 🔊</div>
-          <button className="btn white" style={{ whiteSpace: 'nowrap' }} disabled={walking || pos <= 1} onClick={() => walkTo(pos - 1)}>◀ まえ</button>
-          <button className={'btn orange' + (walking ? '' : ' glow')} style={{ whiteSpace: 'nowrap', fontSize: '1.35rem' }} disabled={walking} onClick={() => { Sound.tap(); onEnter(at); }}>⚔ ここで たたかう</button>
-          <button className="btn white" style={{ whiteSpace: 'nowrap' }} disabled={walking || pos >= 10} onClick={() => walkTo(pos + 1)}>つぎ ▶</button>
+          <button className="btn white" style={{ whiteSpace: 'nowrap' }} disabled={busy || pos <= base + 1} onClick={() => walkTo(pos - 1)}>◀ まえ</button>
+          <button className={'btn orange' + (busy ? '' : ' glow')} style={{ whiteSpace: 'nowrap', fontSize: '1.35rem' }} disabled={busy} onClick={() => { Sound.tap(); onEnter(at); }}>⚔ ここで たたかう</button>
+          <button className="btn white" style={{ whiteSpace: 'nowrap' }} disabled={busy || pos >= base + 10} onClick={() => walkTo(pos + 1)}>つぎ ▶</button>
         </div>
       </div>;
     }
@@ -1047,7 +1120,8 @@
             {reward.lv && <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#fde68a', marginTop: '.6rem' }}>⬆ レベルアップ！ Lv {reward.lv}　{titleOf(reward.lv)}</div>}
             {reward.pal && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.6rem', marginTop: '.6rem', fontSize: '1.4rem', fontWeight: 700 }}>
               <PalPic k={PALS.indexOf(reward.pal)} size={110} className="jump" />{reward.pal.job}の {reward.pal.name}が なかまに なった！</div>}
-            {reward.end && <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#fde68a', marginTop: '.6rem' }}>👑 おうこくが もとに もどった！ おめでとう！</div>}
+            {reward.end && <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#fde68a', marginTop: '.6rem' }}>👑 おうこくが もとに もどった！ おめでとう！<div style={{ fontSize: '1.15rem' }}>⛵ うみの むこうに、あたらしい たいりくが あるよ。</div></div>}
+            {reward.end2 && <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#fde68a', marginTop: '.6rem' }}>🌟 ほしぞらの たいりくも すくった！ おめでとう！</div>}
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '1rem' }}>
               {mon.boss ? <button className="btn big orange glow" onClick={onMap}>🗺 ちずへ もどる</button>
                 : reward.next && <button className="btn big orange" onClick={() => onNext(reward.next)}>⚔ つぎの モンスターへ</button>}
@@ -1103,7 +1177,7 @@
 
     function Zukan({ p, back }) {
       const [tab, setTab] = useState('tre');
-      const text = tab === 'tre' ? `たからものは ${p.tre.length}こ あつまったよ。ぜんぶで 50こ あるよ。` : tab === 'mon' ? 'たおした モンスターが ならぶよ。' : 'いっしょに たびを する なかまだよ。';
+      const text = tab === 'tre' ? `たからものは ${p.tre.length}こ あつまったよ。ぜんぶで ${ALL_MONS.length}こ あるよ。` : tab === 'mon' ? 'たおした モンスターが ならぶよ。' : 'いっしょに たびを する なかまだよ。';
       return <div className="screen" style={{ background: 'linear-gradient(#581c87,#1e1b4b)', padding: '.7rem', gap: '.7rem' }}>
         <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center' }}>
           <button className="btn gray small" onClick={back}>◀ まちへ</button>
@@ -1173,14 +1247,14 @@
         {tab === 'rec' && <div className="card" style={{ overflow: 'auto' }}>
           <table className="t"><thead><tr><th>なまえ</th><th>レベル</th><th>おかね</th><th>たおした数</th><th>いまの場所</th><th>パズルの数</th><th>ヒントなしで できた</th><th>おきまちがい</th><th>ヒント</th><th>多い まちがい</th><th>さいごの日</th></tr></thead>
             <tbody>{data.students.map(s => { const p = parseProgress(s.progress), nm = nextMon(p); return <tr key={s.name} onClick={() => setOpen(open === s.name ? null : s.name)} style={{ cursor: 'pointer', background: open === s.name ? '#dbeafe' : '' }}>
-              <td style={{ fontWeight: 700 }}>{s.name}</td><td>{levelOf(p.xp)}</td><td>{p.coins}</td><td>{ALL_MONS.filter(id => p.win[id] > 0).length}／50</td>
+              <td style={{ fontWeight: 700 }}>{s.name}</td><td>{levelOf(p.xp)}</td><td>{p.coins}</td><td>{ALL_MONS.filter(id => p.win[id] > 0).length}／{ALL_MONS.length}</td>
               <td>{nm ? `${nm}（${AREAS[Number(nm.split('-')[0]) - 1].name}）` : 'ぜんぶ クリア'}</td>
               <td>{s.count}</td><td style={{ background: rateColor(s.ok, s.count) }}>{pct(s.ok, s.count)}</td><td>{s.miss}</td><td>{s.hint}</td><td style={{ textAlign: 'left' }}>{topKinds(s.kinds)}</td><td>{s.last}</td></tr>; })}</tbody></table>
           <div style={{ fontSize: '.9rem', color: '#64748b', marginTop: '.4rem' }}>なまえを押すと、エリアごとの結果が出ます。赤：60%未満　黄：60〜79%　緑：80%以上（ヒントを使わずに完成した割合）。</div>
           {stu && <div style={{ marginTop: '1rem' }}>
             <div style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '.4rem' }}>{stu.name}　エリアごとの結果</div>
             <table className="t"><thead><tr><th>エリア</th><th>ねらい</th><th>たおした</th><th>パズルの数</th><th>ヒントなしで できた</th><th>おきまちがい</th><th>まちがいの しゅるい</th></tr></thead>
-              <tbody>{AREAS.map((a, k) => { const g = areaAgg(stu, k + 1), p = parseProgress(stu.progress); return <tr key={k}><td style={{ textAlign: 'left' }}>{k + 1}　{a.name}</td><td>{PZ_SPECS[k + 1][0].n}{k === 9 ? '〜5' : ''}こ・{SKILL[k]}</td>
+              <tbody>{AREAS.map((a, k) => { const g = areaAgg(stu, k + 1), p = parseProgress(stu.progress); return <tr key={k}><td style={{ textAlign: 'left' }}>{k + 1}　{a.name}</td><td>{(() => { const ns = PZ_SPECS[k + 1].map(x => x.n), a = Math.min(...ns), b = Math.max(...ns); return a === b ? a : a + '〜' + b; })()}こ・{SKILL[k]}</td>
                 <td>{[1, 2, 3, 4, 5].filter(i => p.win[monId(k + 1, i)] > 0).length}／5</td><td>{g[0]}</td><td style={{ background: rateColor(g[1], g[0]) }}>{pct(g[1], g[0])}</td><td>{g[2]}</td><td style={{ textAlign: 'left' }}>{topKinds(g[3], 4)}</td></tr>; })}</tbody></table>
             <div style={{ fontSize: '.9rem', color: '#64748b', marginTop: '.4rem' }}>まちがいの しゅるい：はみだし（わくの外）・かさなり（ほかのピースの上）・まわす わすれ・うらがえす わすれ。</div>
           </div>}
@@ -1202,7 +1276,7 @@
             <table className="t"><thead><tr><th>なまえ</th><th>どこまで開くか</th><th>おかねを足す</th><th>はじめからにする</th></tr></thead>
               <tbody>{data.students.map(s => { const p = parseProgress(s.progress); return <tr key={s.name}><td style={{ fontWeight: 700 }}>{s.name}</td>
                 <td><select value={p.openTo} style={{ fontSize: '1rem', padding: '.2rem' }} onChange={e => act(() => api.setFlag(pin, s.name, 'openTo', Number(e.target.value)), '保存しました')}>
-                  <option value={0}>じゅんばんに</option>{[2, 3, 4, 5, 6, 7, 8, 9].map(n => <option key={n} value={n}>{n} {AREAS[n - 1].name} まで</option>)}<option value={10}>ぜんぶ開く</option></select></td>
+                  <option value={0}>じゅんばんに</option>{AREAS.slice(1, -1).map((_, k) => <option key={k + 2} value={k + 2}>{k + 2} {AREAS[k + 1].name} まで</option>)}<option value={AREAS.length}>ぜんぶ開く</option></select></td>
                 <td>{[10, 50, 100].map(n => <button key={n} className="btn small white" style={{ marginRight: '.3rem' }} onClick={() => act(() => api.addCoins(pin, s.name, n), `${s.name}に ${n} 足しました`)}>＋{n}</button>)}（いま {p.coins}）</td>
                 <td><button className="btn small gray" onClick={() => { if (confirm(`${s.name} の記録・進み具合・おかね・たからものを消します。元に戻せません。よろしいですか？`)) act(() => api.clear(pin, s.name), '消しました'); }}>はじめからにする</button></td></tr>; })}</tbody></table>
           </div>
@@ -1258,11 +1332,11 @@
       };
       const openChest = () => {
         const m = bt.mon, first = !(p.win[m.id] > 0), coins = m.boss ? 30 : 10, xp = m.boss ? 50 : 20;
-        const palBefore = palsOf(p).length, endBefore = ALL_MONS.every(id => p.win[id] > 0);
+        const palBefore = palsOf(p).length;
         const np = { ...p, coins: p.coins + coins, xp: p.xp + xp, win: { ...p.win, [m.id]: (p.win[m.id] || 0) + 1 }, tre: first && !p.tre.includes(m.id) ? [...p.tre, m.id] : p.tre, cur: null };
         const lv = levelOf(np.xp), pals = palsOf(np);
         const reward = { coins, xp, tre: first ? ALL_MONS.indexOf(m.id) : null, lv: lv > (bt.lv0 || levelOf(p.xp)) ? lv : null, clear: m.boss && first,
-          pal: pals.length > palBefore ? pals[pals.length - 1] : null, end: !endBefore && ALL_MONS.every(id => np.win[id] > 0), next: nextMon(np) };
+          pal: pals.length > palBefore ? pals[pals.length - 1] : null, end: first && m.id === '10-5', end2: first && m.id === '20-5', next: nextMon(np) };
         save(np); setBt({ ...bt, phase: 'reward', reward });
       };
 
