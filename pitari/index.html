@@ -47,6 +47,10 @@
     .dmg { animation: dmg 1s forwards; }
     @keyframes dmg { 0% { opacity: 0; transform: translateY(10px) scale(.5); } 25% { opacity: 1; transform: translateY(-20px) scale(1.3); } 100% { opacity: 0; transform: translateY(-70px) scale(1); } }
     .jump { animation: jump .6s; }
+    @keyframes walk { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-9px) rotate(4deg); } }
+    .walk { animation: walk .3s ease-in-out infinite; }
+    @keyframes cloudgo { 0%,35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+    .cloudgo { animation: cloudgo 2.6s ease-out forwards; }
     @keyframes jump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-34px) scale(1.08); } }
     .win { background: linear-gradient(#1e3a8aee, #0f1e52ee); border: 4px solid #fff; border-radius: 14px; color: #fff;
       box-shadow: 0 0 0 3px #0f172a, 0 8px 20px #0008; }
@@ -285,7 +289,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef, useMemo } = React;
-    const APP_VERSION = '1.0.0';
+    const APP_VERSION = '1.2.0';
     const IMG = window.PITARI_BASE + 'img/';
 
     // =====================================================================
@@ -411,8 +415,16 @@
     ];
     const BldPic = ({ n, size = 90, dark, className, style }) => <Sprite sheet="bld" cols={4} rows={3} i={n} size={size} fb="🏠" dark={dark} className={className} style={style} />;
     // なかま（エリア 2・4・6 を クリアすると ふえる）
-    const PALS = [{ name: 'マホ', job: 'まほうつかい', after: 2, fb: '🧙' }, { name: 'シルド', job: 'きし', after: 4, fb: '🛡️' }, { name: 'ユミル', job: 'ゆみつかい', after: 6, fb: '🏹' }];
-    const HeroPic = ({ i, size = 110, className, style }) => <Sprite sheet="heroes" cols={5} i={i} size={size} fb={['🧑', '👧', '🧙', '🛡️', '🏹'][i]} className={className} style={style} />;
+    // しゅじんこうの しょくぎょう（jobs.webp：上の 1れつが 男の子、下の 1れつが 女の子）
+    const JOBS = [
+      { name: 'ゆうしゃ', atk: 'けんで ズバッ！', fb: '🗡️' }, { name: 'まほうつかい', atk: 'ほのおの まほう！', fb: '🧙' }, { name: 'しょうにん', atk: 'そろばん アタック！', fb: '💰' },
+      { name: 'ぶどうか', atk: 'ひっさつ キック！', fb: '🥋' }, { name: 'にんじゃ', atk: 'しゅりけん！', fb: '🥷' }];
+    const jobOf = (p) => JOBS[p.job] || JOBS[0];
+    // なかま（pals.webp：きし・ゆみつかい・そうりょ の じゅん。pic は その 中の ばんごう）
+    const PALS = [{ name: 'ルミナ', job: 'そうりょ', after: 2, fb: '✨', pic: 2 }, { name: 'シルド', job: 'きし', after: 4, fb: '🛡️', pic: 0 }, { name: 'ユミル', job: 'ゆみつかい', after: 6, fb: '🏹', pic: 1 }];
+    const JobPic = ({ hero, job, size = 110, className, style }) => <Sprite sheet="jobs" cols={5} rows={2} i={(hero === 'f' ? 5 : 0) + (job || 0)} size={size} fb={(JOBS[job] || JOBS[0]).fb} className={className} style={style} />;
+    const HeroPic = ({ p, size = 110, className, style }) => <JobPic hero={p.hero} job={p.job} size={size} className={className} style={style} />;
+    const PalPic = ({ k, size = 110, className, style }) => <Sprite sheet="pals" cols={3} i={PALS[k].pic} size={size} fb={PALS[k].fb} className={className} style={style} />;
     const FairyPic = ({ pose = 0, size = 84, className }) => <Sprite sheet="fairy" cols={3} i={pose} size={size} fb="🧚" className={className} />;
     // レベル
     const xpFor = (lv) => 25 * (lv - 1) * lv;           // その レベルに なるのに いる けいけんち
@@ -426,7 +438,7 @@
     // =====================================================================
     const parseProgress = (s) => {
       let o = {}; try { o = (typeof s === 'string' ? JSON.parse(s || '{}') : s) || {}; } catch (e) {}
-      return { t: Number(o.t) || 0, hero: o.hero || '', xp: Number(o.xp) || 0, coins: Number(o.coins) || 0, win: o.win || {}, tre: o.tre || [], bld: o.bld || [],
+      return { t: Number(o.t) || 0, hero: o.hero || '', job: Math.min(4, Math.max(0, Math.floor(Number(o.job)) || 0)), xp: Number(o.xp) || 0, coins: Number(o.coins) || 0, win: o.win || {}, tre: o.tre || [], bld: o.bld || [],
         cur: o.cur || null, openTo: Number(o.openTo) || 0, flagT: Number(o.flagT) || 0 };
     };
     const copyFlags = (to, from) => { to.openTo = Number(from.openTo) || 0; to.flagT = from.flagT; return to; };
@@ -815,7 +827,7 @@
     function StatusBar({ name, p }) {
       const lv = levelOf(p.xp), a = xpFor(lv), b = xpFor(lv + 1);
       return <div className="win" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '.4rem .9rem', fontWeight: 700 }}>
-        <HeroPic i={p.hero === 'f' ? 1 : 0} size={54} />
+        <HeroPic p={p} size={54} />
         <div>
           <div style={{ fontSize: '1.2rem' }}>{name}　<span style={{ color: '#fde68a' }}>Lv {lv}</span></div>
           <div style={{ fontSize: '.9rem', opacity: .9 }}>{titleOf(lv)}</div>
@@ -851,14 +863,26 @@
       </div>;
     }
 
-    function HeroSelect({ name, onPick }) {
-      const text = 'まおう バラバランが、おうこくを バラバラの ピースに して しまった！ ピースを ぴたりと はめて、おうこくを もとに もどそう。きみの ゆうしゃを えらんでね。';
-      return <div className="screen" style={{ ...bgStyle('bg1', '#86efac'), padding: '1rem', gap: '1rem', justifyContent: 'center' }}>
-        <Fairy text={text} />
-        <div style={{ display: 'flex', gap: '2rem', justifyContent: 'center' }}>
-          {[0, 1].map(i => <button key={i} className="btn white" style={{ padding: '1rem 2rem' }} onClick={() => { Sound.ok(); onPick(i ? 'f' : 'm'); }}>
-            <HeroPic i={i} size={230} /><div style={{ fontSize: '1.5rem', marginTop: '.4rem' }}>この ゆうしゃに する</div>
+    function HeroSelect({ p, onPick, back }) {
+      const [hero, setHero] = useState(p.hero || 'm'), [job, setJob] = useState(p.hero ? p.job : -1);
+      const intro = p.hero ? 'すきな しゅじんこうに かえられるよ。えらんでね。' : 'まおう バラバランが、おうこくを バラバラの ピースに して しまった！ ピースを ぴたりと はめて、おうこくを もとに もどそう。きみの しゅじんこうを えらんでね。';
+      const text = job < 0 || (p.hero && job === p.job && hero === p.hero) ? intro : `${JOBS[job].name}だね。「この ${JOBS[job].name}に する」を おしてね。`;
+      return <div className="screen" style={{ ...bgStyle('bg1', '#86efac'), padding: '.8rem', gap: '.7rem', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center' }}>
+          {back && <button className="btn gray small" style={{ whiteSpace: 'nowrap' }} onClick={back}>◀ まちへ</button>}
+          <div style={{ flex: 1 }}><Fairy text={text} size={72} /></div>
+        </div>
+        <div style={{ display: 'flex', gap: '.8rem', justifyContent: 'center' }}>
+          {[['m', 'おとこのこ'], ['f', 'おんなのこ']].map(([h, label]) => <button key={h} className={'btn ' + (hero === h ? 'orange' : 'white')} style={{ fontSize: '1.3rem', minWidth: '11rem' }} onClick={() => { Sound.tap(); setHero(h); }}>{label}</button>)}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '.6rem' }}>
+          {JOBS.map((j, i) => <button key={i} className="btn white" aria-label={j.name} style={{ padding: '.5rem .2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', outline: job === i ? '6px solid #f97316' : 'none', background: job === i ? '#ffedd5' : '#fff' }} onClick={() => { Sound.tap(); setJob(i); }}>
+            <JobPic hero={hero} job={i} size={Math.min(210, Math.round(window.innerWidth * 0.15))} className={job === i ? 'float' : ''} />
+            <div style={{ fontSize: '1.3rem', marginTop: '.3rem' }}>{j.name}</div>
           </button>)}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <button className={'btn big orange' + (job >= 0 ? ' glow' : '')} disabled={job < 0} onClick={() => { Sound.ok(); onPick(hero, job); }}>{job < 0 ? 'しょくぎょうを えらんでね' : `この ${JOBS[job].name}に する`}</button>
         </div>
       </div>;
     }
@@ -876,8 +900,8 @@
         <div style={{ padding: '.6rem', position: 'relative' }}><StatusBar name={name} p={p} /></div>
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: '.2rem', position: 'relative', pointerEvents: 'none' }}>
-          <HeroPic i={p.hero === 'f' ? 1 : 0} size={150} className="float" />
-          {palsOf(p).map((x, k) => <HeroPic key={k} i={PALS.indexOf(x) + 2} size={125} />)}
+          <HeroPic p={p} size={150} className="float" />
+          {palsOf(p).map((x, k) => <PalPic key={k} k={PALS.indexOf(x)} size={125} />)}
         </div>
         <div style={{ padding: '.6rem', display: 'flex', flexDirection: 'column', gap: '.6rem', position: 'relative' }}>
           <Fairy text={text} size={72} />
@@ -886,33 +910,99 @@
             <button className="btn big" onClick={() => go('map')}>🗺 ちず</button>
             <button className="btn big green" onClick={() => go('build')}>🏠 まちを つくる</button>
             <button className="btn big purple" onClick={() => go('zukan')}>💎 ずかん</button>
+            <button className="btn white" onClick={() => go('hero')}>👕 きがえる</button>
             <button className="btn gray" onClick={() => go('names')}>おわる</button>
           </div>
         </div>
       </div>;
     }
 
-    function MapScreen({ p, back, onMon }) {
-      const [area, setArea] = useState(null);
-      const text = area ? `${AREAS[area - 1].name}。たたかう モンスターを えらんでね。` : 'どこへ いく？ ひらいて いる ばしょを えらんでね。';
+    // せかいの ちず：1まいの 絵の 上を、ゆうしゃが みちに そって あるく（ばしょは 1600×900 の めもり）
+    const WORLD = [[272, 693], [352, 450], [320, 216], [608, 153], [784, 351], [784, 630], [1280, 630], [1248, 387], [1152, 180], [1424, 135]];
+    const SEEN_KEY = 'pitari_mapseen_v1';
+    const seenOpen = (name) => { try { return Number((JSON.parse(localStorage.getItem(SEEN_KEY)) || {})[name]) || 0; } catch (e) { return 0; } };
+    const setSeenOpen = (name, n) => { try { const o = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; o[name] = n; localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) {} };
+    function Cloud({ x, y, fade }) {
+      return <g className={fade ? 'cloudgo' : ''} style={{ transformOrigin: `${x}px ${y}px` }}>
+        {[[-70, 10, 62], [-20, -28, 72], [45, -12, 66], [85, 22, 52], [10, 28, 70], [-45, 40, 50]].map((c, k) =>
+          <circle key={k} cx={x + c[0]} cy={y + c[1]} r={c[2]} fill="#fff" opacity=".97" />)}
+        {!fade && <text x={x} y={y + 22} textAnchor="middle" fontSize="54">🔒</text>}
+      </g>;
+    }
+    function WorldMap({ name, p, start, back, onEnter }) {
+      const box = useRef(null), timers = useRef([]);
+      const [k, setK] = useState(1);
+      const [at, setAt] = useState(start), [pos, setPos] = useState(start), [walking, setWalking] = useState(false), [face, setFace] = useState(1);
+      const [msg, setMsg] = useState(null);
+      const openMax = useMemo(() => { let n = 1; while (n < 10 && areaOpen(p, n + 1)) n++; return n; }, [p]);
+      const [fresh] = useState(() => { const s = seenOpen(name); return s > 0 && openMax > s ? [s + 1, openMax] : null; });
+      useEffect(() => { setSeenOpen(name, openMax); }, [openMax]);
+      useEffect(() => {
+        const fit = () => { const b = box.current; if (b) setK(Math.min(b.clientWidth / 1600, b.clientHeight / 900)); };
+        fit(); window.addEventListener('resize', fit);
+        return () => { window.removeEventListener('resize', fit); timers.current.forEach(clearTimeout); };
+      }, []);
+      const walkTo = (n) => {
+        if (walking || n === pos) return;
+        if (!areaOpen(p, n)) { Sound.tone([300], 0.1); setMsg(`まだ くもが かかって いるよ。${AREAS[n - 2].name}の ボスを たおすと、くもが はれるよ。`); return; }
+        Sound.tap(); setMsg(null); setWalking(true);
+        const dir = n > pos ? 1 : -1, steps = Math.abs(n - pos);
+        for (let i = 1; i <= steps; i++) timers.current.push(setTimeout(() => {
+          const to = pos + dir * i; setFace(WORLD[to - 1][0] >= WORLD[to - 1 - dir][0] ? 1 : -1); setPos(to); Sound.tone([520], 0.05, 'sine', 0.05);
+          if (i === steps) timers.current.push(setTimeout(() => { setAt(n); setWalking(false); }, 620));
+        }, (i - 1) * 620));
+      };
+      const wins = (n) => [1, 2, 3, 4, 5].filter(i => p.win[monId(n, i)] > 0).length;
+      const text = msg || (walking ? 'てくてく…' : fresh && at === start ? `くもが はれて、${AREAS[fresh[1] - 1].name}に いけるように なったよ！ 「つぎ」を おして、すすもう。`
+        : `${AREAS[at - 1].name}に いるよ。いきたい ばしょを おすと、あるいて いけるよ。`);
+      useEffect(() => { if (!walking) Speech.say(text); return () => Speech.stop(); }, [text]);
+      const [hx, hy] = WORLD[pos - 1];
+      return <div className="screen" style={{ background: '#0b3a6b', height: '100vh', overflow: 'hidden' }}>
+        <div ref={box} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <div style={{ width: 1600 * k, height: 900 * k, position: 'relative', flex: 'none' }}>
+            <div style={{ ...bgStyle('world', '#3b82f6'), width: 1600, height: 900, position: 'absolute', left: 0, top: 0, transform: `scale(${k})`, transformOrigin: '0 0' }}>
+              <svg viewBox="0 0 1600 900" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+                <polyline points={WORLD.map(w => w.join(',')).join(' ')} fill="none" stroke="#fff" strokeWidth="10" strokeDasharray="4 22" strokeLinecap="round" opacity=".9" />
+                {WORLD.map(([x, y], i) => areaOpen(p, i + 1) ? (fresh && i + 1 >= fresh[0] && i + 1 <= fresh[1] ? <Cloud key={i} x={x} y={y} fade /> : null) : <Cloud key={i} x={x} y={y} />)}
+              </svg>
+              {WORLD.map(([x, y], i) => {
+                const n = i + 1, open = areaOpen(p, n), w = wins(n);
+                return <button key={n} onClick={() => walkTo(n)} aria-label={AREAS[i].name} style={{ position: 'absolute', left: x, top: y, transform: 'translate(-50%, -18px)', background: 'none', border: 'none', padding: '0 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  {!open && <div style={{ width: 150, height: 110, marginTop: -40 }} />}
+                  {open && <div style={{ width: 36, height: 36, borderRadius: '50%', background: open ? (n === at ? '#f97316' : '#fde047') : '#94a3b8', border: '4px solid #fff', boxShadow: '0 3px 0 rgba(0,0,0,.45)', color: n === at ? '#fff' : '#1e293b', fontWeight: 700, fontSize: 18, lineHeight: '28px' }}>{n}</div>}
+                  {open && <div className="win" style={{ marginTop: 4, padding: '2px 10px', fontSize: 19, fontWeight: 700, whiteSpace: 'nowrap', borderWidth: 3, borderColor: n === at ? '#fdba74' : '#fff' }}>
+                    {AREAS[i].name}<span style={{ marginLeft: 6, color: '#fde047', letterSpacing: 1 }}>{w === 5 ? '👑' : '★'.repeat(w)}</span>
+                  </div>}
+                </button>;
+              })}
+              <div style={{ position: 'absolute', left: hx, top: hy, transform: 'translate(-50%, -100%)', transition: 'left .6s linear, top .6s linear', pointerEvents: 'none', filter: 'drop-shadow(0 4px 3px rgba(0,0,0,.6))' }}>
+                <div className={walking ? 'walk' : 'float'}><div style={{ transform: `scaleX(${face})` }}><HeroPic p={p} size={104} /></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '.5rem', alignItems: 'center', padding: '.4rem .6rem', background: '#0f1e52' }}>
+          <button className="btn gray small" style={{ whiteSpace: 'nowrap' }} onClick={back}>◀ まちへ</button>
+          <button onClick={() => Speech.say(text)} aria-label="ピタリ（もういちど きく）" className="float" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}><FairyPic pose={0} size={56} /></button>
+          <div className="win" onClick={() => Speech.say(text)} style={{ flex: 1, minWidth: 0, padding: '.4rem .8rem', fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.45, cursor: 'pointer' }}>{text} 🔊</div>
+          <button className="btn white" style={{ whiteSpace: 'nowrap' }} disabled={walking || pos <= 1} onClick={() => walkTo(pos - 1)}>◀ まえ</button>
+          <button className={'btn orange' + (walking ? '' : ' glow')} style={{ whiteSpace: 'nowrap', fontSize: '1.35rem' }} disabled={walking} onClick={() => { Sound.tap(); onEnter(at); }}>⚔ ここで たたかう</button>
+          <button className="btn white" style={{ whiteSpace: 'nowrap' }} disabled={walking || pos >= 10} onClick={() => walkTo(pos + 1)}>つぎ ▶</button>
+        </div>
+      </div>;
+    }
+
+    function MapScreen({ name, p, startArea, back, onMon }) {
+      const start = useMemo(() => { if (startArea) return startArea; const id = p.cur ? p.cur.mon : nextMon(p); return id ? Number(id.split('-')[0]) : 1; }, []);
+      const [area, setArea] = useState(null), [last, setLast] = useState(start);
+      if (!area) return <WorldMap name={name} p={p} start={last} back={back} onEnter={(n) => { setLast(n); setArea(n); }} />;
+      const text = `${AREAS[area - 1].name}。たたかう モンスターを えらんでね。`;
       return <div className="screen" style={{ background: 'linear-gradient(#1e3a8a,#0f172a)', padding: '.7rem', gap: '.7rem' }}>
         <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center' }}>
-          <button className="btn gray small" onClick={area ? () => setArea(null) : back}>◀ もどる</button>
+          <button className="btn gray small" onClick={() => setArea(null)}>◀ ちずへ</button>
           <div style={{ flex: 1 }}><Fairy text={text} size={64} /></div>
         </div>
-        {!area && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '.7rem' }}>
-          {AREAS.map((a, k) => {
-            const n = k + 1, open = areaOpen(p, n), wins = [1, 2, 3, 4, 5].filter(i => p.win[monId(n, i)] > 0).length;
-            return <button key={n} disabled={!open} onClick={() => { Sound.tap(); setArea(n); }} className="btn white" style={{ padding: 0, overflow: 'hidden', opacity: open ? 1 : .55, fontSize: '1rem' }}>
-              <div style={{ ...bgStyle('bg' + n, a.color), height: '6.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.6rem', filter: open ? 'none' : 'grayscale(1) brightness(.6)' }}>{open ? (wins === 5 ? '👑' : '') : '🔒'}</div>
-              <div style={{ padding: '.4rem .2rem' }}>
-                <div style={{ fontSize: '1.05rem' }}>{n}　{a.name}</div>
-                <div style={{ letterSpacing: 2 }}>{[1, 2, 3, 4, 5].map(i => p.win[monId(n, i)] > 0 ? '★' : '☆').join('')}</div>
-              </div>
-            </button>;
-          })}
-        </div>}
-        {area && <div style={{ ...bgStyle('bg' + area, AREAS[area - 1].color), flex: 1, borderRadius: '1.2rem', border: '4px solid #fff', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '.8rem', padding: '1rem' }}>
+        <div style={{ ...bgStyle('bg' + area, AREAS[area - 1].color), flex: 1, borderRadius: '1.2rem', border: '4px solid #fff', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '.8rem', padding: '1rem' }}>
           {[1, 2, 3, 4, 5].map(i => {
             const m = monOf(monId(area, i)), open = monOpen(p, area, i), won = p.win[m.id] > 0;
             return <button key={i} disabled={!open} onClick={() => { Sound.tap(); onMon(m.id); }} className="win" style={{ padding: '.6rem', width: '18%', color: '#fff', opacity: open ? 1 : .8 }}>
@@ -921,17 +1011,17 @@
               <div style={{ fontSize: '.95rem' }}>{i === 5 ? 'ボス　' : ''}{won ? '★ たおした' : open ? '⚔ たたかう' : '🔒'}</div>
             </button>;
           })}
-        </div>}
+        </div>
       </div>;
     }
 
     // たたかいの 画面：phase ＝ cmd（コマンド）／ attack（こうげき）／ down（たおした）／ reward（ごほうび）
-    function Battle({ name, p, mon, hp, phase, reward, onFight, onRun, onAfterAttack, onChest, onNext, onHome }) {
-      const lv = levelOf(p.xp), party = [{ name, i: p.hero === 'f' ? 1 : 0 }, ...palsOf(p).map(x => ({ name: x.name, i: PALS.indexOf(x) + 2 }))];
+    function Battle({ name, p, mon, hp, phase, reward, onFight, onRun, onAfterAttack, onChest, onNext, onHome, onMap }) {
+      const lv = levelOf(p.xp), party = [{ name, k: -1 }, ...palsOf(p).map(x => ({ name: x.name, k: PALS.indexOf(x) }))];
       const text = phase === 'cmd' ? (hp === mon.maxHp ? `${mon.name}が あらわれた！ パズルを といて、こうげき しよう！` : `こうげきが きいて いるよ！ あと ${hp}もんで たおせる！`)
-        : phase === 'attack' ? `${name}の こうげき！`
+        : phase === 'attack' ? `${name}の こうげき！ ${jobOf(p).atk}`
           : phase === 'down' ? `${mon.name}を たおした！ たからばこを タッチ しよう！`
-            : reward && reward.clear ? `${AREAS[mon.a - 1].name}を クリア したよ！ すごい！` : 'やったね！ ごほうびを もらったよ！';
+            : reward && reward.clear ? `${AREAS[mon.a - 1].name}を クリア したよ！ すごい！ ちずに もどって、つぎの ばしょへ いこう。` : 'やったね！ ごほうびを もらったよ！';
       useEffect(() => {
         if (phase === 'attack') { Sound.slash(); const t = setTimeout(onAfterAttack, 1700); return () => clearTimeout(t); }
         if (phase === 'reward') Sound.win();
@@ -956,10 +1046,11 @@
             </div>
             {reward.lv && <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#fde68a', marginTop: '.6rem' }}>⬆ レベルアップ！ Lv {reward.lv}　{titleOf(reward.lv)}</div>}
             {reward.pal && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.6rem', marginTop: '.6rem', fontSize: '1.4rem', fontWeight: 700 }}>
-              <HeroPic i={PALS.indexOf(reward.pal) + 2} size={110} className="jump" />{reward.pal.job}の {reward.pal.name}が なかまに なった！</div>}
+              <PalPic k={PALS.indexOf(reward.pal)} size={110} className="jump" />{reward.pal.job}の {reward.pal.name}が なかまに なった！</div>}
             {reward.end && <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#fde68a', marginTop: '.6rem' }}>👑 おうこくが もとに もどった！ おめでとう！</div>}
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '1rem' }}>
-              {reward.next && <button className="btn big orange" onClick={() => onNext(reward.next)}>⚔ つぎの モンスターへ</button>}
+              {mon.boss ? <button className="btn big orange glow" onClick={onMap}>🗺 ちずへ もどる</button>
+                : reward.next && <button className="btn big orange" onClick={() => onNext(reward.next)}>⚔ つぎの モンスターへ</button>}
               <button className="btn big green" onClick={onHome}>🏠 まちへ もどる</button>
             </div>
           </div>}
@@ -969,7 +1060,7 @@
           <div style={{ display: 'flex', gap: '.6rem', alignItems: 'stretch' }}>
             <div className="win" style={{ flex: 1, display: 'flex', gap: '.4rem', padding: '.4rem .6rem' }}>
               {party.map((m, k) => <div key={k} style={{ flex: 1, maxWidth: '15rem', display: 'flex', alignItems: 'center', gap: '.4rem', borderRight: k < party.length - 1 ? '2px solid #fff3' : 'none', paddingRight: '.4rem' }}>
-                <HeroPic i={m.i} size={74} className={phase === 'attack' && k === 0 ? 'jump' : ''} />
+                {m.k < 0 ? <HeroPic p={p} size={74} className={phase === 'attack' ? 'jump' : ''} /> : <PalPic k={m.k} size={74} />}
                 <div style={{ flex: 1, fontWeight: 700 }}>
                   <div style={{ fontSize: '1.1rem' }}>{m.name}</div>
                   <div style={{ fontSize: '.85rem' }}>HP {hpOf(lv)}／{hpOf(lv)}</div>
@@ -1031,9 +1122,9 @@
               <div style={{ display: 'flex', justifyContent: 'center' }}><MonPic m={m} size={66} dark={!won} /></div>{won ? m.name : '？'}{won ? <div style={{ color: '#64748b' }}>{p.win[id]}かい</div> : null}</div>; })}
           </div>}
           {tab === 'pal' && <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '1.2rem' }}><HeroPic i={p.hero === 'f' ? 1 : 0} size={200} />ゆうしゃ<div style={{ fontSize: '1rem', color: '#64748b' }}>Lv {levelOf(p.xp)}　{titleOf(levelOf(p.xp))}</div></div>
+            <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '1.2rem' }}><HeroPic p={p} size={200} />{jobOf(p).name}<div style={{ fontSize: '1rem', color: '#64748b' }}>Lv {levelOf(p.xp)}　{titleOf(levelOf(p.xp))}</div></div>
             {PALS.map((x, k) => { const has = areaCleared(p, x.after); return <div key={k} style={{ textAlign: 'center', fontWeight: 700, fontSize: '1.2rem' }}>
-              <HeroPic i={k + 2} size={200} style={has ? {} : { filter: 'brightness(0)', opacity: .35 }} />{has ? x.name : '？？？'}
+              <PalPic k={k} size={200} style={has ? {} : { filter: 'brightness(0)', opacity: .35 }} />{has ? x.name : '？？？'}
               <div style={{ fontSize: '1rem', color: '#64748b' }}>{has ? x.job : `${AREAS[x.after - 1].name}を クリアすると なかまに なる`}</div></div>; })}
           </div>}
         </div>
@@ -1136,6 +1227,7 @@
       const [name, setName] = useState(''); const [p, setP] = useState(null);
       const [settings, setSettings] = useState(DEFAULT_SETTINGS);
       const [bt, setBt] = useState(null);                // たたかい：{ mon, hp, phase, reward }
+      const [mapStart, setMapStart] = useState(null);
       const applySettings = (s) => { const z = { ...DEFAULT_SETTINGS, ...s }; setSettings(z); Speech.rate = z.rate; Sound.on = z.sound; document.documentElement.style.fontSize = 16 * z.font + 'px'; };
       const loadInit = () => api.init().then(d => { setInit(d); applySettings(d.settings); }).catch(() => setErr('読みこめませんでした。ページを ひらき直して ください。'));
       useEffect(() => { loadInit(); api.flush(); const on = () => api.flush(); window.addEventListener('online', on); return () => window.removeEventListener('online', on); }, []);
@@ -1178,14 +1270,14 @@
       if (!init) return <div style={{ padding: 60, textAlign: 'center', fontSize: 28, color: '#e0f2fe', fontWeight: 'bold' }}>じゅんび ちゅう…</div>;
       if (screen === 'teacher') return <Teacher back={() => { loadInit(); setScreen('names'); }} onSettings={applySettings} />;
       if (screen === 'names' || !p) return <NameSelect init={init} onPick={pickName} onTeacher={() => { Speech.stop(); setScreen('teacher'); }} />;
-      if (screen === 'hero') return <HeroSelect name={name} onPick={(h) => { save({ ...p, hero: h }); setScreen('home'); }} />;
-      if (screen === 'map') return <MapScreen p={p} back={() => setScreen('home')} onMon={startBattle} />;
+      if (screen === 'hero' || !p.hero) return <HeroSelect p={p} back={p.hero ? () => setScreen('home') : null} onPick={(h, job) => { save({ ...p, hero: h, job }); setScreen('home'); }} />;
+      if (screen === 'map') return <MapScreen name={name} p={p} startArea={mapStart} back={() => setScreen('home')} onMon={startBattle} />;
       if (screen === 'build') return <Build p={p} back={() => setScreen('home')} onBuy={(n) => save({ ...p, coins: p.coins - BUILDINGS[n][1], bld: [...p.bld, n] })} />;
       if (screen === 'zukan') return <Zukan p={p} back={() => setScreen('home')} />;
       if (screen === 'puzzle' && bt) return <Puzzle key={bt.mon.id + '-' + bt.hp} mon={bt.mon} left={bt.hp} settings={settings} onSolved={solved} onQuit={() => { Speech.stop(); setScreen('battle'); }} />;
       if (screen === 'battle' && bt) return <Battle name={name} p={p} mon={bt.mon} hp={bt.hp} phase={bt.phase} reward={bt.reward}
-        onFight={() => setScreen('puzzle')} onRun={() => { Speech.stop(); setScreen('home'); }} onAfterAttack={afterAttack} onChest={openChest} onNext={startBattle} onHome={() => setScreen('home')} />;
-      return <Home name={name} p={p} go={(s) => { Sound.tap(); if (s === 'names') { Speech.stop(); loadInit(); } setScreen(s); }} onContinue={(id) => { Sound.tap(); startBattle(id); }} />;
+        onFight={() => setScreen('puzzle')} onRun={() => { Speech.stop(); setScreen('home'); }} onAfterAttack={afterAttack} onChest={openChest} onNext={startBattle} onHome={() => setScreen('home')} onMap={() => { Sound.tap(); setMapStart(bt.mon.a); setScreen('map'); }} />;
+      return <Home name={name} p={p} go={(s) => { Sound.tap(); if (s === 'names') { Speech.stop(); loadInit(); } setMapStart(null); setScreen(s); }} onContinue={(id) => { Sound.tap(); startBattle(id); }} />;
     }
 
     ReactDOM.createRoot(document.getElementById('root')).render(<App />);

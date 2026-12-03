@@ -1,6 +1,6 @@
 # Canva で つくった 絵（白い 背景に ならべた 1まいの 画像）を、アプリ用に 切り分けて ならべ直す。
 #   python3 pitari/tools/kiriwake.py <もとの PNG の フォルダ>
-# できるもの：pitari/img/ の heroes・fairy・mon1〜10・tre1・tre2・bld（背景が 透明の WebP）と bg1〜10・town
+# できるもの：pitari/img/ の jobs・pals・fairy・mon1〜10・tre1・tre2・bld（背景が 透明の WebP）と bg1〜10・town・world
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -125,13 +125,29 @@ def grid_sheet(src, out, cols, rows, cell, work_w=1500):
     sheet.save(os.path.join(OUT, out + '.webp'), quality=86, method=6)
     print(out, sheet.size)
 
-row_sheet('heroes', 5, 400)
-row_sheet('fairy', 3, 300)
-for i in range(1, 11): row_sheet('mon%d' % i, 5, 360)
-grid_sheet('treasure1', 'tre1', 5, 5, 160)
-grid_sheet('treasure2', 'tre2', 5, 5, 160)
-grid_sheet('buildings', 'bld', 4, 3, 240)
+ONLY = sys.argv[2:]          # 名前を つけると、その 絵だけ 作り直す（例：… jobs pals world）
+def want(n): return not ONLY or n in ONLY
+
+def jobs_sheet():
+    """しゅじんこう：男の子 5人（jobs_m）と 女の子 5人（jobs_f）を、2だんの 1まいに する"""
+    row_sheet('jobs_m', 5, 400); row_sheet('jobs_f', 5, 400)
+    a = Image.open(os.path.join(OUT, 'jobs_m.webp')); b = Image.open(os.path.join(OUT, 'jobs_f.webp'))
+    sheet = Image.new('RGBA', (a.width, a.height * 2), (0, 0, 0, 0)); sheet.paste(a, (0, 0)); sheet.paste(b, (0, a.height))
+    sheet.save(os.path.join(OUT, 'jobs.webp'), quality=86, method=6)
+    os.remove(os.path.join(OUT, 'jobs_m.webp')); os.remove(os.path.join(OUT, 'jobs_f.webp'))
+
+if want('jobs'): jobs_sheet()
+if want('pals'): row_sheet('pals', 3, 400)
+if want('fairy'): row_sheet('fairy', 3, 300)
+for i in range(1, 11):
+    if want('mon%d' % i): row_sheet('mon%d' % i, 5, 360)
+if want('tre1'): grid_sheet('treasure1', 'tre1', 5, 5, 160)
+if want('tre2'): grid_sheet('treasure2', 'tre2', 5, 5, 160)
+if want('bld'): grid_sheet('buildings', 'bld', 4, 3, 240)
 for n in ['bg%d' % i for i in range(1, 11)] + ['town']:
+    if not want(n): continue
     im = Image.open(os.path.join(SRC, n + '.png')).convert('RGB').resize((1366, 768), Image.LANCZOS)
     im.save(os.path.join(OUT, n + '.webp'), quality=80, method=6)
+if want('world'):
+    Image.open(os.path.join(SRC, 'worldmap.png')).convert('RGB').resize((1920, 1080), Image.LANCZOS).save(os.path.join(OUT, 'world.webp'), quality=82)
 print('ok')
