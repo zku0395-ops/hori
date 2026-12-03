@@ -248,7 +248,7 @@ function updateProgress_(name, fn) {
 }
 
 // 先生が ひとりずつ きめる もの
-//   openTo：この エリア まで 開く（2〜10。0 は じゅんばんに）
+//   openTo：この エリア まで 開く（2〜20。0 は じゅんばんに）
 const FLAGS = ['openTo'];
 function copyFlags_(to, from) {
   to.openTo = Number(from.openTo) || 0;
@@ -261,7 +261,7 @@ function setFlag(pin, name, key, value) {
   if (FLAGS.indexOf(key) < 0) return { ok: false };
   const n = Number(value) || 0;
   return updateProgress_(name, function (p) {
-    p.openTo = n >= 2 && n <= 10 ? n : 0;
+    p.openTo = n >= 2 && n <= 20 ? n : 0;
     p.flagT = Date.now();
   });
 }

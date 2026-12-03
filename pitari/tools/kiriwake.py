@@ -1,6 +1,6 @@
 # Canva で つくった 絵（白い 背景に ならべた 1まいの 画像）を、アプリ用に 切り分けて ならべ直す。
 #   python3 pitari/tools/kiriwake.py <もとの PNG の フォルダ>
-# できるもの：pitari/img/ の jobs・pals・fairy・mon1〜10・tre1・tre2・bld（背景が 透明の WebP）と bg1〜10・town・world
+# できるもの：pitari/img/ の jobs・pals・fairy・mon1〜20・tre1〜4・bld（背景が 透明の WebP）と bg1〜20・town・world・world2
 import sys, os
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -139,15 +139,19 @@ def jobs_sheet():
 if want('jobs'): jobs_sheet()
 if want('pals'): row_sheet('pals', 3, 400)
 if want('fairy'): row_sheet('fairy', 3, 300)
-for i in range(1, 11):
+for i in range(1, 21):
     if want('mon%d' % i): row_sheet('mon%d' % i, 5, 360)
 if want('tre1'): grid_sheet('treasure1', 'tre1', 5, 5, 160)
 if want('tre2'): grid_sheet('treasure2', 'tre2', 5, 5, 160)
+if want('tre3'): grid_sheet('treasure3', 'tre3', 5, 5, 160)
+if want('tre4'): grid_sheet('treasure4', 'tre4', 5, 5, 160)
 if want('bld'): grid_sheet('buildings', 'bld', 4, 3, 240)
-for n in ['bg%d' % i for i in range(1, 11)] + ['town']:
+for n in ['bg%d' % i for i in range(1, 21)] + ['town']:
     if not want(n): continue
     im = Image.open(os.path.join(SRC, n + '.png')).convert('RGB').resize((1366, 768), Image.LANCZOS)
     im.save(os.path.join(OUT, n + '.webp'), quality=80, method=6)
 if want('world'):
     Image.open(os.path.join(SRC, 'worldmap.png')).convert('RGB').resize((1920, 1080), Image.LANCZOS).save(os.path.join(OUT, 'world.webp'), quality=82)
+if want('world2'):
+    Image.open(os.path.join(SRC, 'worldmap2.png')).convert('RGB').resize((1920, 1080), Image.LANCZOS).save(os.path.join(OUT, 'world2.webp'), quality=82)
 print('ok')

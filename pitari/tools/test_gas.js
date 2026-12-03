@@ -76,7 +76,7 @@ ok(tp.openTo === 4, 'ひとりずつ：エリア4 まで 開く');
 ok(ctx.setFlag('1234', 'たろう', 'coins', 999).ok === false, 'ほかの ものは 変えられない');
 ctx.saveResult({ name: 'たろう', progress: JSON.stringify({ t: Date.now() - 1000, coins: 8, openTo: 0 }), records: [] });
 ok(JSON.parse(ctx.getStudent('たろう')).openTo === 4, '古い たんまつの しんちょくでは、ひとりずつの 設定は 消えない');
-ctx.setFlag('1234', 'たろう', 'openTo', 11);
+ctx.setFlag('1234', 'たろう', 'openTo', 21);
 ok(JSON.parse(ctx.getStudent('たろう')).openTo === 0, 'きまって いない かずは「じゅんばんに」に する');
 ctx.setFlag('1234', 'たろう', 'openTo', 10);
 ctx.saveResult({ name: 'たろう', progress: JSON.stringify({ t: Date.now() + 9000, coins: 8, openTo: 10, win: { '1-1': 2 }, tre: ['1-1'] }), records: [] });
