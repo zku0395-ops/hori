@@ -123,6 +123,10 @@ ul.tight,ol.tight{margin:4px 0;padding-left:1.3em}
 .maki{position:absolute!important;inset:auto!important;left:50%!important;top:0!important;width:20%!important;height:auto!important;object-fit:contain!important;mix-blend-mode:screen;background:none!important;animation:maki 9s ease-out forwards,makif 3s ease-in-out 9s infinite alternate}
 @keyframes maki{0%{transform:translate(-190%,-110%) rotate(-28deg)}100%{transform:translate(-50%,40%) rotate(8deg)}}
 @keyframes makif{from{transform:translate(-50%,40%) rotate(8deg)}to{transform:translate(-50%,32%) rotate(3deg)}}
+.live .kk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-bottom:14vh;background:rgba(12,8,5,.45);pointer-events:none}
+.live .kkp{width:min(74vh,74vw);height:min(74vh,74vw);border-radius:18px;background-size:200% 200%;background-repeat:no-repeat;animation:kkin 1.6s ease-out both,kkf 2.4s ease-in-out 1.6s infinite alternate}
+@keyframes kkin{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes kkf{from{transform:translateY(0)}to{transform:translateY(-2.5%)}}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
 .live .bg img.kb{animation:kb 12s ease-out forwards;object-fit:cover}
 </style>
@@ -434,7 +438,7 @@ function load(){
 function clean(s){ return String(s==null?'':s).slice(0,200); }
 
 /* ===== 絵・曲・声（このパソコンの中に しまう） ===== */
-const BAKED = {'ar1':'media/ar1.jpg','ar2':'media/ar2.jpg','ar3':'media/ar3.jpg','ar4':'media/ar4.jpg','ar5':'media/ar5.jpg','ar6':'media/ar6.jpg','ar7':'media/ar7.jpg','ar8':'media/ar8.jpg','ar9':'media/ar9.jpg','bg0':'media/bg0.jpg','bg1':'media/bg1.jpg','bg10':'media/bg10.jpg','bg2':'media/bg1.jpg','bg3':'media/bg3.jpg','bg4':'media/bg4.jpg','bg6':'media/bg6.jpg','bg7':'media/bg7.jpg','bg8':'media/bg8.jpg','bg9':'media/bg9.jpg','cos_k':'media/cos_k.jpg','cos_o':'media/cos_o.jpg','cos_s':'media/cos_s.jpg','cos_t':'media/cos_t.jpg','maki':'media/makimono.jpg','mono_course':'media/mono_course.jpg','mono_cube':'media/mono_cube.jpg','mono_gakki':'media/mono_gakki.jpg','mono_kakera':'media/mono_kakera.jpg','mono_karuta':'media/mono_karuta.jpg','mono_makimono':'media/mono_makimono.jpg','mono_recorder':'media/mono_recorder.jpg','mono_tape':'media/mono_tape.jpg','mono_yomifuda':'media/mono_yomifuda.jpg','st_s1':'media/st_s1.jpg','st_s2':'media/st_s2.jpg','st_s3':'media/st_s3.jpg','st_s4':'media/st_s4.jpg','st_s5':'media/st_s5.jpg','st_s6a':'media/st_s6a.jpg','st_s6b':'media/st_s6b.jpg'}; /* アプリに入れた絵・曲は ここに「かぎ: 'media/ファイル名'」で足す */
+const BAKED = {'ar1':'media/ar1.jpg','ar2':'media/ar2.jpg','ar3':'media/ar3.jpg','ar4':'media/ar4.jpg','ar5':'media/ar5.jpg','ar6':'media/ar6.jpg','ar7':'media/ar7.jpg','ar8':'media/ar8.jpg','ar9':'media/ar9.jpg','bg0':'media/bg0.jpg','bg1':'media/bg1.jpg','bg10':'media/bg10.jpg','bg2':'media/bg1.jpg','bg3':'media/bg3.jpg','bg4':'media/bg4.jpg','bg6':'media/bg6.jpg','bg7':'media/bg7.jpg','bg8':'media/bg8.jpg','bg9':'media/bg9.jpg','cos_k':'media/cos_k.jpg','cos_o':'media/cos_o.jpg','cos_s':'media/cos_s.jpg','cos_t':'media/cos_t.jpg','maki':'media/makimono.jpg','kakera4':'media/kakera4.jpg','mono_course':'media/mono_course.jpg','mono_cube':'media/mono_cube.jpg','mono_gakki':'media/mono_gakki.jpg','mono_kakera':'media/mono_kakera.jpg','mono_karuta':'media/mono_karuta.jpg','mono_makimono':'media/mono_makimono.jpg','mono_recorder':'media/mono_recorder.jpg','mono_tape':'media/mono_tape.jpg','mono_yomifuda':'media/mono_yomifuda.jpg','st_s1':'media/st_s1.jpg','st_s2':'media/st_s2.jpg','st_s3':'media/st_s3.jpg','st_s4':'media/st_s4.jpg','st_s5':'media/st_s5.jpg','st_s6a':'media/st_s6a.jpg','st_s6b':'media/st_s6b.jpg'}; /* アプリに入れた絵・曲は ここに「かぎ: 'media/ファイル名'」で足す */
 const MEDIA = {urls:{}, subs:new Set(), db:null, ready:false};
 function mediaNotify(){ MEDIA.subs.forEach(f=>f()); }
 function mediaInit(){
@@ -1414,6 +1418,12 @@ function Settei({st, set, replaceAll}){
 }
 
 /* ===== 本番モード ===== */
+const KAKERA = [
+  {w:'あかい',name:'ことばの かけら（赤）',pos:'0% 0%',glow:'rgba(255,90,80,.75)'},
+  {w:'あおい',name:'かずの かけら（青）',pos:'100% 0%',glow:'rgba(80,150,255,.75)'},
+  {w:'むらさき',name:'おとの かけら（紫）',pos:'0% 100%',glow:'rgba(170,120,255,.75)'},
+  {w:'みどり',name:'ちからの かけら（緑）',pos:'100% 100%',glow:'rgba(120,220,90,.75)'}
+];
 function Honban({st, set, onClose}){
   useMedia();
   const [idx,setIdx] = useState(-1);
@@ -1449,12 +1459,17 @@ function Honban({st, set, onClose}){
   const url = bgk && mediaUrl(bgk), h = bgk && BGI[bgk];
   const cur = idx>=0 && idx<CUES.length ? CUES[idx] : null, nx = idx+1<CUES.length ? CUES[idx+1] : null;
   const lab = c => whoLabel(c.l[0],c.l[1],true,st.names)+'　'+fillText(c.l[2],st.slots);
+  /* かけらを もらう ところ（⑦の あいず と、つぎの ポプルの セリフ）では、その色の かけらを 大きく 出す */
+  const kkOf = c => { if(!c || c.l[0]!=='pop' || !/かけら」を どうぞ/.test(c.l[2])) return null; return KAKERA.find(x=>c.l[2].indexOf(x.w)>=0) || null; };
+  const kk = !cur ? null : (cur.l[0]==='bgm' && /かけらの あいず/.test(cur.l[2])) ? kkOf(nx) : (cur.l[0]==='act' && /かけらを うけとって/.test(cur.l[2])) ? kkOf(CUES[idx-1]) : kkOf(cur);
+  const kkUrl = mediaUrl('kakera4') || mediaUrl('mono_kakera');
   const full = () => { try{ if(!document.fullscreenElement) { const p=document.documentElement.requestFullscreen(); if(p&&p.catch) p.catch(()=>{}); } }catch(e){} };
   return (
     <div className="live">
       <div className="bg" style={{background: h ? h.c : '#0b1026'}}>
         {url ? <BgImg k={bgk} key={bgk}/> : <div className="ph">{idx<0 ? 'ポプランキー' : idx>=CUES.length ? 'おしまい' : h ? h.name : ''}{idx<0 ? <div style={{fontSize:'.5em',fontWeight:400}}>〜にんじゃの たまごと 4つの ほし〜</div> : null}</div>}
       </div>
+      {kk && kkUrl ? <div className="kk" key={kk.w}><div className="kkp" role="img" aria-label={kk.name} style={{backgroundImage:'url('+kkUrl+')',backgroundPosition:kk.pos,boxShadow:'0 0 0 6px #f2c14e,0 0 60px 20px '+kk.glow}}></div></div> : null}
       {hide ? <button className="btn small mini" onClick={()=>setHide(false)}>▲</button> :
       <div className="strip">
         <div className="now">{idx<0 ? '「はじめる」を 押すと、1 手紙 の はじめの 絵が 出ます。' : cur ? '▶ '+cur.sc.no+' '+cur.sc.kanji+'｜'+lab(cur) : 'おわりました。'} <span style={{color:'#ffd27a'}}>{info}</span></div>
