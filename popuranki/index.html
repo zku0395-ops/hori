@@ -442,7 +442,7 @@ function load(){
 function clean(s){ return String(s==null?'':s).slice(0,200); }
 
 /* ===== 絵・曲・声（このパソコンの中に しまう） ===== */
-const BAKED = {'ar1':'media/ar1.jpg','ar2':'media/ar2.jpg','ar3':'media/ar3.jpg','ar4':'media/ar4.jpg','ar5':'media/ar5.jpg','ar6':'media/ar6.jpg','ar7':'media/ar7.jpg','ar8':'media/ar8.jpg','ar9':'media/ar9.jpg','bg0':'media/bg0.jpg','bg1':'media/bg1.jpg','bg10':'media/bg10.jpg','bg2':'media/bg1.jpg','bg3':'media/bg3.jpg','bg4':'media/bg4.jpg','bg6':'media/bg6.jpg','bg7':'media/bg7.jpg','bg8':'media/bg8.jpg','bg9':'media/bg9.jpg','cos_k':'media/cos_k.jpg','cos_o':'media/cos_o.jpg','cos_s':'media/cos_s.jpg','cos_t':'media/cos_t.jpg','maki':'media/makimono.jpg','kakera4':'media/kakera4.jpg','mono_course':'media/mono_course.jpg','mono_cube':'media/mono_cube.jpg','mono_gakki':'media/mono_gakki.jpg','mono_kakera':'media/mono_kakera.jpg','mono_karuta':'media/mono_karuta.jpg','mono_makimono':'media/mono_makimono.jpg','mono_recorder':'media/mono_recorder.jpg','mono_tape':'media/mono_tape.jpg','mono_yomifuda':'media/mono_yomifuda.jpg','st_s1':'media/st_s1.jpg','st_s2':'media/st_s2.jpg','st_s3':'media/st_s3.jpg','st_s4':'media/st_s4.jpg','st_s5':'media/st_s5.jpg','st_s6a':'media/st_s6a.jpg','st_s6b':'media/st_s6b.jpg'}; /* アプリに入れた絵・曲は ここに「かぎ: 'media/ファイル名'」で足す */
+const BAKED = {'ar1':'media/ar1.jpg','ar2':'media/ar2.jpg','ar3':'media/ar3.jpg','ar4':'media/ar4.jpg','ar5':'media/ar5.jpg','ar6':'media/ar6.jpg','ar7':'media/ar7.jpg','ar8':'media/ar8.jpg','ar9':'media/ar9.jpg','bg0':'media/bg0.jpg','bg1':'media/bg1.jpg','bg10':'media/bg10.jpg','bg2':'media/bg1.jpg','bg3':'media/bg3.jpg','bg4':'media/bg4.jpg','bg6':'media/bg6.jpg','bg7':'media/bg7.jpg','bg8':'media/bg8.jpg','bg9':'media/bg9.jpg','cos_k':'media/cos_k.jpg','cos_o':'media/cos_o.jpg','cos_s':'media/cos_s.jpg','cos_t':'media/cos_t.jpg','maki':'media/makimono.jpg','kakera4':'media/kakera4.jpg','bgm1':'media/bgm1.mp3','bgm2':'media/bgm2.mp3','bgm3':'media/bgm3.mp3','bgm4':'media/bgm4.mp3','bgm5':'media/bgm5.mp3','bgm6':'media/bgm6.mp3','bgm7':'media/bgm7.mp3','mono_course':'media/mono_course.jpg','mono_cube':'media/mono_cube.jpg','mono_gakki':'media/mono_gakki.jpg','mono_kakera':'media/mono_kakera.jpg','mono_karuta':'media/mono_karuta.jpg','mono_makimono':'media/mono_makimono.jpg','mono_recorder':'media/mono_recorder.jpg','mono_tape':'media/mono_tape.jpg','mono_yomifuda':'media/mono_yomifuda.jpg','st_s1':'media/st_s1.jpg','st_s2':'media/st_s2.jpg','st_s3':'media/st_s3.jpg','st_s4':'media/st_s4.jpg','st_s5':'media/st_s5.jpg','st_s6a':'media/st_s6a.jpg','st_s6b':'media/st_s6b.jpg'}; /* アプリに入れた絵・曲は ここに「かぎ: 'media/ファイル名'」で足す */
 const MEDIA = {urls:{}, subs:new Set(), db:null, ready:false};
 function mediaNotify(){ MEDIA.subs.forEach(f=>f()); }
 function mediaInit(){
@@ -1125,6 +1125,15 @@ function Gemini({st}){
   const popStyle = '元気で やさしい、小さな 宇宙の子の キャラクターの 声で、小学校の 低学年の 子どもに 話しかけるように、ゆっくり はっきり、明るく 読んでください。';
   const araStyle = 'やさしい 先生が、小学校の 低学年の 子どもに 絵本を 読み聞かせるように、ゆっくり はっきり、あたたかく 読んでください。';
   const araList = ARASUJI.map((a,i)=>({k:'ara'+(i+1),text:a[1]}));
+  /* 作った声を 1つの ファイルに 書き出す（ほかの パソコンへ 運ぶ・アプリに 入れて もらう ため） */
+  const exportKoe = async () => {
+    const o = {};
+    for(const p of POPS.concat(araList)){ if(!mediaMine(p.k)) continue; try{ const b = await (await fetch(MEDIA.urls[p.k])).blob(); o[p.k] = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); }); }catch(e){} }
+    const n = Object.keys(o).length;
+    if(!n){ setMsg('書き出す声が ありません。さきに 声を 作ってください。'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})); a.download = 'popuranki-koe.json'; document.body.appendChild(a); a.click(); a.remove();
+    setMsg('声を '+n+'本、「popuranki-koe.json」に 書き出しました（ダウンロードの フォルダに 入ります）。');
+  };
   const nPop = POPS.filter(p=>mediaUrl(p.k)).length, nAra = araList.filter(p=>mediaUrl(p.k)).length;
   return (
     <div className="card t" style={{marginTop:12}}>
@@ -1144,6 +1153,7 @@ function Gemini({st}){
         <button className="btn small" disabled={busy} onClick={()=>make(POPS,popStyle,true)}>ポプルの声を ぜんぶ 作り直す</button>
         <button className="btn small" disabled={busy} onClick={()=>make(araList,araStyle,true)}>あらすじの声を ぜんぶ 作り直す</button>
         <button className="btn small" onClick={()=>AU.playVoice('pop1',POPS[0].text)}>▶ ポプルを きく（1本目）</button>
+        <button className="btn small" disabled={busy} onClick={exportKoe}>声を ファイルに 書き出す</button>
       </p>
       <p aria-live="polite"><b>{msg}</b></p>
     </div>
