@@ -194,6 +194,8 @@ const HAIKEI = [
   {k:'bg10',no:'⑩',name:'ポプランキーの星の ステージ',use:'6 ポプランキーの星（合奏・合唱の間ずっと）',c:'#a5760a',p:'金色の星の上の、音楽会のステージ。星の形のライト、カラフルな旗、きらきらした夜空。まん中の上のほうで、ポプルがうれしそうに両手を上げている。'}
 ];
 const BGI = {}; HAIKEI.forEach(h=>{ BGI[h.k]=h; });
+/* あらすじの 1まいごとの 曲（場面の曲に 合わせる。入っていない曲は、前の曲の まま） */
+const AR_BGM = ['bgm1','bgm2','bgm1','bgm4','bgm5','bgm3','bgm6','bgm7','bgm1','bgm1'];
 const ARASUJI = [
   ['bg1','にんじゃの しゅぎょうばに、23にんの にんじゃの たまごが いました。'],
   ['bg2','ある よる、そらから ひかる まきものが ふってきました。'],
@@ -203,7 +205,8 @@ const ARASUJI = [
   ['bg7','おんがくの ほしでは、リズムと リコーダー。'],
   ['bg8','たいいくの ほしでは、くぐり しゅぎょう。'],
   ['bg9','4つの かけらを あわせると、きんいろの ひかりの みちが あらわれました。'],
-  ['bg10','ポプランキーの ほしの おんがくかいで、みんなで うたって、えんそうします。にんじゃの たまごたちの ぼうけんを、どうぞ ごらんください。']
+  ['bg10','ポプランキーの ほしの おんがくかいで、みんなで うたって、えんそうします。にんじゃの たまごたちの ぼうけんを、どうぞ ごらんください。'],
+  ['bg0','にんじゃの たまごの みんな！ ポプランキーの ほしで、みんなが くるのを まって いるよ。ひとりひとりの でばんが、ほしを ひからせる だいじな かけらです。ちからを あわせて、さいこうの げきに しよう！']
 ];
 const JUNBI = [
   ['全体','プロジェクター・スクリーン、ノートPC（このアプリを開く）、スピーカー'],
@@ -214,7 +217,7 @@ const JUNBI = [
   ['体育の星','くぐるコース（わっか・トンネル・ロープ）'],
   ['各星','「ほしのかけら」4つ（赤・青・紫・緑。合わせると形になるもの）'],
   ['ポプランキーの星','合奏の楽器一式、「それもいいね」の伴奏'],
-  ['音声','ナレーション6本（児童の録音）、ポプルのセリフ12本・あらすじ9本（AI音声・Gemini）'],
+  ['音声','ナレーション6本（児童の録音）、ポプルのセリフ12本・あらすじ10本（AI音声・Gemini）'],
   ['立つ場所','チームの色のテープ（ステージの両はしと、ひな壇・フロアに はる）']
 ];
 
@@ -253,7 +256,8 @@ const AR_IMG = [
   '紫の音楽の星の上で、忍者の子どもたちがリコーダーをふき、手びょうしをしている。',
   '緑の体育の星の上で、忍者の子どもたちが輪やトンネルをくぐっている。',
   '赤・青・紫・緑の4つのかけらが合わさって光り、金色の光の道が大きな金色の星へのびている。',
-  '金色のポプランキーの星のステージで、忍者の子どもたちがみんなで歌い、楽器を演奏している。ポプルもいっしょ。'
+  '金色のポプランキーの星のステージで、忍者の子どもたちがみんなで歌い、楽器を演奏している。ポプルもいっしょ。',
+  'ポプルが こちらを向いて、両手を広げて むかえている。うしろに 大きな金色のポプランキーの星と、金色の光の道。'
 ];
 const STYLE_AR = '絵本の1ページの絵。横長（16:9）。アニメ映画の背景美術のような、細かく描きこんだ 透明水彩の絵。物の形は デフォルメせず、本物に近い形で描く。太いふちどりの線は使わない。光と影、霧と奥行きを ていねいに描く。和風（忍者屋敷）の落ち着いた色。かわいい絵本風には しない。夜空は深いこん色に金色の星。子どもは小さめに、後ろ姿やシルエットで描き、顔ははっきり描かない。武器は持たない。画面の下4分の1は字幕が入るので、暗めにして物を少なくする。文字・数字・ロゴは入れない。';
 /* 台本：[種類, だれ, ことば]　pic=絵 bgm=曲 nar=ナレーション say=セリフ act=うごき pop=ポプル song=歌 */
@@ -732,9 +736,9 @@ function Arasuji({st, edit, onSkip}){
     AU.stopVoice();
     if(n>=ARASUJI.length){ AU.fadeOut(2000); setI(-1); return; }
     setI(n);
-    if(sound) AU.playVoice('ara'+(n+1), ARASUJI[n][1]);
+    if(sound){ const k=AR_BGM[n]; if(k && AU.bgmKey!==k && mediaUrl(k)) AU.playBgm(k,{loop:true,gain:0.5}); AU.playVoice('ara'+(n+1), ARASUJI[n][1]); }
   };
-  const start = sound => { snd.current=sound; if(sound) AU.playBgm('bgm1',{loop:true,gain:0.5}); show(0,sound); };
+  const start = sound => { snd.current=sound; show(0,sound); };
   const stop = () => { AU.stopVoice(); AU.fadeOut(1000); setI(-1); };
   const ir = useRef(-1); ir.current=i;
   useEffect(()=>{
@@ -1133,7 +1137,7 @@ function Gemini({st}){
       </tbody></table>
       <p>
         <button className="btn" disabled={busy} onClick={()=>make(POPS,popStyle,false)}>ポプルの声を つくる（{nPop}/12 本 できています）</button>
-        <button className="btn" disabled={busy} onClick={()=>make(araList,araStyle,false)}>あらすじの声を つくる（{nAra}/9 本）</button>
+        <button className="btn" disabled={busy} onClick={()=>make(araList,araStyle,false)}>あらすじの声を つくる（{nAra}/{araList.length} 本）</button>
         {busy ? <button className="btn danger" onClick={()=>{ run.current=0; setBusy(false); setMsg('とめました。'); }}>とめる</button> : null}
       </p>
       <p>
