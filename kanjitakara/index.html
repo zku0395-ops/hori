@@ -81,7 +81,8 @@
   const BASE = HAS_GAS ? 'https:' + '/' + '/zku0395-ops.github.io/hori/kanjitakara/' : '';
   const IMG = BASE + 'img/';
   const COIN_FIND = 10, COIN_QUIZ = 2, LEVEL_STEP = 30;
-  const DEFAULT_SETTINGS = { rate: 0.8, font: 1, count: 5, ai: true, sound: true, hasKey: false };
+  const DEFAULT_PLACES = ['きょうしつ', 'ろうか', 'かいだん', 'げんかん', 'ほけんしつ', 'しょくいんしつ', 'としょしつ', 'たいいくかん'];
+  const DEFAULT_SETTINGS = { rate: 0.8, font: 1, count: 5, ai: true, sound: true, hasKey: false, places: DEFAULT_PLACES };
   const LEVEL_NAMES = ['みならい たんけんか', 'かけだし たんけんか', 'げんきな たんけんか', 'うでききの たんけんか', 'ベテラン たんけんか', 'たつじん たんけんか', 'でんせつの たんけんか'];
   const TREASURES = [
     ['💎', 'あおい ほうせき'], ['👑', 'おうさまの かんむり'], ['🏺', 'むかしの つぼ'], ['🗝️', 'きんの かぎ'], ['💍', 'ひかる ゆびわ'],
@@ -176,13 +177,13 @@
   function demoStore() {
     let s = lsGet(DEMO_KEY, null);
     if (!s) {
-      const mk = (name, kanji, yomi, imi, wrong, ok) => ({ id: 'd' + kanji, name, kanji, yomi, imi, wrong, ok, day: '12/1', aiYomi: yomi, aiImi: imi });
+      const mk = (name, kanji, yomi, imi, wrong, ok, basho) => ({ id: 'd' + kanji, name, kanji, yomi, imi, wrong, ok, day: '12/1', aiYomi: yomi, aiImi: imi, basho: basho || '' });
       s = {
         pin: '1234', settings: { ...DEFAULT_SETTINGS, hasKey: true }, log: [],
         roster: [['たろう', ''], ['はなこ', ''], ['けん', '']],
         takara: [
-          mk('はなこ', '保健室', 'ほけんしつ', 'けがや びょうきの とき、やすむ へや。', ['ほけんへや', 'ほうけんしつ'], true),
-          mk('けん', '非常口', 'ひじょうぐち', 'かじや じしんの とき、にげる ための でぐち。', ['ひじょうくち', 'ひじょうこう'], true),
+          mk('はなこ', '保健室', 'ほけんしつ', 'けがや びょうきの とき、やすむ へや。', ['ほけんへや', 'ほうけんしつ'], true, 'ろうか'),
+          mk('けん', '非常口', 'ひじょうぐち', 'かじや じしんの とき、にげる ための でぐち。', ['ひじょうくち', 'ひじょうこう'], true, 'かいだん'),
           mk('はなこ', '図書室', 'としょしつ', 'ほんを よんだり かりたり する へや。', ['ずしょしつ', 'としょへや'], true),
           mk('けん', '音楽室', 'おんがくしつ', 'うたを うたったり、がっきを ひいたり する へや。', ['おとがくしつ', 'おんらくしつ'], true),
           mk('たろう', '手洗い場', 'てあらいば', 'てを あらう ばしょ。', ['てあらいじょう', 'しゅあらいば'], true),
@@ -210,7 +211,7 @@
       await wait(500);
       const s = demoStore();
       if (!s.takara.some((t) => t.id === p.id)) {
-        s.takara.push({ id: p.id, name: p.name, kanji: p.kanji, yomi: p.yomi, imi: p.imi, wrong: p.wrong || [], ok: false, day: 'きょう', aiYomi: p.aiYomi || '', aiImi: p.aiImi || '' });
+        s.takara.push({ id: p.id, name: p.name, kanji: p.kanji, yomi: p.yomi, imi: p.imi, wrong: p.wrong || [], ok: false, day: 'きょう', aiYomi: p.aiYomi || '', aiImi: p.aiImi || '', basho: p.basho || '' });
         demoPhotos[p.id] = p.image;
       }
       s.roster.forEach((r) => { if (r[0] === p.name && p.progress) r[1] = p.progress; });
@@ -238,9 +239,9 @@
       });
       return { ok: true, isDefaultPin: s.pin === '1234', settings: s.settings, students, takara: s.takara, classKanji };
     },
-    async checkTakara(pin, id, f, ok) { const s = demoStore(); s.takara.forEach((t) => { if (t.id === id) { Object.assign(t, { kanji: f.kanji || t.kanji, yomi: f.yomi || t.yomi, imi: f.imi, wrong: f.wrong || t.wrong, ok: !!ok }); } }); lsSet(DEMO_KEY, s); return { ok: true }; },
+    async checkTakara(pin, id, f, ok) { const s = demoStore(); s.takara.forEach((t) => { if (t.id === id) { Object.assign(t, { kanji: f.kanji || t.kanji, yomi: f.yomi || t.yomi, imi: f.imi, wrong: f.wrong || t.wrong, ok: !!ok, basho: f.basho === undefined ? t.basho : f.basho }); } }); lsSet(DEMO_KEY, s); return { ok: true }; },
     async deleteTakara(pin, id) { const s = demoStore(); s.takara = s.takara.filter((t) => t.id !== id); lsSet(DEMO_KEY, s); return { ok: true }; },
-    async saveSettings(pin, v) { const s = demoStore(); const np = v.newPin; const c = { ...v }; delete c.newPin; s.settings = { ...s.settings, ...c }; if (np) s.pin = np; lsSet(DEMO_KEY, s); return { ok: true }; },
+    async saveSettings(pin, v) { const s = demoStore(); const np = v.newPin; const c = { ...v }; delete c.newPin; if (typeof c.places === 'string') c.places = c.places.split('・').map((x) => x.trim()).filter(Boolean); s.settings = { ...s.settings, ...c }; if (np) s.pin = np; lsSet(DEMO_KEY, s); return { ok: true }; },
     async getCsvRows(pin, kind) { const s = demoStore(); return { ok: true, rows: kind === 'takara' ? [['なまえ', 'かんじ', 'よみかた', 'いみ']].concat(s.takara.map((t) => [t.name, t.kanji, t.yomi, t.imi])) : [['なまえ', 'かんじ', 'けっか']].concat(s.log.map((l) => [l.name, l.kanji, l.result])) }; },
     async getBackup() { const s = demoStore(); return { ok: true, data: { app: 'kanjitakara', roster: s.roster } }; },
     async restoreBackup() { return { ok: true }; },
@@ -360,6 +361,20 @@
     </Dialog>;
   }
 
+  // ---- ばしょを えらぶ（なまえの ボタン。のって いない ときは「そのほか」→ ひらがなで 入れる）----
+  function PlacePicker({ places, value, onDone, onCancel }) {
+    const [other, setOther] = useState(false);
+    if (other) return <KanaEditor title="みつけた ばしょ" value={places.indexOf(value) < 0 ? value : ''} max={20} onCancel={() => setOther(false)} onDone={onDone} />;
+    return <Dialog>
+      <div style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '.8rem' }}>📍 どこで みつけた？</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(12rem, 1fr))', gap: '.8rem' }}>
+        {places.map((p) => <button key={p} className={'btn ' + (p === value ? 'orange' : 'white')} onClick={() => onDone(p)}>{p}</button>)}
+        <button className="btn yellow" onClick={() => setOther(true)}>そのほか</button>
+      </div>
+      <div style={{ textAlign: 'center', marginTop: '1.2rem' }}><button className="btn gray" onClick={onCancel}>やめる</button></div>
+    </Dialog>;
+  }
+
   // ---- かんじの カード（「よみかた」「いみ」を おすと 出る）----
   function KanjiCard({ kanji, yomi, imi, startOpen }) {
     const [showY, setShowY] = useState(!!startOpen);
@@ -411,7 +426,7 @@
     // draft：{ step, image, items, hito, kanji, yomi, imi, wrong, aiYomi, aiImi }
     const d = draft || { step: 'rule' };
     const set = (patch) => setDraft({ ...d, ...patch });
-    const [edit, setEdit] = useState(null); // 'yomi' | 'imi'
+    const [edit, setEdit] = useState(null); // 'yomi' | 'imi' | 'basho'
     const [busy, setBusy] = useState(false);
     const lock = useRef(false);
     const [msg, setMsg] = useState('');
@@ -426,7 +441,7 @@
       let image;
       try { image = await fileToJpeg(f); } catch (err) { setMsg('この しゃしんは ひらけなかったよ。べつの しゃしんで ためしてね。'); return; }
       setMsg('');
-      const base = { id: uid(), image, kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '', items: [], hito: false };
+      const base = { id: uid(), image, basho: '', kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '', items: [], hito: false };
       if (!settings.ai || !settings.hasKey) { setDraft({ ...base, step: 'card', manual: true }); return; }
       setDraft({ ...base, step: 'reading' });
       let r = null;
@@ -449,7 +464,7 @@
       if (!kanji || !hasKanji(kanji)) { setMsg('かんじが まだ はいって いないよ。せんせいと いっしょに いれてね。'); return; }
       if (!(d.yomi || '').trim()) { setMsg('よみかたが まだ はいって いないよ。「よみかたを いれる」を おしてね。'); return; }
       lock.current = true; setBusy(true); setMsg('');
-      await onSave({ id: d.id || uid(), image: d.image, kanji, yomi: d.yomi.trim(), imi: (d.imi || '').trim(), wrong: d.wrong || [], aiYomi: d.aiYomi || '', aiImi: d.aiImi || '' });
+      await onSave({ id: d.id || uid(), image: d.image, kanji, yomi: d.yomi.trim(), imi: (d.imi || '').trim(), wrong: d.wrong || [], aiYomi: d.aiYomi || '', aiImi: d.aiImi || '', basho: (d.basho || '').trim() });
       lock.current = false; setBusy(false);
     };
 
@@ -521,15 +536,20 @@
               <button className="btn white small" onClick={() => setEdit('imi')}>📝 いみを なおす</button>
             </div>
           </div>}
+          <div style={{ display: 'grid', gridTemplateColumns: (d.manual ? '13rem' : '11rem') + ' 1fr', gap: '.7rem', alignItems: 'center', marginTop: '.7rem' }}>
+            <button className="btn orange" onClick={() => setEdit('basho')}>📍 ばしょ</button>
+            <div className="reveal">{d.basho || <span style={{ color: '#a16207', fontSize: '1.2rem' }}>どこで みつけた？ ボタンを おして えらぼう</span>}</div>
+          </div>
           <div style={{ minHeight: '2rem', color: '#b45309', fontWeight: 700, fontSize: '1.2rem', marginTop: '.5rem' }}>{msg}</div>
           <div style={{ textAlign: 'center' }}>
-            <button className="btn orange big" disabled={busy} onClick={save}>{busy ? 'いれて います…' : '🧰 たからばこに いれる'}</button>
+            <button className="btn green big" disabled={busy} onClick={save}>{busy ? 'いれて います…' : '🧰 たからばこに いれる'}</button>
           </div>
         </div>
       </div>}
 
       {edit === 'yomi' && <KanaEditor title={'「' + (d.kanji || 'かんじ') + '」の よみかた'} value={d.yomi} max={40} onCancel={() => setEdit(null)} onDone={(v) => { set({ yomi: v }); setEdit(null); setMsg(''); }} />}
       {edit === 'imi' && <KanaEditor title={'「' + (d.kanji || 'かんじ') + '」の いみ'} value={d.imi} space max={60} onCancel={() => setEdit(null)} onDone={(v) => { set({ imi: v }); setEdit(null); }} />}
+      {edit === 'basho' && <PlacePicker places={settings.places || []} value={d.basho || ''} onCancel={() => setEdit(null)} onDone={(v) => { set({ basho: v }); setEdit(null); }} />}
       {ask && <Ask text={'この しゃしんを やめて、ホームに もどる？'} yes="つづける" no="やめて もどる" onYes={() => setAsk(false)} onNo={() => { setAsk(false); setDraft(null); onBack(); }} />}
     </div>;
   }
@@ -571,7 +591,10 @@
       {open && <Dialog onClose={() => setOpen(null)}>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', gap: '1rem', alignItems: 'start' }}>
           <Photo id={open.id} loader={loader} />
-          <KanjiCard kanji={open.kanji} yomi={open.yomi} imi={open.imi} />
+          <div>
+            <KanjiCard kanji={open.kanji} yomi={open.yomi} imi={open.imi} />
+            {open.basho && <div style={{ fontSize: '1.4rem', fontWeight: 700, marginTop: '.7rem' }}>📍 {open.basho}で みつけたよ</div>}
+          </div>
         </div>
         <div style={{ textAlign: 'center', marginTop: '1rem' }}><button className="btn gray big" onClick={() => setOpen(null)}>とじる</button></div>
       </Dialog>}
@@ -636,7 +659,7 @@
         </div>}
         {done && <div className="pop">
           <div className="reveal" style={{ marginBottom: '.6rem' }}>💡 {t.imi || 'いみは まだ はいって いないよ'}</div>
-          <div style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '.8rem' }}>🔍 {t.name}さんが みつけたよ</div>
+          <div style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '.8rem' }}>🔍 {t.name}さんが{t.basho ? '、' + t.basho + 'で' : ''} みつけたよ</div>
           <button className="btn green big" onClick={() => { if (sent.current) return; sent.current = true; onDone({ miss: gone.length, picked: gone.join('・') }); }}>つぎへ ▶</button>
         </div>}
       </div>
@@ -688,12 +711,12 @@
   const csvOf = (rows) => '﻿' + rows.map((r) => r.map((v) => { const s = String(v === null || v === undefined ? '' : v); return '"' + s.split('"').join('""') + '"'; }).join(',')).join('\r\n');
 
   function TakaraRow({ t, pin, onChanged }) {
-    const [f, setF] = useState({ kanji: t.kanji, yomi: t.yomi, imi: t.imi, w1: (t.wrong || [])[0] || '', w2: (t.wrong || [])[1] || '' });
+    const [f, setF] = useState({ kanji: t.kanji, yomi: t.yomi, imi: t.imi, w1: (t.wrong || [])[0] || '', w2: (t.wrong || [])[1] || '', basho: t.basho || '' });
     const [busy, setBusy] = useState(false);
     const [ask, setAsk] = useState(false);
     const [show, setShow] = useState(!t.ok);
     const up = (k) => (e) => setF({ ...f, [k]: e.target.value });
-    const send = async (ok) => { setBusy(true); try { await api('checkTakara', pin, t.id, { kanji: f.kanji, yomi: f.yomi, imi: f.imi, wrong: [f.w1, f.w2] }, ok); await onChanged(); } finally { setBusy(false); } };
+    const send = async (ok) => { setBusy(true); try { await api('checkTakara', pin, t.id, { kanji: f.kanji, yomi: f.yomi, imi: f.imi, wrong: [f.w1, f.w2], basho: f.basho }, ok); await onChanged(); } finally { setBusy(false); } };
     const del = async () => { setAsk(false); setBusy(true); try { await api('deleteTakara', pin, t.id); await onChanged(); } finally { setBusy(false); } };
     return <div className="card" style={{ display: 'grid', gridTemplateColumns: '14rem 1fr', gap: '1rem', marginBottom: '.8rem', background: t.ok ? '#fff' : '#fffbeb' }}>
       <div>{show ? <Photo id={t.id} loader={(id) => api('getPhotoT', pin, id)} style={{ maxHeight: '11rem' }} /> : <button className="btn small white" onClick={() => setShow(true)}>しゃしんを みる</button>}</div>
@@ -705,6 +728,7 @@
           <span>いみ</span><input className="tin" style={{ gridColumn: 'span 3' }} value={f.imi} onChange={up('imi')} maxLength={80} />
           <span>ちがう よみ①</span><input className="tin" value={f.w1} onChange={up('w1')} maxLength={40} />
           <span>ちがう よみ②</span><input className="tin" value={f.w2} onChange={up('w2')} maxLength={40} />
+          <span>ばしょ</span><input className="tin" value={f.basho} onChange={up('basho')} maxLength={20} />
         </div>
         {(t.aiYomi && (t.aiYomi !== t.yomi || t.aiImi !== t.imi)) && <div style={{ fontSize: '.95rem', color: '#64748b', marginTop: '.3rem' }}>AIの よみとり：{t.aiYomi}／{t.aiImi}（子どもが 直しました）</div>}
         {!t.aiYomi && <div style={{ fontSize: '.95rem', color: '#64748b', marginTop: '.3rem' }}>子どもが 手で 入れました</div>}
@@ -720,7 +744,7 @@
 
   function Teacher({ pin, data, reload, onClose, onTaikai, onSettings }) {
     const [tab, setTab] = useState('check');
-    const [s, setS] = useState({ ...data.settings, newPin: '' });
+    const [s, setS] = useState({ ...data.settings, places: (data.settings.places || []).join('・'), newPin: '' });
     const [note, setNote] = useState('');
     const [ask, setAsk] = useState(null);
     const [lines, setLines] = useState(null);
@@ -729,8 +753,8 @@
     const saveSet = async () => {
       if (s.newPin && !/^\d{4}$/.test(s.newPin)) { setNote('新しい暗証番号は、数字4けたで入れてください。'); return; }
       setNote('保存しています…');
-      await api('saveSettings', pin, { rate: Number(s.rate), font: Number(s.font), count: Number(s.count), ai: !!s.ai, sound: !!s.sound, newPin: s.newPin || undefined });
-      onSettings({ rate: Number(s.rate), font: Number(s.font), count: Number(s.count), ai: !!s.ai, sound: !!s.sound });
+      await api('saveSettings', pin, { rate: Number(s.rate), font: Number(s.font), count: Number(s.count), ai: !!s.ai, sound: !!s.sound, places: s.places, newPin: s.newPin || undefined });
+      onSettings({ rate: Number(s.rate), font: Number(s.font), count: Number(s.count), ai: !!s.ai, sound: !!s.sound, places: s.places.split('・').map((x) => x.trim()).filter((x) => x && x !== 'そのほか') });
       setNote(s.newPin ? '保存しました。暗証番号が変わりました。次からは新しい番号で開きます。' : '保存しました。');
     };
     const csv = async (kind) => { const r = await api('getCsvRows', pin, kind); if (r.ok) download((kind === 'takara' ? 'たから' : 'クイズのきろく') + '.csv', csvOf(r.rows), 'text/csv'); };
@@ -779,6 +803,7 @@
         <span>クイズ 1回の もんだいの かず</span><select style={sel} value={s.count} onChange={(e) => setS({ ...s, count: e.target.value })}>{[3, 5, 7].map((v) => <option key={v} value={v}>{v}もん</option>)}</select>
         <span>しゃしんの よみとり（Gemini）</span><label><input type="checkbox" checked={!!s.ai} onChange={(e) => setS({ ...s, ai: e.target.checked })} /> つかう{!data.settings.hasKey && '（APIキーが まだ 入って いません。手で 入れる 形で 動きます）'}</label>
         <span>こうかおん</span><label><input type="checkbox" checked={!!s.sound} onChange={(e) => setS({ ...s, sound: e.target.checked })} /> ならす</label>
+        <span>ばしょの なまえ（「・」で くぎる）</span><div><input className="tin" value={s.places} maxLength={300} onChange={(e) => setS({ ...s, places: e.target.value })} /><div style={{ fontSize: '.9rem', color: '#64748b' }}>見つけた 場所の ボタンに 出ます。「そのほか」は いつも 出ます。</div></div>
         <span>新しい 暗証番号（4けた）</span><input className="tin" style={{ maxWidth: '8rem' }} inputMode="numeric" maxLength={4} value={s.newPin} onChange={(e) => setS({ ...s, newPin: e.target.value.replace(/[^0-9]/g, '') })} placeholder="変えない ときは 空" />
         <span></span><div><button className="btn green small" onClick={saveSet}>保存する</button> <span style={{ fontWeight: 700 }}>{note}</span></div>
       </div>}
@@ -897,7 +922,7 @@
         // まだ おくれて いない たからも 見える ように する
         const pend = lsGet(pKey(name), []);
         pend.forEach((x) => { photoCache[x.id] = x.image; });
-        const list = (r.takara || []).concat(pend.filter((x) => !(r.takara || []).some((t) => t.id === x.id)).map((x) => ({ id: x.id, name, kanji: x.kanji, yomi: x.yomi, imi: x.imi, wrong: x.wrong, ok: false })));
+        const list = (r.takara || []).concat(pend.filter((x) => !(r.takara || []).some((t) => t.id === x.id)).map((x) => ({ id: x.id, name, kanji: x.kanji, yomi: x.yomi, imi: x.imi, wrong: x.wrong, basho: x.basho || '', ok: false })));
         setMe(name); meRef.current = name; setProg({ coins: 0, ...p }); setTakara(list); setView('home');
         flush(name);
       } catch (e) {
@@ -912,7 +937,7 @@
       const p = saveProg({ ...prog, coins: (prog.coins || 0) + COIN_FIND });
       const payload = { ...t, name: me, progress: JSON.stringify(p) };
       photoCache[t.id] = t.image;
-      setTakara((list) => list.concat([{ id: t.id, name: me, kanji: t.kanji, yomi: t.yomi, imi: t.imi, wrong: t.wrong, ok: false }]));
+      setTakara((list) => list.concat([{ id: t.id, name: me, kanji: t.kanji, yomi: t.yomi, imi: t.imi, wrong: t.wrong, basho: t.basho || '', ok: false }]));
       let sent = false;
       try { const r = await api('saveTakara', payload); sent = !!(r && r.ok); } catch (e) { sent = false; }
       if (!sent) {

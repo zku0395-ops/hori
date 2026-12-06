@@ -3,14 +3,16 @@
  *
  * スプレッドシートの「拡張機能 → Apps Script」に貼り付けて使います。
  * シート：名簿・たから・きろく・まとめ・せってい（なければ自動で作ります）
+ * 前の 版から 貼りかえた ときは、開いた ときに「たから」シートの 右に「ばしょ」の 列が 自動で 足されます。
  * 写真は、先生の Google ドライブの フォルダ「かんじの たからさがし（しゃしん）」に入ります（だれにも共有しません）。
  * 写真の読み取り（Gemini）の APIキーは「プロジェクトの設定 → スクリプト プロパティ」の GEMINI_API_KEY に入れます。
  */
 
 const SHEET = { ROSTER: '名簿', TAKARA: 'たから', LOG: 'きろく', SUM: 'まとめ', SET: 'せってい' };
 // 「たから」＝子どもが 見つけた かんじ（1行に 1つ）。列の ならびは あとから 変えない
-const TAKARA_HEADER = ['日時', 'なまえ', 'かんじ', 'よみかた', 'いみ', 'ちがう よみ', 'じょうたい', 'AIの よみ', 'AIの いみ', 'しゃしん', 'ID'];
-const T = { TIME: 0, NAME: 1, KANJI: 2, YOMI: 3, IMI: 4, WRONG: 5, STATE: 6, AIYOMI: 7, AIIMI: 8, FILE: 9, ID: 10 };
+const TAKARA_HEADER = ['日時', 'なまえ', 'かんじ', 'よみかた', 'いみ', 'ちがう よみ', 'じょうたい', 'AIの よみ', 'AIの いみ', 'しゃしん', 'ID', 'ばしょ'];
+const T = { TIME: 0, NAME: 1, KANJI: 2, YOMI: 3, IMI: 4, WRONG: 5, STATE: 6, AIYOMI: 7, AIIMI: 8, FILE: 9, ID: 10, BASHO: 11 };
+// 「ばしょ」は あとから 足した 列（いちばん 右）。それより 左の ならびは 変えない
 // 「きろく」＝クイズに 答えた きろく
 const LOG_HEADER = ['日時', 'なまえ', 'かんじ', 'よみかた', 'けっか', 'まちがい', 'えらんだ よみ', 'つくった人', 'ID'];
 const STATE = { WAIT: 'かくにんまち', OK: 'OK' };
@@ -22,6 +24,7 @@ const SETTING_ROWS = [
   ['count', 'クイズ 1回の もんだいの かず', '5', '3・5・7'],
   ['ai', 'しゃしんの よみとり（Gemini）', 'つかう', 'つかう／つかわない（つかわない ときは、すべて 手で 入れます）'],
   ['sound', 'こうかおん', 'ならす', 'ならす／ならさない'],
+  ['places', 'ばしょの なまえ', 'きょうしつ・ろうか・かいだん・げんかん・ほけんしつ・しょくいんしつ・としょしつ・たいいくかん', '見つけた 場所の ボタンに 出す 名前。「・」で くぎって 入れます（「そのほか」は いつも 出ます）'],
 ];
 const ONOFF = { sound: ['ならす', 'ならさない'], ai: ['つかう', 'つかわない'] };
 // 写真を 読む モデル（上から ためす。スクリプト プロパティ GEMINI_VISION_MODEL で かえられる）
@@ -84,6 +87,10 @@ function ensureSheets_() {
     sh.getRange(1, 1, 1, TAKARA_HEADER.length).setValues([TAKARA_HEADER]).setFontWeight('bold').setBackground('#fde68a');
     sh.setFrozenRows(1);
     sh.setColumnWidth(5, 320);
+  } else if (String(sh.getRange(1, T.BASHO + 1).getValue()) !== TAKARA_HEADER[T.BASHO]) {
+    // 前の 版で 作った シートに「ばしょ」の 列を 足す（いちばん 右。今ある 記録は そのまま）
+    sh.getRange(1, T.BASHO + 1, sh.getMaxRows(), 1).setNumberFormat('@');
+    sh.getRange(1, T.BASHO + 1).setValue(TAKARA_HEADER[T.BASHO]).setFontWeight('bold').setBackground('#fde68a');
   }
   sh = ss.getSheetByName(SHEET.LOG);
   if (!sh) {
@@ -108,6 +115,10 @@ function ensureSheets_() {
     sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#ede9fe');
     sh.setColumnWidth(1, 240);
     sh.setColumnWidth(3, 420);
+  } else {
+    // 前の 版で 作った シートに、足りない 設定の 行を 足す
+    const have = sh.getDataRange().getValues().map(function (r) { return String(r[0]).trim(); });
+    SETTING_ROWS.forEach(function (r) { if (have.indexOf(r[1]) < 0) sh.appendRow([r[1], r[2], r[3]]); });
   }
 }
 
@@ -135,17 +146,25 @@ function appSettings_() {
   const count = Number(get('count'));
   const s = { rate: Number(get('rate')) || 0.8, font: Number(get('font')) || 1, count: [3, 5, 7].indexOf(count) >= 0 ? count : 5 };
   Object.keys(ONOFF).forEach(function (k) { s[k] = get(k) !== ONOFF[k][1]; });
+  s.places = placeList_(get('places'));
   s.hasKey = !!props_().getProperty('GEMINI_API_KEY');
   return s;
+}
+
+// 「・」で くぎった 場所の 名前を、ならびに する（20こ まで）
+function placeList_(v) {
+  const out = [];
+  String(v || '').split(/[・、,]/).forEach(function (p) { p = text_(p, 20); if (p && p !== 'そのほか' && out.indexOf(p) < 0 && out.length < 20) out.push(p); });
+  return out;
 }
 
 function setSetting_(label, value) {
   const sh = ss_().getSheetByName(SHEET.SET);
   const values = sh.getDataRange().getValues();
   for (let i = 0; i < values.length; i++) {
-    if (String(values[i][0]).trim() === label) { sh.getRange(i + 1, 2).setValue(String(value)); return; }
+    if (String(values[i][0]).trim() === label) { sh.getRange(i + 1, 2).setValue(safe_(String(value))); return; }
   }
-  sh.appendRow([label, String(value), '']);
+  sh.appendRow([label, safe_(String(value)), '']);
 }
 
 function rosterValues_() {
@@ -191,6 +210,7 @@ function takaraToObj_(r, tz) {
     id: String(r[T.ID]), name: String(r[T.NAME]).trim(), kanji: String(r[T.KANJI]), yomi: String(r[T.YOMI]), imi: String(r[T.IMI]),
     wrong: String(r[T.WRONG] || '').split('・').filter(String), ok: String(r[T.STATE]) === STATE.OK,
     day: r[T.TIME] instanceof Date ? Utilities.formatDate(r[T.TIME], tz, 'M/d') : '',
+    basho: String(r[T.BASHO] || ''),
   };
 }
 
@@ -304,7 +324,7 @@ function saveTakara(payload) {
     if (!dup) {
       const file = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(img), 'image/jpeg', id + '.jpg'));
       const wrong = (payload.wrong || []).map(function (w) { return text_(w, 40); }).filter(function (w) { return w && w !== yomi; }).slice(0, 2).join('・');
-      const line = [new Date(), name, kanji, yomi, imi, wrong, STATE.WAIT, text_(payload.aiYomi, 40), text_(payload.aiImi, 80), file.getId(), id].map(safe_);
+      const line = [new Date(), name, kanji, yomi, imi, wrong, STATE.WAIT, text_(payload.aiYomi, 40), text_(payload.aiImi, 80), file.getId(), id, text_(payload.basho, 20)].map(safe_);
       sh.getRange(last + 1, 2, 1, TAKARA_HEADER.length - 1).setNumberFormat('@');
       sh.getRange(last + 1, 1, 1, TAKARA_HEADER.length).setValues([line]);
     }
@@ -441,6 +461,7 @@ function checkTakara(pin, id, fields, ok) {
       : (fields.wrong || []).map(function (w) { return text_(w, 40); }).filter(function (w) { return w && w !== yomi; }).slice(0, 2).join('・');
     f.sheet.getRange(f.row, T.KANJI + 1, 1, 5).setNumberFormat('@')
       .setValues([[kanji, yomi, imi, wrong, ok ? STATE.OK : STATE.WAIT].map(safe_)]);
+    if (fields.basho !== undefined) f.sheet.getRange(f.row, T.BASHO + 1).setNumberFormat('@').setValue(safe_(text_(fields.basho, 20)));
     return { ok: true };
   } finally {
     lock.releaseLock();
@@ -469,6 +490,7 @@ function saveSettings(pin, s) {
     if (s[r[0]] === undefined) return;
     let v = s[r[0]];
     if (ONOFF[r[0]]) v = v ? ONOFF[r[0]][0] : ONOFF[r[0]][1];
+    if (r[0] === 'places') v = placeList_(Array.isArray(v) ? v.join('・') : v).join('・');
     setSetting_(r[1], v);
   });
   if (s.newPin && /^\d{4}$/.test(String(s.newPin))) setSetting_('暗証番号', String(s.newPin));

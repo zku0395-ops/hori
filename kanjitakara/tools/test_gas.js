@@ -70,7 +70,7 @@ const gem = (obj, code) => () => ({ getResponseCode: () => code || 200, getConte
 // 1. シートの じゅんび
 ctx.setup();
 ok(['名簿', 'たから', 'きろく', 'まとめ', 'せってい'].every(n => sheets[n]), '5つの シートが できる');
-ok(sheets['たから'].data[0].join(',') === '日時,なまえ,かんじ,よみかた,いみ,ちがう よみ,じょうたい,AIの よみ,AIの いみ,しゃしん,ID', 'たからの 見出し');
+ok(sheets['たから'].data[0].join(',') === '日時,なまえ,かんじ,よみかた,いみ,ちがう よみ,じょうたい,AIの よみ,AIの いみ,しゃしん,ID,ばしょ', 'たからの 見出し（ばしょは いちばん 右）');
 ok(sheets['きろく'].data[0].join(',') === '日時,なまえ,かんじ,よみかた,けっか,まちがい,えらんだ よみ,つくった人,ID', 'きろくの 見出し');
 ok(folders === 1 && propStore.PHOTO_FOLDER === 'folder1', '写真の フォルダが 1つ できる');
 sheets['名簿'].getRange(2, 1, 3, 1).setValues([['たろう'], ['はなこ'], ['けん']]);
@@ -113,6 +113,21 @@ for (let i = 0; i < 7; i++) ctx.saveTakara(tk('m' + i, { name: ['たろう', '�
 const ids = sheets['たから'].data.slice(1).map(r => r[10]);
 ok(ids.length === 10 && new Set(ids).size === 10 && maxDepth === 1, '7人ぶんが ぜんぶ のこる（ロックは 1つずつ）');
 
+// 3.5 ばしょ
+ctx.saveTakara(tk('b1', { kanji: '階段', yomi: 'かいだん', basho: '=かいだん', progress: '' }));
+let brow = sheets['たから'].data.filter(r => r[10] === 'b1')[0];
+ok(brow[11] === "'=かいだん" && brow[10] === 'b1' && brow[9].indexOf('file') === 0, 'ばしょは ID の 右に 入る（式に ならない）');
+ok(ctx.getStudent('たろう').takara.filter(t => t.id === 'b1')[0].basho === "'=かいだん" && ctx.getStudent('たろう').takara.filter(t => t.id === 't1')[0].basho === '', 'ばしょが 子どもの 画面に 出る（無い ものは 空）');
+ok(ctx.checkTakara('1234', 'b1', { basho: 'かいだん' }, false).ok && sheets['たから'].data.filter(r => r[10] === 'b1')[0][11] === 'かいだん', '先生が ばしょを 直せる');
+ok(ctx.deleteTakara('1234', 'b1').ok, 'ためしの たからを 消す');
+ok(ctx.getInitData().settings.places.join('・') === 'きょうしつ・ろうか・かいだん・げんかん・ほけんしつ・しょくいんしつ・としょしつ・たいいくかん', 'はじめの ばしょの 名前');
+// 前の 版の シート（ばしょの 列・設定の 行が ない）に 足す
+sheets['たから'].data.forEach(r => { r.length = 11; });
+sheets['せってい'].data = sheets['せってい'].data.filter(r => r[0] !== 'ばしょの なまえ');
+ctx.getInitData();
+ok(sheets['たから'].data[0][11] === 'ばしょ' && sheets['たから'].data[1][10] === 't1' && sheets['たから'].data[1][2] === '保健室', '前の 版の シートに「ばしょ」の 見出しが 足される（今ある 記録は そのまま）');
+ok(sheets['せってい'].data.some(r => r[0] === 'ばしょの なまえ'), '前の 版の「せってい」に 行が 足される');
+
 // 4. 見える もの
 ok(ctx.getStudent('はなこ').takara.every(t => t.name === 'はなこ'), 'かくにんまちは じぶんの もの だけ 見える');
 ok(ctx.getPhoto('はなこ', 't1').ok === false && ctx.getPhoto('たろう', 't1').data === IMG, 'かくにんまちの 写真は つくった子 だけ');
@@ -144,7 +159,8 @@ ok(ctx.deleteTakara('1234', 't2').ok && sheets['たから'].getLastRow() === 10 
 ok(ctx.deleteTakara('0000', 't1').ok === false && ctx.deleteTakara('1234', 'nai').ok === false, '暗証番号が ちがう・無い ものは 消せない');
 
 // 7. 設定・書き出し・バックアップ・消去・チェック
-ok(ctx.saveSettings('1234', { rate: 0.7, font: 1.15, count: 3, ai: false, sound: false, newPin: '0421' }).ok, '設定を 保存');
+ok(ctx.saveSettings('1234', { rate: 0.7, font: 1.15, count: 3, ai: false, sound: false, places: 'きょうしつ・ ひまわり・そのほか・きょうしつ・=1+1', newPin: '0421' }).ok, '設定を 保存');
+ok(ctx.getInitData().settings.places.join('|') === 'きょうしつ|ひまわり|=1+1' && String(sheets['せってい'].data.filter(r => r[0] === 'ばしょの なまえ')[0][1]).indexOf('きょうしつ') === 0, 'ばしょの 名前を 変えられる（かさなり・そのほか は のぞく）');
 const s2 = ctx.getInitData().settings;
 ok(s2.rate === 0.7 && s2.font === 1.15 && s2.count === 3 && s2.ai === false && s2.sound === false && s2.hasKey === true, '設定が かわる');
 ok(ctx.readPhoto({ name: 'たろう', image: IMG }).reason === 'no-ai', '「つかわない」に すると 読まない');
