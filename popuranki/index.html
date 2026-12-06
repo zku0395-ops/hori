@@ -1083,7 +1083,7 @@ async function ttsOne(key, voice, style, text){
   for(const model of TTS_MODELS){
     for(let tr=0; tr<3; tr++){
       const res = await fetch('https:'+'//generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
-      if(res.status===429){ lastErr='回数の上限です。少し待っています…'; await new Promise(r=>setTimeout(r,25000)); continue; }
+      if(res.status===429){ lastErr='Google の 回数の上限に なりました（1分 待つか、あした もういちど）'; await new Promise(r=>setTimeout(r,25000)); continue; }
       if(res.status===400||res.status===401||res.status===403){ const j=await res.json().catch(()=>({})); const m=(j.error&&j.error.message)||''; if(/API key|permission|PERMISSION/i.test(m)) throw new Error('key'); lastErr=m; break; }
       if(!res.ok){ lastErr='HTTP '+res.status; break; }
       const j = await res.json();
@@ -1110,16 +1110,16 @@ function Gemini({st}){
     if(run.current) return;
     if(!key.trim()){ setMsg('さきに APIキーを 貼ってください。'); return; }
     const id = run.current = Date.now(); setBusy(true);
-    let ok=0, ng=0;
+    let ok=0, ng=0; const why=[];
     for(let i=0;i<list.length;i++){
       if(run.current!==id) break;
       if(!all && mediaUrl(list[i].k)){ continue; }
       setMsg('つくっています… '+(i+1)+' / '+list.length);
       try{ const wav = await ttsOne(key.trim(), voice, style, fillText(list[i].text, st.slots).replace(/（[^）]*）/g,'')); if(run.current!==id) break; await mediaPut(list[i].k, wav); ok++; }
-      catch(e){ if(e.message==='key'){ setMsg('APIキーが ちがうようです。Google AI Studio で キーを 確かめて、貼り直してください。'); run.current=0; setBusy(false); return; } ng++; }
+      catch(e){ if(e.message==='key'){ setMsg('APIキーが ちがうようです。Google AI Studio で キーを 確かめて、貼り直してください。'); run.current=0; setBusy(false); return; } ng++; why.push((i+1)+'本目：'+((e&&e.message)||'わかりません')); }
       await new Promise(r=>setTimeout(r,1500));
     }
-    setMsg('おわりました。できた声：'+ok+'本'+(ng?'　できなかった声：'+ng+'本（もういちど 押すと、足りない分だけ 作ります）':''));
+    setMsg('おわりました。できた声：'+ok+'本'+(ng?'　できなかった声：'+ng+'本【'+why.join('／')+'】（「つくる」を もういちど 押すと、足りない分だけ 作ります）':''));
     run.current=0; setBusy(false);
   };
   const popStyle = '元気で やさしい、小さな 宇宙の子の キャラクターの 声で、小学校の 低学年の 子どもに 話しかけるように、ゆっくり はっきり、明るく 読んでください。';
