@@ -75,7 +75,7 @@
 |---|---|
 | `index.html` | アプリ本体（Apps Script に `index` として貼り付けます） |
 | `コード.gs` | サーバー側（名簿・写真の保存・読み取り・記録） |
-| `img/` | 絵（ChatGPT で作った `taichou.webp`・`yomuyomu.webp`・`bg_camp.webp`。読みこめないときは絵文字が出ます） |
+| `img/` | 絵（ChatGPT で作った `taichou.webp`・`yomuyomu.webp`・`bg_camp.webp`・`bg_rouka.webp`。読みこめないときは絵文字が出ます） |
 | `e_chatgpt.md` | 絵の注文書 |
 | `tools/test_gas.js` | `コード.gs` のテスト（`node kanjitakara/tools/test_gas.js`） |
 | `tools/home_an.html` | ホーム画面の案（A・B・C）。B に決まりました |
