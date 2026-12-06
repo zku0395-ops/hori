@@ -1,0 +1,162 @@
+// コード.gs の テスト（Apps Script の まねを する しくみで うごかす）：node kanjitakara/tools/test_gas.js
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+// ---- スプレッドシートの まね ----
+function makeSheet(name) {
+  const sh = { name, data: [] };
+  const ensure = (r, c) => { while (sh.data.length < r) sh.data.push([]); sh.data.forEach(row => { while (row.length < c) row.push(''); }); };
+  const width = () => Math.max(0, ...sh.data.map(r => r.length));
+  sh.getMaxRows = () => 1000;
+  sh.getLastRow = () => { for (let i = sh.data.length; i > 0; i--) if (sh.data[i - 1].some(v => v !== '' && v != null)) return i; return 0; };
+  sh.getRange = (a, b, c, d) => {
+    if (typeof a === 'string') return { setNumberFormat() { return this; } };
+    const r0 = a, c0 = b, nr = c || 1, nc = d || 1;
+    const rg = {
+      getValues: () => { ensure(r0 + nr - 1, c0 + nc - 1); return sh.data.slice(r0 - 1, r0 - 1 + nr).map(row => row.slice(c0 - 1, c0 - 1 + nc)); },
+      getValue: () => rg.getValues()[0][0],
+      getDisplayValues: () => rg.getValues().map(r => r.map(String)),
+      setValues: (v) => { ensure(Math.min(r0 + nr - 1, r0 + v.length - 1), c0 + nc - 1); v.forEach((row, i) => row.forEach((x, j) => { sh.data[r0 - 1 + i][c0 - 1 + j] = x; })); return rg; },
+      setValue: (v) => rg.setValues([[v]]),
+      clearContent: () => rg.setValues(Array.from({ length: nr }, () => Array(nc).fill(''))),
+      setFontWeight: () => rg, setBackground: () => rg, setBackgrounds: () => rg, setNumberFormat: () => rg,
+    };
+    return rg;
+  };
+  sh.getDataRange = () => sh.getRange(1, 1, Math.max(1, sh.getLastRow()), Math.max(1, width()));
+  sh.appendRow = (row) => { const r = sh.getLastRow() + 1; sh.getRange(r, 1, 1, row.length).setValues([row]); };
+  sh.deleteRow = (r) => { sh.data.splice(r - 1, 1); };
+  sh.setFrozenRows = () => {}; sh.setColumnWidth = () => {};
+  sh.clear = () => { sh.data = []; };
+  return sh;
+}
+const sheets = {};
+const ss = { getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => (sheets[n] = makeSheet(n)), toast: () => {} };
+// ---- ドライブ・プロパティ・Gemini の まね ----
+const files = {}; let fileNo = 0, folders = 0;
+const mkFile = (blob) => { const id = 'file' + (++fileNo); const f = { id, blob, trashed: false, getId: () => id, getBlob: () => blob, setTrashed: (v) => { f.trashed = v; } }; files[id] = f; return f; };
+const folder = { getId: () => 'folder1', getName: () => 'かんじの たからさがし（しゃしん）', isTrashed: () => false, createFile: mkFile };
+const propStore = {};
+let geminiCalls = [], geminiAnswer = null, lockDepth = 0, maxDepth = 0;
+const ctx = {
+  SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({ createMenu: () => ({ addItem() { return this; }, addToUi() {} }) }) },
+  LockService: { getScriptLock: () => ({ waitLock() { lockDepth++; maxDepth = Math.max(maxDepth, lockDepth); }, releaseLock() { lockDepth--; } }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in propStore ? propStore[k] : null), setProperty: (k, v) => { propStore[k] = v; } }) },
+  DriveApp: {
+    createFolder: () => { folders++; return folder; },
+    getFolderById: (id) => { if (id !== 'folder1') throw new Error('no folder'); return folder; },
+    getFileById: (id) => { if (!files[id] || files[id].trashed) throw new Error('no file'); return files[id]; },
+  },
+  UrlFetchApp: { fetch: (url, opt) => { geminiCalls.push({ url, opt }); return geminiAnswer(url, opt); } },
+  Session: { getScriptTimeZone: () => 'Asia/Tokyo' },
+  Utilities: {
+    formatDate: (d, tz, f) => f === 'M/d' ? (d.getMonth() + 1) + '/' + d.getDate() : d.toISOString().slice(0, 10).replace(/-/g, '/') + (f.length > 10 ? ' 10:00' : ''),
+    base64Decode: (s) => Array.from(Buffer.from(s, 'base64')),
+    base64Encode: (b) => Buffer.from(b).toString('base64'),
+    newBlob: (bytes, type, name) => ({ getBytes: () => bytes, type, name }),
+  },
+  HtmlService: { createHtmlOutputFromFile: () => ({ setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }), XFrameOptionsMode: {} },
+  console, Date, JSON, Math, Object, String, Number, Array,
+};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'コード.gs'), 'utf8'), ctx);
+
+let bad = 0;
+const ok = (c, msg) => { console.log((c ? '✔ ' : '✖ ') + msg); if (!c) bad++; };
+const IMG = 'data:image/jpeg;base64,' + Buffer.from('しゃしん').toString('base64');
+const gem = (obj, code) => () => ({ getResponseCode: () => code || 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] } }] }) });
+
+// 1. シートの じゅんび
+ctx.setup();
+ok(['名簿', 'たから', 'きろく', 'まとめ', 'せってい'].every(n => sheets[n]), '5つの シートが できる');
+ok(sheets['たから'].data[0].join(',') === '日時,なまえ,かんじ,よみかた,いみ,ちがう よみ,じょうたい,AIの よみ,AIの いみ,しゃしん,ID', 'たからの 見出し');
+ok(sheets['きろく'].data[0].join(',') === '日時,なまえ,かんじ,よみかた,けっか,まちがい,えらんだ よみ,つくった人,ID', 'きろくの 見出し');
+ok(folders === 1 && propStore.PHOTO_FOLDER === 'folder1', '写真の フォルダが 1つ できる');
+sheets['名簿'].getRange(2, 1, 3, 1).setValues([['たろう'], ['はなこ'], ['けん']]);
+const s1 = ctx.getInitData().settings;
+ok(s1.count === 5 && s1.rate === 0.8 && s1.font === 1 && s1.ai === true && s1.sound === true && s1.hasKey === false, 'はじめの 設定（キーは まだ ない）');
+
+// 2. 写真を 読む
+ok(ctx.readPhoto({ name: 'たろう', image: IMG }).reason === 'no-ai', 'キーが ないときは 読まない（手で 入れる）');
+propStore.GEMINI_API_KEY = 'testkey';
+geminiAnswer = gem({ hito: false, items: [
+  { kanji: '保健室', yomi: 'ほけんしつ', imi: 'けがや びょうきの とき、やすむ へや。', wrong: ['ほけんへや', 'ほけんしつ', 'ほうけんしつ'] },
+  { kanji: 'ほけん', yomi: 'ほけん', imi: 'かんじが ない' },
+] });
+let r = ctx.readPhoto({ name: 'たろう', image: IMG });
+ok(r.ok && r.items.length === 1 && r.items[0].kanji === '保健室' && r.hito === false, '漢字の ある ことば だけを かえす');
+ok(r.items[0].wrong.join() === 'ほけんへや,ほうけんしつ', 'ちがう よみから 正しい よみを のぞく');
+ok(geminiCalls[0].opt.headers['x-goog-api-key'] === 'testkey' && geminiCalls[0].url.indexOf('testkey') < 0, 'キーは URL に 入れない');
+ok(JSON.parse(geminiCalls[0].opt.payload).contents[0].parts[0].inlineData.data === IMG.split(',')[1], '写真を わたす');
+ok(ctx.readPhoto({ name: 'だれか', image: IMG }).ok === false, '名簿に ない なまえは 読まない');
+ok(ctx.readPhoto({ name: 'たろう', image: '<script>' }).reason === 'bad-image', '写真で ない ものは うけとらない');
+geminiCalls = []; geminiAnswer = gem({}, 500);
+r = ctx.readPhoto({ name: 'たろう', image: IMG });
+ok(r.ok === false && r.reason === 'ai-error' && geminiCalls.length === 2, 'つながらない ときは つぎの モデルを ためして、だめなら 手で 入れる');
+geminiAnswer = gem({ hito: true, items: [] });
+r = ctx.readPhoto({ name: 'たろう', image: IMG });
+ok(r.ok && r.hito === true && r.items.length === 0, '人が うつって いる しるし');
+
+// 3. たからを 保存する
+const tk = (id, o = {}) => Object.assign({ id, name: 'たろう', image: IMG, kanji: '保健室', yomi: 'ほけんしつ', imi: 'けがの とき やすむ へや。', wrong: ['ほけんへや', 'ほうけんしつ'], aiYomi: 'ほけんしつ', aiImi: 'けがの とき やすむ へや。', progress: JSON.stringify({ t: 100, coins: 10 }) }, o);
+ok(ctx.saveTakara(tk('t1')).ok && sheets['たから'].getLastRow() === 2 && fileNo === 1, 'たからが 1ぎょう ふえ、写真が 1まい できる');
+ok(ctx.saveTakara(tk('t1')).ok && sheets['たから'].getLastRow() === 2 && fileNo === 1, 'おなじ ID は 二重に 書かない（写真も ふやさない）');
+ok(sheets['たから'].data[1][6] === 'かくにんまち' && sheets['たから'].data[1][5] === 'ほけんへや・ほうけんしつ', 'はじめは かくにんまち');
+ok(ctx.saveTakara(tk('t2', { kanji: '=1+1', yomi: '-3', name: 'はなこ' })).ok && sheets['たから'].data[2][2] === "'=1+1" && sheets['たから'].data[2][3] === "'-3", '式に ならないように する');
+ok(ctx.saveTakara(tk('t3', { name: 'だれか' })).ok === false && ctx.saveTakara(tk('t4', { yomi: '' })).ok === false && ctx.saveTakara(tk('t5', { image: '' })).ok === false, '名簿に ない・よみが ない・写真が ない ものは 書かない');
+ok(JSON.parse(ctx.getStudent('たろう').progress).coins === 10, 'しんちょくが 名簿に のこる');
+ctx.saveTakara(tk('t6', { kanji: '図書室', yomi: 'としょしつ', progress: JSON.stringify({ t: 50, coins: 999 }) }));
+ok(JSON.parse(ctx.getStudent('たろう').progress).coins === 10, '古い しんちょくでは 上書きしない');
+// 7人が つづけて 保存しても 消えない・重ならない
+for (let i = 0; i < 7; i++) ctx.saveTakara(tk('m' + i, { name: ['たろう', 'はなこ', 'けん'][i % 3], kanji: '音楽室', yomi: 'おんがくしつ', progress: '' }));
+const ids = sheets['たから'].data.slice(1).map(r => r[10]);
+ok(ids.length === 10 && new Set(ids).size === 10 && maxDepth === 1, '7人ぶんが ぜんぶ のこる（ロックは 1つずつ）');
+
+// 4. 見える もの
+ok(ctx.getStudent('はなこ').takara.every(t => t.name === 'はなこ'), 'かくにんまちは じぶんの もの だけ 見える');
+ok(ctx.getPhoto('はなこ', 't1').ok === false && ctx.getPhoto('たろう', 't1').data === IMG, 'かくにんまちの 写真は つくった子 だけ');
+ok(ctx.getPhoto('たろう', 'file1').ok === false && ctx.getPhoto('たろう', 'nai').ok === false, 'たからに ない 写真は 出さない');
+ok(ctx.checkTakara('0000', 't1', {}, true).ok === false, '暗証番号が ちがうと OK に できない');
+ok(ctx.checkTakara('1234', 't1', { yomi: 'ほけんしつ', imi: 'けがや びょうきの とき、やすむ へや。', wrong: ['ほけんしつ', 'ほけんべや'] }, true).ok, '先生が 直して OK に する');
+ok(sheets['たから'].data[1][6] === 'OK' && sheets['たから'].data[1][4] === 'けがや びょうきの とき、やすむ へや。' && sheets['たから'].data[1][5] === 'ほけんべや', '直した 中身が 入る');
+const hv = ctx.getStudent('はなこ').takara;
+ok(hv.some(t => t.id === 't1' && t.ok && t.wrong.join() === 'ほけんべや') && ctx.getPhoto('はなこ', 't1').ok, 'OK に なると みんなに 見える');
+
+// 5. クイズの きろく
+const rec = (id, o = {}) => Object.assign({ id, kanji: '保健室', yomi: 'ほけんしつ', result: '○', miss: 0, picked: '', maker: 'たろう' }, o);
+r = ctx.saveResult({ name: 'はなこ', progress: JSON.stringify({ t: 200, coins: 4 }), time: Date.now(), records: [rec('q1'), rec('q2', { result: '△', miss: 1, picked: '=ほけんべや' })] });
+ok(r.ok && sheets['きろく'].getLastRow() === 3 && r.takara.length > 0, 'きろくが 2ぎょう ふえる');
+ok(sheets['きろく'].data[2][6] === "'=ほけんべや", 'きろくも 式に ならない');
+ctx.saveResult({ name: 'はなこ', records: [rec('q1'), rec('q3', { result: '△', miss: 2 })], time: Date.now() });
+ok(sheets['きろく'].getLastRow() === 4, 'おなじ きろくは 二重に 書かない');
+ok(ctx.saveResult({ name: 'だれか', records: [rec('z')] }).ok === false, '名簿に ない なまえは 書かない');
+
+// 6. 先生用
+ok(ctx.getTeacherData('9999').ok === false, '暗証番号が ちがうと 見られない');
+const t = ctx.getTeacherData('1234');
+const hana = t.students[1], taro = t.students[0];
+ok(t.ok && t.isDefaultPin && t.takara.length === 10 && taro.found === 5 && taro.okd === 1 && taro.wait === 4, '見つけた かず');
+ok(hana.quiz === 3 && hana.quizOk === 1 && hana.kanji['保健室'] === 2 && t.classKanji['保健室'] === 2, 'つまずいた かんじ');
+ok(sheets['まとめ'].data[0][0] === 'なまえ' && sheets['まとめ'].data[2][4] === 3, 'まとめシートが できる');
+ok(ctx.getPhotoT('1234', 't2').ok && ctx.getPhotoT('0000', 't2').ok === false, '先生は どの 写真も 見られる');
+ok(ctx.deleteTakara('1234', 't2').ok && sheets['たから'].getLastRow() === 10 && files.file2.trashed === true, 'たからを 消すと 写真は ゴミ箱へ');
+ok(ctx.deleteTakara('0000', 't1').ok === false && ctx.deleteTakara('1234', 'nai').ok === false, '暗証番号が ちがう・無い ものは 消せない');
+
+// 7. 設定・書き出し・バックアップ・消去・チェック
+ok(ctx.saveSettings('1234', { rate: 0.7, font: 1.15, count: 3, ai: false, sound: false, newPin: '0421' }).ok, '設定を 保存');
+const s2 = ctx.getInitData().settings;
+ok(s2.rate === 0.7 && s2.font === 1.15 && s2.count === 3 && s2.ai === false && s2.sound === false && s2.hasKey === true, '設定が かわる');
+ok(ctx.readPhoto({ name: 'たろう', image: IMG }).reason === 'no-ai', '「つかわない」に すると 読まない');
+ok(ctx.getTeacherData('1234').ok === false && ctx.getTeacherData('0421').ok, '暗証番号が かわる（先頭の 0 も のこる）');
+ok(ctx.getCsvRows('0421', 'takara').rows.length === 10 && ctx.getCsvRows('0421', 'log').rows.length === 4, '書き出し');
+const b = ctx.getBackup('0421');
+ok(b.ok && b.data.app === 'kanjitakara' && b.data.roster.length === 3, 'バックアップ');
+ok(ctx.restoreBackup('0421', b.data).ok && ctx.restoreBackup('0421', { app: 'kotobajima' }).ok === false, 'バックアップから もどす（ほかの アプリの ものは うけつけない）');
+ok(ctx.clearRecords('0421', 'はなこ').ok && sheets['きろく'].getLastRow() === 1 && sheets['たから'].getLastRow() === 10, 'クイズの きろく だけ 消える（たからは のこる）');
+geminiAnswer = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ models: [{ name: 'models/gemini-flash-latest' }] }) });
+const ck = ctx.selfCheck('0421');
+ok(ck.ok && ck.lines.every(l => l.indexOf('✅') === 0), '動作チェック：' + ck.lines.join(' ／ '));
+
+console.log(bad ? '\n✖ ' + bad + 'こ しっぱい' : '\n✔ ぜんぶ とおりました');
+process.exit(bad ? 1 : 0);

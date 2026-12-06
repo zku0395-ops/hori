@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ミツケたいちょうと かんじの たからさがし</title>
+
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html { font-size: 16px; }
+    body { font-family: 'BIZ UDPGothic', sans-serif; background: #f7f1e1; margin: 0; color: #1e293b;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+    rt { font-size: .45em; font-weight: 700; }
+    .screen { min-height: 100vh; display: flex; flex-direction: column; padding: 1rem 1.4rem 5rem; }
+    .btn { border: none; border-radius: 1.1rem; padding: .8rem 1.3rem; font-size: 1.45rem; font-weight: 700; color: #fff;
+      background: #2563eb; box-shadow: 0 7px 0 #1e3a8a; transition: transform .08s, box-shadow .08s; line-height: 1.3; }
+    .btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 #1e3a8a; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn.green { background: #16a34a; box-shadow: 0 7px 0 #14532d; } .btn.green:active:not(:disabled) { box-shadow: 0 2px 0 #14532d; }
+    .btn.orange { background: #ea580c; box-shadow: 0 7px 0 #7c2d12; } .btn.orange:active:not(:disabled) { box-shadow: 0 2px 0 #7c2d12; }
+    .btn.gray { background: #64748b; box-shadow: 0 7px 0 #334155; } .btn.gray:active:not(:disabled) { box-shadow: 0 2px 0 #334155; }
+    .btn.white { background: #fff; color: #1e293b; box-shadow: 0 7px 0 #94a3b8; } .btn.white:active:not(:disabled) { box-shadow: 0 2px 0 #94a3b8; }
+    .btn.yellow { background: #facc15; color: #422006; box-shadow: 0 7px 0 #a16207; } .btn.yellow:active:not(:disabled) { box-shadow: 0 2px 0 #a16207; }
+    .btn.red { background: #dc2626; box-shadow: 0 7px 0 #7f1d1d; } .btn.red:active:not(:disabled) { box-shadow: 0 2px 0 #7f1d1d; }
+    .btn.sign { background: #b7791f; border: 4px solid #5b3a12; box-shadow: 0 7px 0 #5b3a12; text-align: left; font-size: 1.6rem; padding: 1rem 1.3rem; }
+    .btn.sign:active:not(:disabled) { box-shadow: 0 2px 0 #5b3a12; }
+    .btn.sign.main { background: #ea580c; font-size: 2.1rem; padding: 1.3rem 1.5rem; }
+    .btn.small { font-size: 1.1rem; padding: .45rem .9rem; border-radius: .8rem; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+    .btn.big { font-size: 1.9rem; padding: 1.1rem 2rem; }
+    .glow { animation: glow 1s ease-in-out infinite; }
+    @keyframes glow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.35); box-shadow: 0 0 0 6px #fde047, 0 7px 0 #a16207; } }
+    @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pop { animation: pop .5s ease-out both; }
+    .card { background: #fff; border-radius: 1.4rem; padding: 1.2rem; box-shadow: 0 4px 0 #d6c9a5; }
+    .pill { background: #fff; border-radius: 99px; padding: .35rem 1rem; font-weight: 700; font-size: 1.25rem; box-shadow: 0 3px 0 rgba(0,0,0,.18); display: inline-flex; align-items: center; gap: .5rem; }
+    .bar { width: 8rem; height: 1rem; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: #f59e0b; }
+    .bubble { background: #fff; border: 4px solid #1e293b; border-radius: 1.4rem; padding: .8rem 1.2rem; font-size: 1.5rem; font-weight: 700; line-height: 1.6; display: inline-block; }
+    .head { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; }
+    .head h1 { font-size: 1.7rem; margin: 0; flex: 1; }
+    .kanji { font-size: 4.2rem; font-weight: 700; line-height: 1.5; letter-spacing: .1em; }
+    .photo { max-width: 100%; max-height: 46vh; border-radius: 1rem; border: 5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.25); display: block; }
+    .reveal { min-height: 4.6rem; border-radius: 1.1rem; background: #fef9c3; border: 3px dashed #ca8a04; display: flex; align-items: center; padding: .6rem 1rem; font-size: 1.7rem; font-weight: 700; line-height: 1.6; }
+    .fsbtn { position: fixed; right: .8rem; bottom: .8rem; width: 3.6rem; height: 3.6rem; border-radius: 1rem; background: #fff; border: 3px solid #475569; font-size: 1.6rem; z-index: 40; box-shadow: 0 4px 0 #475569; }
+    .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+    .dialog { background: #fff; border-radius: 1.5rem; padding: 1.5rem; max-width: 44rem; width: 100%; max-height: 96vh; overflow: auto; }
+    .kana { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; direction: rtl; }
+    .kana button { direction: ltr; height: 3.3rem; font-size: 1.6rem; font-weight: 700; border: none; border-radius: .7rem; background: #e0f2fe; box-shadow: 0 4px 0 #7dd3fc; color: #0c4a6e; }
+    .kana button:active { transform: translateY(3px); box-shadow: 0 1px 0 #7dd3fc; }
+    .kana i { display: block; }
+    .field { width: 100%; font-size: 1.9rem; font-weight: 700; padding: .5rem .8rem; border: 4px solid #2563eb; border-radius: .9rem; min-height: 3.6rem; background: #fff; -webkit-user-select: text; user-select: text; }
+    .tin { font-size: 1.1rem; padding: .4rem .6rem; border: 2px solid #94a3b8; border-radius: .5rem; width: 100%; -webkit-user-select: text; user-select: text; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+    .chip { display: inline-block; background: #e0e7ff; color: #3730a3; border-radius: .6rem; padding: .2rem .7rem; font-size: 1.2rem; font-weight: 700; margin: .15rem; }
+    .spinner { width: 3.5rem; height: 3.5rem; border: .5rem solid #fde68a; border-top-color: #ea580c; border-radius: 50%; animation: spin 1s linear infinite; }
+    table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #cbd5e1; padding: .4rem .6rem; text-align: left; font-size: 1rem; } th { background: #fef3c7; }
+    .home { background: linear-gradient(#bfe8ff 0 46%, #86c96b 46% 100%); background-size: cover; background-position: center; }
+    .opt { font-size: 2rem; padding: 1.1rem 1rem; min-width: 14rem; }
+  </style>
+</head>
+<body>
+<div id="root"><div style="padding:3rem;text-align:center;font-size:1.6rem;font-weight:700">よみこみちゅう…</div></div>
+
+<script type="text/babel" data-presets="react">
+  const { useState, useEffect, useRef, useMemo } = React;
+
+  // =====================================================================
+  //  1. きほん
+  // =====================================================================
+  const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+  // 絵は GitHub Pages から 読む（Apps Script の 上では 相対パスが つかえない）
+  const BASE = HAS_GAS ? 'https:' + '/' + '/zku0395-ops.github.io/hori/kanjitakara/' : '';
+  const IMG = BASE + 'img/';
+  const COIN_FIND = 10, COIN_QUIZ = 2, LEVEL_STEP = 30;
+  const DEFAULT_SETTINGS = { rate: 0.8, font: 1, count: 5, ai: true, sound: true, hasKey: false };
+  const LEVEL_NAMES = ['みならい たんけんか', 'かけだし たんけんか', 'げんきな たんけんか', 'うでききの たんけんか', 'ベテラン たんけんか', 'たつじん たんけんか', 'でんせつの たんけんか'];
+  const TREASURES = [
+    ['💎', 'あおい ほうせき'], ['👑', 'おうさまの かんむり'], ['🏺', 'むかしの つぼ'], ['🗝️', 'きんの かぎ'], ['💍', 'ひかる ゆびわ'],
+    ['🔱', 'うみの やり'], ['📿', 'しんじゅの くびかざり'], ['🏆', 'きんの カップ'], ['🧭', 'ふしぎな コンパス'], ['🔮', 'まほうの たま'],
+    ['⚱️', 'ぎんの つぼ'], ['🪙', 'おおきな きんか'], ['🗿', 'いしの ぞう'], ['🪞', 'まほうの かがみ'], ['🕯️', 'きえない ろうそく'],
+    ['📜', 'ひみつの まきもの'], ['🎺', 'きんの ラッパ'], ['🛡️', 'ゆうしゃの たて'], ['⚓', 'ふねの いかり'], ['🌟', 'ほしの かけら'],
+  ];
+  // 学年別漢字配当表（1〜3年）
+  const G1 = '一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六';
+  const G2 = '引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話';
+  const G3 = '悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和';
+  const isKanji = (c) => { const n = c.codePointAt(0); return (n >= 0x3400 && n <= 0x9fff) || c === '々'; };
+  const gradeOf = (c) => G1.includes(c) ? '1ねんせい' : G2.includes(c) ? '2ねんせい' : G3.includes(c) ? '3ねんせい' : '4ねんせいより あと';
+  const hasKanji = (s) => Array.from(s || '').some(isKanji);
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+
+  // ---- こえ ----
+  let SET = { ...DEFAULT_SETTINGS };
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis || !text) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text).replace(/　/g, '、'));
+      u.lang = 'ja-JP'; u.rate = SET.rate || 0.8;
+      const v = speechSynthesis.getVoices().filter((x) => x.lang && x.lang.indexOf('ja') === 0)[0];
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  // ---- おと（ちいさな おと）----
+  let actx = null;
+  function tone(freqs, dur, vol) {
+    if (!SET.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      freqs.forEach((f, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        const t = actx.currentTime + i * dur;
+        g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.4);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur * 1.5);
+      });
+    } catch (e) {}
+  }
+  const sfx = { ok: () => tone([660, 880, 1100], 0.12), ng: () => tone([300], 0.15, 0.05), coin: () => tone([988, 1319], 0.09), up: () => tone([523, 659, 784, 1047], 0.14) };
+
+  // ---- しゃしんを ちいさく する（長い ほうを 1024px、JPEG）----
+  function fileToJpeg(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        let size = 1024, q = 0.72, out = '';
+        for (let k = 0; k < 4; k++) {
+          const s = Math.min(1, size / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL('image/jpeg', q);
+          if (out.length < 1300000) break;
+          size = Math.round(size * 0.8); q -= 0.08;
+        }
+        URL.revokeObjectURL(url);
+        resolve(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  }
+
+  // =====================================================================
+  //  2. サーバー（スプレッドシート／おためしモード）
+  // =====================================================================
+  function signPhoto(text) {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 420;
+    const g = c.getContext('2d');
+    g.fillStyle = '#d9d2c3'; g.fillRect(0, 0, 640, 420);
+    g.fillStyle = '#fff'; g.fillRect(90, 110, 460, 200);
+    g.strokeStyle = '#334155'; g.lineWidth = 8; g.strokeRect(90, 110, 460, 200);
+    g.fillStyle = '#0f172a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold ' + Math.min(110, 400 / Math.max(2, text.length)) + 'px sans-serif';
+    g.fillText(text, 320, 212);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+  const DEMO_KEY = 'kanjitakara_demo';
+  const demoPhotos = {};
+  function demoStore() {
+    let s = lsGet(DEMO_KEY, null);
+    if (!s) {
+      const mk = (name, kanji, yomi, imi, wrong, ok) => ({ id: 'd' + kanji, name, kanji, yomi, imi, wrong, ok, day: '12/1', aiYomi: yomi, aiImi: imi });
+      s = {
+        pin: '1234', settings: { ...DEFAULT_SETTINGS, hasKey: true }, log: [],
+        roster: [['たろう', ''], ['はなこ', ''], ['けん', '']],
+        takara: [
+          mk('はなこ', '保健室', 'ほけんしつ', 'けがや びょうきの とき、やすむ へや。', ['ほけんへや', 'ほうけんしつ'], true),
+          mk('けん', '非常口', 'ひじょうぐち', 'かじや じしんの とき、にげる ための でぐち。', ['ひじょうくち', 'ひじょうこう'], true),
+          mk('はなこ', '図書室', 'としょしつ', 'ほんを よんだり かりたり する へや。', ['ずしょしつ', 'としょへや'], true),
+          mk('けん', '音楽室', 'おんがくしつ', 'うたを うたったり、がっきを ひいたり する へや。', ['おとがくしつ', 'おんらくしつ'], true),
+          mk('たろう', '手洗い場', 'てあらいば', 'てを あらう ばしょ。', ['てあらいじょう', 'しゅあらいば'], true),
+          mk('たろう', '職員室', 'しょくいんしつ', 'せんせいたちが しごとを する へや。', ['しょくいんへや', 'しょういんしつ'], false),
+        ],
+      };
+      lsSet(DEMO_KEY, s);
+    }
+    return s;
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const demo = {
+    async getInitData() { const s = demoStore(); return { students: s.roster.map((r) => r[0]), settings: s.settings }; },
+    async getStudent(name) { const s = demoStore(); const r = s.roster.filter((x) => x[0] === name)[0]; return { progress: r ? r[1] : '', takara: s.takara.filter((t) => t.ok || t.name === name) }; },
+    async readPhoto() {
+      await wait(1200);
+      const s = demoStore();
+      if (!s.settings.ai) return { ok: false, reason: 'no-ai' };
+      return { ok: true, hito: false, items: [
+        { kanji: '理科室', yomi: 'りかしつ', imi: 'じっけんや かんさつを する へや。', wrong: ['りかへや', 'りがしつ'] },
+        { kanji: '階段', yomi: 'かいだん', imi: 'うえの かいや したの かいに いく ための だん。', wrong: ['かいたん', 'がいだん'] },
+      ] };
+    },
+    async saveTakara(p) {
+      await wait(500);
+      const s = demoStore();
+      if (!s.takara.some((t) => t.id === p.id)) {
+        s.takara.push({ id: p.id, name: p.name, kanji: p.kanji, yomi: p.yomi, imi: p.imi, wrong: p.wrong || [], ok: false, day: 'きょう', aiYomi: p.aiYomi || '', aiImi: p.aiImi || '' });
+        demoPhotos[p.id] = p.image;
+      }
+      s.roster.forEach((r) => { if (r[0] === p.name && p.progress) r[1] = p.progress; });
+      lsSet(DEMO_KEY, s);
+      return { ok: true };
+    },
+    async getPhoto(name, id) { const t = demoStore().takara.filter((x) => x.id === id)[0]; return t ? { ok: true, data: demoPhotos[id] || signPhoto(t.kanji) } : { ok: false }; },
+    async getPhotoT(pin, id) { return demo.getPhoto('', id); },
+    async saveResult(p) {
+      const s = demoStore();
+      s.roster.forEach((r) => { if (r[0] === p.name && p.progress) r[1] = p.progress; });
+      (p.records || []).forEach((r) => { if (!s.log.some((x) => x.id === r.id)) s.log.push({ ...r, name: p.name }); });
+      lsSet(DEMO_KEY, s);
+      return { ok: true, takara: s.takara.filter((t) => t.ok || t.name === p.name) };
+    },
+    async getTeacherData(pin) {
+      const s = demoStore();
+      if (pin !== s.pin) return { ok: false };
+      const classKanji = {};
+      const students = s.roster.map((r) => {
+        const mine = s.takara.filter((t) => t.name === r[0]), log = s.log.filter((l) => l.name === r[0]);
+        const kanji = {};
+        log.forEach((l) => { if (l.result !== '○') { kanji[l.kanji] = (kanji[l.kanji] || 0) + 1; classKanji[l.kanji] = (classKanji[l.kanji] || 0) + 1; } });
+        return { name: r[0], progress: r[1], found: mine.length, okd: mine.filter((t) => t.ok).length, wait: mine.filter((t) => !t.ok).length, quiz: log.length, quizOk: log.filter((l) => l.result === '○').length, last: '', kanji };
+      });
+      return { ok: true, isDefaultPin: s.pin === '1234', settings: s.settings, students, takara: s.takara, classKanji };
+    },
+    async checkTakara(pin, id, f, ok) { const s = demoStore(); s.takara.forEach((t) => { if (t.id === id) { Object.assign(t, { kanji: f.kanji || t.kanji, yomi: f.yomi || t.yomi, imi: f.imi, wrong: f.wrong || t.wrong, ok: !!ok }); } }); lsSet(DEMO_KEY, s); return { ok: true }; },
+    async deleteTakara(pin, id) { const s = demoStore(); s.takara = s.takara.filter((t) => t.id !== id); lsSet(DEMO_KEY, s); return { ok: true }; },
+    async saveSettings(pin, v) { const s = demoStore(); const np = v.newPin; const c = { ...v }; delete c.newPin; s.settings = { ...s.settings, ...c }; if (np) s.pin = np; lsSet(DEMO_KEY, s); return { ok: true }; },
+    async getCsvRows(pin, kind) { const s = demoStore(); return { ok: true, rows: kind === 'takara' ? [['なまえ', 'かんじ', 'よみかた', 'いみ']].concat(s.takara.map((t) => [t.name, t.kanji, t.yomi, t.imi])) : [['なまえ', 'かんじ', 'けっか']].concat(s.log.map((l) => [l.name, l.kanji, l.result])) }; },
+    async getBackup() { const s = demoStore(); return { ok: true, data: { app: 'kanjitakara', roster: s.roster } }; },
+    async restoreBackup() { return { ok: true }; },
+    async clearRecords(pin, name) { const s = demoStore(); s.log = name ? s.log.filter((l) => l.name !== name) : []; lsSet(DEMO_KEY, s); return { ok: true }; },
+    async selfCheck() { return { ok: true, lines: ['✅ おためしモードです（スプレッドシートには つながって いません）'] }; },
+  };
+  const api = (fn, ...args) => HAS_GAS
+    ? new Promise((resolve, reject) => { google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args); })
+    : demo[fn](...args);
+
+  // ---- しゃしんの キャッシュ ----
+  const photoCache = {};
+  function usePhoto(id, loader) {
+    const [src, setSrc] = useState(photoCache[id] || '');
+    useEffect(() => {
+      let alive = true;
+      if (!id) return;
+      if (photoCache[id]) { setSrc(photoCache[id]); return; }
+      setSrc('');
+      loader(id).then((r) => { if (r && r.ok) { photoCache[id] = r.data; if (alive) setSrc(r.data); } else if (alive) setSrc('x'); }).catch(() => alive && setSrc('x'));
+      return () => { alive = false; };
+    }, [id]);
+    return src;
+  }
+  function Photo({ id, loader, style }) {
+    const src = usePhoto(id, loader);
+    if (!src) return <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', fontWeight: 700, ...style }}><div className="spinner" style={{ width: '2rem', height: '2rem', borderWidth: '.3rem' }}></div>しゃしんを よみこみちゅう…</div>;
+    if (src === 'x') return <div style={{ fontWeight: 700, color: '#64748b', ...style }}>しゃしんが ひらけません</div>;
+    return <img className="photo" src={src} alt="" style={style} />;
+  }
+
+  // =====================================================================
+  //  3. ぶひん
+  // =====================================================================
+  // 絵（まだ 無いときは 絵文字を 出す）
+  function Pic({ name, emoji, size }) {
+    const [bad, setBad] = useState(false);
+    if (bad) return <span style={{ fontSize: size, lineHeight: 1 }}>{emoji}</span>;
+    return <img src={IMG + name + '.webp'} alt="" onError={() => setBad(true)} style={{ height: size, width: 'auto', display: 'block' }} />;
+  }
+  function Ruby({ kanji, yomi }) { return <ruby>{kanji}<rt>{yomi}</rt></ruby>; }
+
+  function Dialog({ children, onClose }) {
+    return <div className="overlay" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}><div className="dialog pop">{children}</div></div>;
+  }
+  function Ask({ text, yes, no, onYes, onNo, danger }) {
+    return <Dialog>
+      <div style={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1.7, marginBottom: '1.2rem', whiteSpace: 'pre-line' }}>{text}</div>
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <button className={'btn big ' + (danger ? 'red' : 'green')} onClick={onYes}>{yes}</button>
+        {no && <button className="btn big gray" onClick={onNo}>{no}</button>}
+      </div>
+    </Dialog>;
+  }
+  function Loading({ text }) {
+    return <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', padding: '2rem', fontSize: '1.6rem', fontWeight: 700 }}><div className="spinner"></div>{text || 'よみこみちゅう…'}</div>;
+  }
+  function Talk({ text, small }) {
+    return <div style={{ display: 'flex', alignItems: 'flex-end', gap: '.6rem' }}>
+      <button onClick={() => speak(text)} style={{ border: 'none', background: 'none', padding: 0 }} aria-label="もういちど きく"><Pic name="yomuyomu" emoji="🦜" size={small ? '4rem' : '5.5rem'} /></button>
+      <div className="bubble" style={small ? { fontSize: '1.3rem' } : null}>{text} <button className="btn small white" onClick={() => speak(text)}>🔊 もういちど</button></div>
+    </div>;
+  }
+
+  // ---- ひらがなの ボタン ----
+  const KANA_COLS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や　ゆ　よ', 'らりるれろ', 'わ　を　ん'];
+  const DAKU = 'かがきぎくぐけげこごさざしじすずせぜそぞただちぢつづてでとどはばひびふぶへべほぼ';
+  const HANDAKU = 'はぱひぴふぷへぺほぽ';
+  const SMALL = 'あぁいぃうぅえぇおぉつっやゃゆゅよょ';
+  function swapLast(v, table, alsoFrom) {
+    if (!v) return v;
+    const last = v.slice(-1), head = v.slice(0, -1);
+    let i = table.indexOf(last);
+    if (i >= 0) return head + table[i % 2 === 0 ? i + 1 : i - 1];
+    if (alsoFrom) { // ば → ぱ、ぱ → ば
+      const j = alsoFrom.indexOf(last);
+      if (j >= 0 && j % 2 === 1) { const base = alsoFrom[j - 1], k = table.indexOf(base); if (k >= 0) return head + table[k + 1]; }
+    }
+    return v;
+  }
+  function KanaBoard({ value, onChange, space, max }) {
+    const add = (c) => onChange((v) => (v.length < (max || 40) ? v + c : v));
+    const rows = [0, 1, 2, 3, 4];
+    return <div>
+      <div className="kana">
+        {rows.map((r) => KANA_COLS.map((col, ci) => {
+          const c = col[r];
+          return c === '　' ? <i key={r + '-' + ci}></i> : <button key={r + '-' + ci} onClick={() => add(c)}>{c}</button>;
+        }))}
+      </div>
+      <div style={{ display: 'flex', gap: '.5rem', marginTop: '.6rem', flexWrap: 'wrap' }}>
+        <button className="btn small white" onClick={() => onChange((v) => swapLast(v, DAKU, HANDAKU))}>゛ てんてん</button>
+        <button className="btn small white" onClick={() => onChange((v) => swapLast(v, HANDAKU, DAKU))}>゜ まる</button>
+        <button className="btn small white" onClick={() => onChange((v) => swapLast(v, SMALL))}>ちいさく</button>
+        <button className="btn small white" onClick={() => add('ー')}>ー のばす</button>
+        {space && <button className="btn small white" onClick={() => add('　')}>あける</button>}
+        {space && <button className="btn small white" onClick={() => add('、')}>、</button>}
+        {space && <button className="btn small white" onClick={() => add('。')}>。</button>}
+        <button className="btn small gray" style={{ marginLeft: 'auto' }} onClick={() => onChange((v) => v.slice(0, -1))}>⌫ 1もじ けす</button>
+      </div>
+    </div>;
+  }
+  // ひらがなを 入れる はこ（画面の ボタンでも、キーボードでも）
+  function KanaEditor({ title, value, space, max, onDone, onCancel }) {
+    const [v, setV] = useState(value || '');
+    const [msg, setMsg] = useState('');
+    const done = () => { const t = v.trim(); if (!t) { setMsg('まだ なにも はいって いないよ。もじを いれてね。'); return; } onDone(t); };
+    return <Dialog>
+      <div style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '.5rem' }}>{title}</div>
+      <input className="field" inputMode="none" value={v} onChange={(e) => { setV(e.target.value.slice(0, max || 40)); setMsg(''); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) done(); }} />
+      <div style={{ minHeight: '1.8rem', color: '#b45309', fontWeight: 700, fontSize: '1.15rem' }}>{msg}</div>
+      <KanaBoard value={v} onChange={(fn) => { setV(fn); setMsg(''); }} space={space} max={max} />
+      <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem', justifyContent: 'center' }}>
+        <button className="btn green big" onClick={done}>✔ これで きめる</button>
+        <button className="btn gray big" onClick={onCancel}>やめる</button>
+      </div>
+    </Dialog>;
+  }
+
+  // ---- かんじの カード（「よみかた」「いみ」を おすと 出る）----
+  function KanjiCard({ kanji, yomi, imi, startOpen }) {
+    const [showY, setShowY] = useState(!!startOpen);
+    const [showI, setShowI] = useState(!!startOpen);
+    useEffect(() => { setShowY(!!startOpen); setShowI(!!startOpen); }, [kanji]);
+    return <div>
+      <div className="kanji" style={{ textAlign: 'center' }}>{showY ? <Ruby kanji={kanji} yomi={yomi} /> : kanji}</div>
+      <div style={{ textAlign: 'center', marginBottom: '.6rem' }}>
+        {Array.from(kanji).filter(isKanji).map((c, i) => <span className="chip" key={i}>{c}：{gradeOf(c)}</span>)}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '11rem 1fr', gap: '.7rem', alignItems: 'center' }}>
+        <button className="btn" onClick={() => { setShowY(true); speak(yomi); }}>👄 よみかた</button>
+        <div className="reveal">{showY ? yomi : <span style={{ color: '#a16207', fontSize: '1.2rem' }}>ボタンを おすと 出るよ</span>}</div>
+        <button className="btn green" onClick={() => { setShowI(true); speak(imi); }}>💡 いみ</button>
+        <div className="reveal">{showI ? (imi || 'いみは まだ はいって いないよ') : <span style={{ color: '#a16207', fontSize: '1.2rem' }}>ボタンを おすと 出るよ</span>}</div>
+      </div>
+    </div>;
+  }
+
+  // ---- あんしょうばんごう（すうじの ボタン）----
+  function PinPad({ onSubmit, onCancel, error, busy }) {
+    const [v, setV] = useState('');
+    const push = (d) => setV((x) => (x.length < 4 ? x + d : x));
+    const go = () => { if (v.length === 4 && !busy) { onSubmit(v); setV(''); } };
+    useEffect(() => {
+      const h = (e) => { if (/^[0-9]$/.test(e.key)) push(e.key); else if (e.key === 'Backspace') setV((x) => x.slice(0, -1)); else if (e.key === 'Enter') document.getElementById('pin-go').click(); };
+      window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+    }, []);
+    const kb = { fontSize: '1.8rem', padding: '.7rem 0' };
+    return <Dialog>
+      <div style={{ fontSize: '1.4rem', fontWeight: 700, textAlign: 'center' }}>せんせいの あんしょうばんごう（4けた）</div>
+      <div style={{ fontSize: '2.6rem', letterSpacing: '1rem', textAlign: 'center', minHeight: '3.6rem', margin: '.5rem 0' }}>{'●'.repeat(v.length)}{'○'.repeat(4 - v.length)}</div>
+      <div style={{ minHeight: '1.8rem', color: '#b91c1c', fontWeight: 700, textAlign: 'center' }}>{busy ? 'たしかめて います…' : error}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 5.5rem)', gap: '.6rem', justifyContent: 'center' }}>
+        {'123456789'.split('').map((d) => <button key={d} className="btn white" style={kb} onClick={() => push(d)}>{d}</button>)}
+        <button className="btn gray" style={{ ...kb, fontSize: '1.2rem' }} onClick={() => setV((x) => x.slice(0, -1))}>けす</button>
+        <button className="btn white" style={kb} onClick={() => push('0')}>0</button>
+        <button id="pin-go" className="btn green" style={{ ...kb, fontSize: '1.2rem' }} disabled={v.length !== 4 || busy} onClick={go}>けってい</button>
+      </div>
+      <div style={{ textAlign: 'center', marginTop: '1rem' }}><button className="btn small gray" onClick={onCancel}>とじる</button></div>
+    </Dialog>;
+  }
+
+  // =====================================================================
+  //  4. たからを さがす
+  // =====================================================================
+  const RULE = 'ひとの かおと、なまえは うつさないでね。かんじが かいて ある ものを さがそう！';
+  function Find({ me, settings, draft, setDraft, onSave, onBack }) {
+    // draft：{ step, image, items, hito, kanji, yomi, imi, wrong, aiYomi, aiImi }
+    const d = draft || { step: 'rule' };
+    const set = (patch) => setDraft({ ...d, ...patch });
+    const [edit, setEdit] = useState(null); // 'yomi' | 'imi'
+    const [busy, setBusy] = useState(false);
+    const lock = useRef(false);
+    const [msg, setMsg] = useState('');
+    const [ask, setAsk] = useState(false);
+    const camRef = useRef(null), fileRef = useRef(null);
+    useEffect(() => { if (d.step === 'rule') speak(RULE); }, [d.step]);
+
+    const onFile = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      let image;
+      try { image = await fileToJpeg(f); } catch (err) { setMsg('この しゃしんは ひらけなかったよ。べつの しゃしんで ためしてね。'); return; }
+      setMsg('');
+      const base = { id: uid(), image, kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '', items: [], hito: false };
+      if (!settings.ai || !settings.hasKey) { setDraft({ ...base, step: 'card', manual: true }); return; }
+      setDraft({ ...base, step: 'reading' });
+      let r = null;
+      try { r = await api('readPhoto', { name: me, image }); } catch (err) { r = null; }
+      const items = r && r.ok ? r.items || [] : [];
+      const next = { ...base, items, hito: !!(r && r.hito) };
+      if (next.hito) setDraft({ ...next, step: 'hito' });
+      else setDraft(afterRead(next));
+    };
+    const pick = (base, it) => ({ ...base, step: 'card', manual: false, kanji: it.kanji, yomi: it.yomi, imi: it.imi, wrong: it.wrong || [], aiYomi: it.yomi, aiImi: it.imi });
+    const afterRead = (base) => {
+      if (!base.items.length) return { ...base, step: 'card', manual: true, unread: true };
+      if (base.items.length === 1) return pick(base, base.items[0]);
+      return { ...base, step: 'pick' };
+    };
+
+    const save = async () => {
+      if (lock.current) return;
+      const kanji = (d.kanji || '').trim();
+      if (!kanji || !hasKanji(kanji)) { setMsg('かんじが まだ はいって いないよ。せんせいと いっしょに いれてね。'); return; }
+      if (!(d.yomi || '').trim()) { setMsg('よみかたが まだ はいって いないよ。「よみかたを いれる」を おしてね。'); return; }
+      lock.current = true; setBusy(true); setMsg('');
+      await onSave({ id: d.id || uid(), image: d.image, kanji, yomi: d.yomi.trim(), imi: (d.imi || '').trim(), wrong: d.wrong || [], aiYomi: d.aiYomi || '', aiImi: d.aiImi || '' });
+      lock.current = false; setBusy(false);
+    };
+
+    const back = () => { if (d.step === 'rule') onBack(); else setAsk(true); };
+    return <div className="screen">
+      <div className="head">
+        <button className="btn gray small" onClick={back}>◀ もどる</button>
+        <h1>📷 たからを さがす</h1>
+      </div>
+      <input ref={camRef} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={onFile} />
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onFile} />
+
+      {d.step === 'rule' && <div style={{ display: 'flex', flexDirection: 'column', gap: '1.3rem', alignItems: 'center', marginTop: '1rem' }}>
+        <Talk text={RULE} />
+        <div className="card" style={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.9 }}>
+          <div>⭕ かんじが かいて ある ふだ・はりがみ</div>
+          <div>❌ ひとの かお　❌ なまえ</div>
+        </div>
+        <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button className="btn orange big" onClick={() => camRef.current.click()}>📷 しゃしんを とる</button>
+          <button className="btn big" onClick={() => fileRef.current.click()}>🖼 とった しゃしんを えらぶ</button>
+        </div>
+        <div style={{ minHeight: '2rem', color: '#b45309', fontWeight: 700, fontSize: '1.3rem' }}>{msg}</div>
+      </div>}
+
+      {d.step === 'reading' && <div style={{ textAlign: 'center' }}>
+        <img className="photo" src={d.image} alt="" style={{ margin: '0 auto', maxHeight: '38vh' }} />
+        <Loading text="ヨムヨムが かんじを よんで いるよ…" />
+      </div>}
+
+      {d.step === 'hito' && <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
+        <img className="photo" src={d.image} alt="" style={{ maxHeight: '36vh' }} />
+        <Talk small text="ひとの かおか なまえが うつって いるかも。せんせいに きいてね。" />
+        <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button className="btn orange big" onClick={() => setDraft({ step: 'rule' })}>📷 とりなおす</button>
+          <button className="btn gray" onClick={() => setDraft(afterRead(d))}>せんせいが OK と いった</button>
+        </div>
+      </div>}
+
+      {d.step === 'pick' && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2rem', alignItems: 'start' }}>
+        <img className="photo" src={d.image} alt="" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '.9rem' }}>
+          <Talk small text="どの かんじを たからに する？" />
+          {d.items.map((it, i) => <button key={i} className="btn white" style={{ fontSize: '2.2rem' }} onClick={() => setDraft(pick(d, it))}>{it.kanji}</button>)}
+          <button className="btn gray small" onClick={() => set({ step: 'card', manual: true, kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '' })}>ほかの かんじを じぶんで いれる</button>
+        </div>
+      </div>}
+
+      {d.step === 'card' && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', gap: '1.2rem', alignItems: 'start' }}>
+        <div>
+          <img className="photo" src={d.image} alt="" />
+          {d.items && d.items.length > 1 && <button className="btn gray small" style={{ marginTop: '.8rem' }} onClick={() => set({ step: 'pick' })}>ほかの かんじに する</button>}
+        </div>
+        <div className="card">
+          {d.manual ? <div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '.4rem' }}>{d.unread ? 'ヨムヨムには よめなかったよ。' : ''}せんせいと いっしょに、かんじを いれてね。</div>
+            <input className="field" placeholder="かんじ（れい：保健室）" value={d.kanji || ''} maxLength={20} onChange={(e) => { set({ kanji: e.target.value }); setMsg(''); }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '13rem 1fr', gap: '.7rem', alignItems: 'center', marginTop: '.8rem' }}>
+              <button className="btn" onClick={() => setEdit('yomi')}>👄 よみかたを いれる</button>
+              <div className="reveal">{d.yomi}</div>
+              <button className="btn green" onClick={() => setEdit('imi')}>💡 いみを いれる</button>
+              <div className="reveal">{d.imi}</div>
+            </div>
+          </div> : <div>
+            <KanjiCard kanji={d.kanji} yomi={d.yomi} imi={d.imi} />
+            <div style={{ display: 'flex', gap: '.6rem', marginTop: '.8rem', flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 700, alignSelf: 'center' }}>ちがう ときは：</span>
+              <button className="btn white small" onClick={() => setEdit('yomi')}>✏ よみかたを なおす</button>
+              <button className="btn white small" onClick={() => setEdit('imi')}>✏ いみを なおす</button>
+            </div>
+          </div>}
+          <div style={{ minHeight: '2rem', color: '#b45309', fontWeight: 700, fontSize: '1.2rem', marginTop: '.5rem' }}>{msg}</div>
+          <div style={{ textAlign: 'center' }}>
+            <button className="btn orange big" disabled={busy} onClick={save}>{busy ? 'いれて います…' : '🧰 たからばこに いれる'}</button>
+          </div>
+        </div>
+      </div>}
+
+      {edit === 'yomi' && <KanaEditor title={'「' + (d.kanji || 'かんじ') + '」の よみかた'} value={d.yomi} max={40} onCancel={() => setEdit(null)} onDone={(v) => { set({ yomi: v }); setEdit(null); setMsg(''); }} />}
+      {edit === 'imi' && <KanaEditor title={'「' + (d.kanji || 'かんじ') + '」の いみ'} value={d.imi} space max={60} onCancel={() => setEdit(null)} onDone={(v) => { set({ imi: v }); setEdit(null); }} />}
+      {ask && <Ask text={'この しゃしんを やめて、ホームに もどる？'} yes="つづける" no="やめて もどる" onYes={() => setAsk(false)} onNo={() => { setAsk(false); setDraft(null); onBack(); }} />}
+    </div>;
+  }
+
+  // ごほうび
+  function Reward({ info, onClose }) {
+    useEffect(() => { sfx.coin(); if (info.levelUp) setTimeout(sfx.up, 500); speak(info.levelUp ? 'やったね！ レベルが あがったよ！' : 'やったね！ たからを てに いれたよ！'); }, []);
+    return <Dialog>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ fontSize: '1.9rem', fontWeight: 700 }}>たからを てに いれた！</div>
+        <div className="pop" style={{ fontSize: '7rem', lineHeight: 1.2 }}>{info.treasure[0]}</div>
+        <div style={{ fontSize: '1.6rem', fontWeight: 700 }}>{info.treasure[1]}</div>
+        <div style={{ fontSize: '1.6rem', fontWeight: 700, margin: '.6rem 0' }}>🪙 コイン ＋{info.coins}</div>
+        {info.levelUp && <div className="pop" style={{ fontSize: '1.8rem', fontWeight: 700, color: '#c2410c', margin: '.6rem 0' }}>⬆ レベル {info.level} に なった！<br />{levelName(info.level)}</div>}
+        <div style={{ fontSize: '1.2rem', marginBottom: '1rem' }}>せんせいが たしかめたら、みんなの クイズに 出るよ。</div>
+        <button className="btn green big" onClick={onClose}>ホームへ</button>
+      </div>
+    </Dialog>;
+  }
+  const levelOf = (coins) => Math.floor((coins || 0) / LEVEL_STEP) + 1;
+  const levelName = (lv) => LEVEL_NAMES[Math.min(LEVEL_NAMES.length - 1, Math.floor((lv - 1) / 2))];
+
+  // =====================================================================
+  //  5. たからばこ・ずかん
+  // =====================================================================
+  function Box({ me, takara, onBack }) {
+    const mine = takara.filter((t) => t.name === me).reverse();
+    const [open, setOpen] = useState(null);
+    const loader = (id) => api('getPhoto', me, id);
+    return <div className="screen">
+      <div className="head"><button className="btn gray small" onClick={onBack}>◀ もどる</button><h1>🧰 たからばこ（じぶんの かんじ）</h1></div>
+      {!mine.length && <Talk text="まだ からっぽだよ。かんじの たからを さがしに いこう！" />}
+      <div className="grid">
+        {mine.map((t) => <button key={t.id} className="card" style={{ border: 'none', textAlign: 'center' }} onClick={() => setOpen(t)}>
+          <div style={{ fontSize: '2rem', fontWeight: 700 }}>{t.kanji}</div>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: t.ok ? '#15803d' : '#b45309' }}>{t.ok ? '✔ クイズに でて いるよ' : '⏳ せんせいの かくにんまち'}</div>
+        </button>)}
+      </div>
+      {open && <Dialog onClose={() => setOpen(null)}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr)', gap: '1rem', alignItems: 'start' }}>
+          <Photo id={open.id} loader={loader} />
+          <KanjiCard kanji={open.kanji} yomi={open.yomi} imi={open.imi} />
+        </div>
+        <div style={{ textAlign: 'center', marginTop: '1rem' }}><button className="btn gray big" onClick={() => setOpen(null)}>とじる</button></div>
+      </Dialog>}
+    </div>;
+  }
+  function Zukan({ count, onBack }) {
+    return <div className="screen">
+      <div className="head"><button className="btn gray small" onClick={onBack}>◀ もどる</button><h1>📖 たからもの ずかん</h1></div>
+      <div className="grid">
+        {TREASURES.map((t, i) => <div key={i} className="card" style={{ textAlign: 'center', opacity: i < count ? 1 : 0.55 }}>
+          <div style={{ fontSize: '4rem', lineHeight: 1.2, filter: i < count ? 'none' : 'grayscale(1) brightness(.4)' }}>{i < count ? t[0] : '❔'}</div>
+          <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>{i < count ? t[1] : '？？？'}</div>
+        </div>)}
+      </div>
+    </div>;
+  }
+
+  // =====================================================================
+  //  6. クイズ
+  // =====================================================================
+  const SPARE = ['としょしつ', 'たいいくかん', 'おんがくしつ', 'きゅうしょくしつ', 'ずこうしつ'];
+  function makeOptions(t, pool) {
+    const out = [];
+    (t.wrong || []).concat(shuffle(pool.map((p) => p.yomi)), SPARE).forEach((w) => { if (w && w !== t.yomi && out.indexOf(w) < 0 && out.length < 2) out.push(w); });
+    return shuffle([t.yomi].concat(out));
+  }
+  function QuizCard({ t, pool, loader, onDone, big }) {
+    const opts = useMemo(() => makeOptions(t, pool), [t.id]);
+    const [gone, setGone] = useState([]);
+    const sent = useRef(false);
+    const [done, setDone] = useState(false);
+    const [hint, setHint] = useState(0);
+    const [say, setSay] = useState('この かんじ、なんて よむ かな？');
+    useEffect(() => { speak('この かんじ、なんて よむ かな？'); }, [t.id]);
+    const choose = (o) => {
+      if (done || gone.indexOf(o) >= 0) return;
+      if (o === t.yomi) {
+        sfx.ok(); setDone(true);
+        const s = 'せいかい！ ' + t.yomi + '。';
+        setSay(s); speak(s + (t.imi || ''));
+      } else {
+        sfx.ng();
+        const g = gone.concat([o]); setGone(g);
+        const s = g.length >= 2 ? 'おしい！ のこった こたえを よんで みよう。' : (o.length !== t.yomi.length ? 'おしい！ もじの かずを かぞえて みよう。' : 'おしい！ もういちど よく みて みよう。');
+        setSay(s); speak(s);
+      }
+    };
+    const hintText = hint === 1 ? 'さいしょの もじは「' + t.yomi[0] + '」だよ。' : hint === 2 ? '「' + t.yomi.slice(0, Math.ceil(t.yomi.length / 2)) + '…」で はじまるよ。ぜんぶで ' + t.yomi.length + 'もじ。' : hint >= 3 ? 'ひかって いる こたえを よんで みよう。' : '';
+    const useHint = () => { const h = Math.min(3, hint + 1); setHint(h); };
+    useEffect(() => { if (hintText) { setSay(hintText); speak(hintText); } }, [hint]);
+    const glowAnswer = !done && (hint >= 3 || gone.length >= 2);
+    return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)', gap: '1.2rem', alignItems: 'start' }}>
+      <div><Photo id={t.id} loader={loader} style={big ? { maxHeight: '60vh' } : null} /></div>
+      <div>
+        <div className="kanji" style={{ textAlign: 'center' }}>{done ? <Ruby kanji={t.kanji} yomi={t.yomi} /> : t.kanji}</div>
+        <div style={{ margin: '.4rem 0 .8rem' }}><Talk small text={say} /></div>
+        {!done && <div style={{ display: 'flex', flexDirection: 'column', gap: '.9rem', alignItems: 'stretch' }}>
+          {opts.map((o) => gone.indexOf(o) >= 0
+            ? <div key={o} style={{ height: '4.6rem' }}></div>
+            : <button key={o} className={'btn white opt' + (glowAnswer && o === t.yomi ? ' glow' : '')} onClick={() => choose(o)}>{o}</button>)}
+          <div><button className={'btn yellow' + (gone.length >= 1 && hint < 3 ? ' glow' : '')} disabled={hint >= 3} onClick={useHint}>💡 ヒント</button></div>
+        </div>}
+        {done && <div className="pop">
+          <div className="reveal" style={{ marginBottom: '.6rem' }}>💡 {t.imi || 'いみは まだ はいって いないよ'}</div>
+          <div style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '.8rem' }}>🔍 {t.name}さんが みつけたよ</div>
+          <button className="btn green big" onClick={() => { if (sent.current) return; sent.current = true; onDone({ miss: gone.length, picked: gone.join('・') }); }}>つぎへ ▶</button>
+        </div>}
+      </div>
+    </div>;
+  }
+  function Quiz({ me, takara, settings, onRecord, onBack, onFinish }) {
+    const key = 'kt_quiz_' + me;
+    const pool = takara.filter((t) => t.ok);
+    const [sess, setSess] = useState(() => {
+      const s = lsGet(key, null);
+      if (s && s.ids && s.ids.every((id) => pool.some((t) => t.id === id)) && s.i < s.ids.length) return s;
+      if (!pool.length) return null;
+      const others = shuffle(pool.filter((t) => t.name !== me)), mine = shuffle(pool.filter((t) => t.name === me));
+      return { ids: others.concat(mine).slice(0, settings.count).map((t) => t.id), i: 0, coins: 0 };
+    });
+    useEffect(() => { if (sess) lsSet(key, sess); }, [sess]);
+    const loader = (id) => api('getPhoto', me, id);
+    if (!sess) return <div className="screen">
+      <div className="head"><button className="btn gray small" onClick={onBack}>◀ もどる</button><h1>❓ みんなの クイズ</h1></div>
+      <Talk text="クイズは まだ ないよ。たからを みつけて、せんせいに たしかめて もらおう！" />
+    </div>;
+    if (sess.i >= sess.ids.length) return <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', gap: '1.2rem' }}>
+      <div className="pop" style={{ fontSize: '6rem' }}>🎉</div>
+      <Talk text={'クイズ おわり！ ' + sess.ids.length + 'もん よめたね。'} />
+      <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>🪙 コイン ＋{sess.coins}</div>
+      <button className="btn green big" onClick={() => { lsDel(key); onFinish(); }}>ホームへ</button>
+    </div>;
+    const t = pool.filter((x) => x.id === sess.ids[sess.i])[0];
+    return <div className="screen">
+      <div className="head">
+        <button className="btn gray small" onClick={onBack}>◀ やめる（つづきから できるよ）</button>
+        <h1>❓ みんなの クイズ　{sess.i + 1} / {sess.ids.length}</h1>
+      </div>
+      <QuizCard key={t.id} t={t} pool={pool} loader={loader} onDone={(r) => {
+        onRecord({ id: uid(), kanji: t.kanji, yomi: t.yomi, result: r.miss ? '△' : '○', miss: r.miss, picked: r.picked, maker: t.name }, COIN_QUIZ);
+        setSess({ ...sess, i: sess.i + 1, coins: sess.coins + COIN_QUIZ });
+      }} />
+    </div>;
+  }
+
+  // =====================================================================
+  //  7. せんせい
+  // =====================================================================
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  const csvOf = (rows) => '﻿' + rows.map((r) => r.map((v) => { const s = String(v === null || v === undefined ? '' : v); return '"' + s.split('"').join('""') + '"'; }).join(',')).join('\r\n');
+
+  function TakaraRow({ t, pin, onChanged }) {
+    const [f, setF] = useState({ kanji: t.kanji, yomi: t.yomi, imi: t.imi, w1: (t.wrong || [])[0] || '', w2: (t.wrong || [])[1] || '' });
+    const [busy, setBusy] = useState(false);
+    const [ask, setAsk] = useState(false);
+    const [show, setShow] = useState(!t.ok);
+    const up = (k) => (e) => setF({ ...f, [k]: e.target.value });
+    const send = async (ok) => { setBusy(true); try { await api('checkTakara', pin, t.id, { kanji: f.kanji, yomi: f.yomi, imi: f.imi, wrong: [f.w1, f.w2] }, ok); await onChanged(); } finally { setBusy(false); } };
+    const del = async () => { setAsk(false); setBusy(true); try { await api('deleteTakara', pin, t.id); await onChanged(); } finally { setBusy(false); } };
+    return <div className="card" style={{ display: 'grid', gridTemplateColumns: '14rem 1fr', gap: '1rem', marginBottom: '.8rem', background: t.ok ? '#fff' : '#fffbeb' }}>
+      <div>{show ? <Photo id={t.id} loader={(id) => api('getPhotoT', pin, id)} style={{ maxHeight: '11rem' }} /> : <button className="btn small white" onClick={() => setShow(true)}>しゃしんを みる</button>}</div>
+      <div>
+        <div style={{ fontWeight: 700, marginBottom: '.3rem' }}>{t.name}　{t.day}　<span style={{ color: t.ok ? '#15803d' : '#b45309' }}>{t.ok ? 'OK（クイズに 出ています）' : 'かくにんまち'}</span></div>
+        <div style={{ display: 'grid', gridTemplateColumns: '6rem 1fr 6rem 1fr', gap: '.4rem', alignItems: 'center' }}>
+          <span>かんじ</span><input className="tin" value={f.kanji} onChange={up('kanji')} maxLength={20} />
+          <span>よみかた</span><input className="tin" value={f.yomi} onChange={up('yomi')} maxLength={40} />
+          <span>いみ</span><input className="tin" style={{ gridColumn: 'span 3' }} value={f.imi} onChange={up('imi')} maxLength={80} />
+          <span>ちがう よみ①</span><input className="tin" value={f.w1} onChange={up('w1')} maxLength={40} />
+          <span>ちがう よみ②</span><input className="tin" value={f.w2} onChange={up('w2')} maxLength={40} />
+        </div>
+        {(t.aiYomi && (t.aiYomi !== t.yomi || t.aiImi !== t.imi)) && <div style={{ fontSize: '.95rem', color: '#64748b', marginTop: '.3rem' }}>AIの よみとり：{t.aiYomi}／{t.aiImi}（子どもが 直しました）</div>}
+        {!t.aiYomi && <div style={{ fontSize: '.95rem', color: '#64748b', marginTop: '.3rem' }}>子どもが 手で 入れました</div>}
+        <div style={{ display: 'flex', gap: '.6rem', marginTop: '.6rem', flexWrap: 'wrap' }}>
+          <button className="btn green small" disabled={busy} onClick={() => send(true)}>{t.ok ? '直して 保存' : '✔ OK に する（クイズに 出す）'}</button>
+          {t.ok && <button className="btn gray small" disabled={busy} onClick={() => send(false)}>かくにんまちに もどす</button>}
+          <button className="btn red small" disabled={busy} style={{ marginLeft: 'auto' }} onClick={() => setAsk(true)}>けす</button>
+        </div>
+      </div>
+      {ask && <Ask danger text={'「' + t.kanji + '」（' + t.name + '）を 消しますか？\n写真は ドライブの ゴミ箱に 入ります。'} yes="消す" no="やめる" onYes={del} onNo={() => setAsk(false)} />}
+    </div>;
+  }
+
+  function Teacher({ pin, data, reload, onClose, onTaikai, onSettings }) {
+    const [tab, setTab] = useState('check');
+    const [s, setS] = useState({ ...data.settings, newPin: '' });
+    const [note, setNote] = useState('');
+    const [ask, setAsk] = useState(null);
+    const [lines, setLines] = useState(null);
+    const fileRef = useRef(null);
+    const waitList = data.takara.filter((t) => !t.ok), okList = data.takara.filter((t) => t.ok);
+    const saveSet = async () => {
+      if (s.newPin && !/^\d{4}$/.test(s.newPin)) { setNote('新しい暗証番号は、数字4けたで入れてください。'); return; }
+      setNote('保存しています…');
+      await api('saveSettings', pin, { rate: Number(s.rate), font: Number(s.font), count: Number(s.count), ai: !!s.ai, sound: !!s.sound, newPin: s.newPin || undefined });
+      onSettings({ rate: Number(s.rate), font: Number(s.font), count: Number(s.count), ai: !!s.ai, sound: !!s.sound });
+      setNote(s.newPin ? '保存しました。暗証番号が変わりました。次からは新しい番号で開きます。' : '保存しました。');
+    };
+    const csv = async (kind) => { const r = await api('getCsvRows', pin, kind); if (r.ok) download((kind === 'takara' ? 'たから' : 'クイズのきろく') + '.csv', csvOf(r.rows), 'text/csv'); };
+    const backup = async () => { const r = await api('getBackup', pin); if (r.ok) download('kanjitakara_backup.json', JSON.stringify(r.data), 'application/json'); };
+    const restore = (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = async () => { try { const r = await api('restoreBackup', pin, JSON.parse(rd.result)); setNote(r.ok ? 'バックアップを もどしました。' : 'この ファイルは つかえません。'); reload(); } catch (err) { setNote('この ファイルは 読めません。'); } };
+      rd.readAsText(f);
+    };
+    const tabs = [['check', 'かくにん（' + waitList.length + '）'], ['rec', 'きろく'], ['set', 'せってい'], ['data', 'データ']];
+    const sel = { fontSize: '1.1rem', padding: '.3rem' };
+    return <div className="screen" style={{ background: '#f8fafc', userSelect: 'text' }}>
+      <div className="head">
+        <h1>🔑 先生用画面{!HAS_GAS && '（おためしモード）'}</h1>
+        <button className="btn orange small" onClick={onTaikai} disabled={!okList.length}>🏆 クイズたいかいを はじめる</button>
+        <button className="btn gray small" onClick={onClose}>とじる</button>
+      </div>
+      {data.isDefaultPin && <div className="card" style={{ background: '#fef3c7', marginBottom: '.8rem' }}>暗証番号が はじめの「1234」のままです。「せってい」で 変えてください。</div>}
+      <div style={{ display: 'flex', gap: '.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+        {tabs.map(([k, label]) => <button key={k} className={'btn small ' + (tab === k ? '' : 'white')} onClick={() => { setTab(k); setNote(''); }}>{label}</button>)}
+      </div>
+
+      {tab === 'check' && <div>
+        <p style={{ marginTop: 0 }}>子どもが 見つけた かんじです。読み方・意味を 確かめて「OK に する」を 押すと、みんなの クイズに 出ます。</p>
+        {!data.takara.length && <div className="card">まだ ありません。</div>}
+        {waitList.concat(okList.slice().reverse()).map((t) => <TakaraRow key={t.id + (t.ok ? 'o' : 'w')} t={t} pin={pin} onChanged={reload} />)}
+      </div>}
+
+      {tab === 'rec' && <div>
+        <table>
+          <thead><tr><th>なまえ</th><th>見つけた かんじ</th><th>OK</th><th>かくにんまち</th><th>クイズ</th><th>1回で 正かい</th><th>つまずいた かんじ（回数）</th></tr></thead>
+          <tbody>{data.students.map((st) => <tr key={st.name}>
+            <td>{st.name}</td><td>{st.found}</td><td>{st.okd}</td><td>{st.wait}</td><td>{st.quiz}</td>
+            <td>{st.quiz ? Math.round(st.quizOk / st.quiz * 100) + '%' : '—'}</td>
+            <td>{Object.keys(st.kanji || {}).sort((a, b) => st.kanji[b] - st.kanji[a]).slice(0, 8).map((k) => k + '（' + st.kanji[k] + '）').join('・') || '—'}</td>
+          </tr>)}</tbody>
+        </table>
+        <p>クラスで つまずきが 多い かんじ：{Object.keys(data.classKanji || {}).sort((a, b) => data.classKanji[b] - data.classKanji[a]).slice(0, 10).map((k) => k + '（' + data.classKanji[k] + '）').join('・') || 'まだ ありません'}</p>
+        <p style={{ color: '#64748b' }}>「つまずいた かんじ」は、クイズで 1回目に 正かい できなかった かんじです。</p>
+      </div>}
+
+      {tab === 'set' && <div className="card" style={{ display: 'grid', gridTemplateColumns: '16rem 1fr', gap: '.8rem', alignItems: 'center', maxWidth: '46rem' }}>
+        <span>よみあげの はやさ</span><select style={sel} value={s.rate} onChange={(e) => setS({ ...s, rate: e.target.value })}>{[0.6, 0.7, 0.8, 0.9, 1, 1.1].map((v) => <option key={v} value={v}>{v}{v === 0.8 ? '（はじめの はやさ）' : ''}</option>)}</select>
+        <span>もじの おおきさ</span><select style={sel} value={s.font} onChange={(e) => setS({ ...s, font: e.target.value })}>{[[0.9, 'ちいさめ'], [1, 'ふつう'], [1.15, 'おおきめ'], [1.3, 'とても おおきい']].map((v) => <option key={v[0]} value={v[0]}>{v[1]}</option>)}</select>
+        <span>クイズ 1回の もんだいの かず</span><select style={sel} value={s.count} onChange={(e) => setS({ ...s, count: e.target.value })}>{[3, 5, 7].map((v) => <option key={v} value={v}>{v}もん</option>)}</select>
+        <span>しゃしんの よみとり（Gemini）</span><label><input type="checkbox" checked={!!s.ai} onChange={(e) => setS({ ...s, ai: e.target.checked })} /> つかう{!data.settings.hasKey && '（APIキーが まだ 入って いません。手で 入れる 形で 動きます）'}</label>
+        <span>こうかおん</span><label><input type="checkbox" checked={!!s.sound} onChange={(e) => setS({ ...s, sound: e.target.checked })} /> ならす</label>
+        <span>新しい 暗証番号（4けた）</span><input className="tin" style={{ maxWidth: '8rem' }} inputMode="numeric" maxLength={4} value={s.newPin} onChange={(e) => setS({ ...s, newPin: e.target.value.replace(/[^0-9]/g, '') })} placeholder="変えない ときは 空" />
+        <span></span><div><button className="btn green small" onClick={saveSet}>保存する</button> <span style={{ fontWeight: 700 }}>{note}</span></div>
+      </div>}
+
+      {tab === 'data' && <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '.9rem', alignItems: 'flex-start' }}>
+        <div>記録は、スプレッドシートの「たから」「きろく」「まとめ」シートに 入っています。写真は ドライブの「かんじの たからさがし（しゃしん）」フォルダです。</div>
+        <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap' }}>
+          <button className="btn small" onClick={() => csv('takara')}>CSV：見つけた かんじ</button>
+          <button className="btn small" onClick={() => csv('log')}>CSV：クイズの きろく</button>
+          <button className="btn small white" onClick={backup}>バックアップを 保存</button>
+          <button className="btn small white" onClick={() => fileRef.current.click()}>バックアップから もどす</button>
+          <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={restore} />
+        </div>
+        <div style={{ display: 'flex', gap: '.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button className="btn small red" onClick={() => setAsk({ name: '' })}>クイズの きろくを 消す（全員）</button>
+          {data.students.map((st) => <button key={st.name} className="btn small gray" onClick={() => setAsk({ name: st.name })}>{st.name}の きろくを 消す</button>)}
+        </div>
+        <div style={{ color: '#64748b' }}>消えるのは クイズに 答えた きろく だけです。見つけた かんじ と 写真は、「かくにん」の「けす」で 1つずつ 消します。</div>
+        <div><button className="btn small white" onClick={async () => { setLines(['しらべて います…']); const r = await api('selfCheck', pin); setLines(r.ok ? r.lines : ['しらべられませんでした']); }}>🩺 どうさ チェック</button></div>
+        {lines && <pre style={{ background: '#f1f5f9', padding: '.8rem', borderRadius: '.6rem', margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>{lines.join('\n')}</pre>}
+        <div style={{ fontWeight: 700 }}>{note}</div>
+      </div>}
+      {ask && <Ask danger text={(ask.name ? ask.name + 'さんの' : '全員の') + ' クイズの きろくを 消しますか？\n消すと もどせません。'} yes="消す" no="やめる" onNo={() => setAsk(null)} onYes={async () => { const n = ask.name; setAsk(null); await api('clearRecords', pin, n); setNote('消しました。'); reload(); }} />}
+    </div>;
+  }
+
+  // クイズたいかい（せんせいの 画面を 大きく うつして、みんなで こたえる）
+  function Taikai({ pin, takara, onClose }) {
+    const pool = takara.filter((t) => t.ok);
+    const [order] = useState(() => shuffle(pool));
+    const [i, setI] = useState(0);
+    const loader = (id) => api('getPhotoT', pin, id);
+    if (i >= order.length) return <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', gap: '1.5rem' }}>
+      <div className="pop" style={{ fontSize: '7rem' }}>🏆</div>
+      <div style={{ fontSize: '2.4rem', fontWeight: 700 }}>みんなで {order.length}もん よめたね！</div>
+      <button className="btn green big" onClick={onClose}>おわる</button>
+    </div>;
+    return <div className="screen">
+      <div className="head"><h1>🏆 クイズたいかい　{i + 1} / {order.length}</h1><button className="btn gray small" onClick={onClose}>おわる</button></div>
+      <QuizCard key={order[i].id} t={order[i]} pool={pool} loader={loader} big onDone={() => setI(i + 1)} />
+    </div>;
+  }
+
+  // =====================================================================
+  //  8. アプリ
+  // =====================================================================
+  function FsButton() {
+    const toggle = () => {
+      try {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+      } catch (e) {}
+    };
+    return <button className="fsbtn" onClick={toggle} aria-label="ぜんがめん">⛶</button>;
+  }
+
+  function App() {
+    const [init, setInit] = useState(null);
+    const [err, setErr] = useState('');
+    const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+    const [me, setMe] = useState('');
+    const [prog, setProg] = useState({ coins: 0 });
+    const [takara, setTakara] = useState([]);
+    const [view, setView] = useState('names');
+    const [draft, setDraft] = useState(null);
+    const [reward, setReward] = useState(null);
+    const [busy, setBusy] = useState('');
+    const [pinOpen, setPinOpen] = useState(false);
+    const [pinErr, setPinErr] = useState('');
+    const [pinBusy, setPinBusy] = useState(false);
+    const [teacher, setTeacher] = useState(null); // { pin, data }
+    const [notice, setNotice] = useState('');
+    const meRef = useRef(''); meRef.current = me;
+
+    const applySettings = (s) => { const v = { ...DEFAULT_SETTINGS, ...s }; SET = v; setSettings(v); document.documentElement.style.fontSize = (16 * (v.font || 1)) + 'px'; };
+    const load = () => {
+      setErr('');
+      api('getInitData').then((d) => { applySettings(d.settings); setInit(d); })
+        .catch(() => setErr('よみこめなかったよ。ネットに つながって いるか、せんせいに みて もらってね。'));
+    };
+    useEffect(load, []);
+    useEffect(() => { if (window.speechSynthesis) speechSynthesis.getVoices(); }, []);
+    useEffect(() => { window.scrollTo(0, 0); }, [view]);
+
+    // ---- おくれなかった ものを ためて、あとで おくる ----
+    const qKey = (n) => 'kt_q_' + n, pKey = (n) => 'kt_p_' + n;
+    const flush = async (name) => {
+      name = name || meRef.current;
+      if (!name) return;
+      const pend = lsGet(pKey(name), []);
+      for (const p of pend.slice()) {
+        try { const r = await api('saveTakara', p); if (r && r.ok) lsSet(pKey(name), lsGet(pKey(name), []).filter((x) => x.id !== p.id)); else break; } catch (e) { break; }
+      }
+      const recs = lsGet(qKey(name), []);
+      const progress = lsGet('kt_prog_' + name, null);
+      if (recs.length) {
+        try {
+          const r = await api('saveResult', { name, records: recs, progress: progress ? JSON.stringify(progress) : '', time: Date.now() });
+          if (r && r.ok) { const ids = recs.map((x) => x.id); lsSet(qKey(name), lsGet(qKey(name), []).filter((x) => ids.indexOf(x.id) < 0)); }
+        } catch (e) {}
+      }
+      setNotice(lsGet(pKey(name), []).length || lsGet(qKey(name), []).length ? 'まだ おくれて いない きろくが あるよ。ネットに つながると おくるよ。' : '');
+    };
+    useEffect(() => { const h = () => flush(); window.addEventListener('online', h); return () => window.removeEventListener('online', h); }, []);
+
+    const saveProg = (p) => { const v = { ...p, t: Date.now() }; setProg(v); lsSet('kt_prog_' + meRef.current, v); return v; };
+
+    const choose = async (name) => {
+      if (busy) return;
+      setBusy('よみこみちゅう…');
+      try {
+        const r = await api('getStudent', name);
+        let p = {}; try { p = JSON.parse(r.progress || '{}') || {}; } catch (e) {}
+        const local = lsGet('kt_prog_' + name, null);
+        if (local && (local.t || 0) > (p.t || 0)) p = local;
+        // まだ おくれて いない たからも 見える ように する
+        const pend = lsGet(pKey(name), []);
+        pend.forEach((x) => { photoCache[x.id] = x.image; });
+        const list = (r.takara || []).concat(pend.filter((x) => !(r.takara || []).some((t) => t.id === x.id)).map((x) => ({ id: x.id, name, kanji: x.kanji, yomi: x.yomi, imi: x.imi, wrong: x.wrong, ok: false })));
+        setMe(name); meRef.current = name; setProg({ coins: 0, ...p }); setTakara(list); setView('home');
+        flush(name);
+      } catch (e) {
+        setErr('よみこめなかったよ。もういちど なまえを おしてね。');
+      }
+      setBusy('');
+    };
+
+    const onSaveTakara = async (t) => {
+      const before = levelOf(prog.coins);
+      const myCount = takara.filter((x) => x.name === me).length;
+      const p = saveProg({ ...prog, coins: (prog.coins || 0) + COIN_FIND });
+      const payload = { ...t, name: me, progress: JSON.stringify(p) };
+      photoCache[t.id] = t.image;
+      setTakara((list) => list.concat([{ id: t.id, name: me, kanji: t.kanji, yomi: t.yomi, imi: t.imi, wrong: t.wrong, ok: false }]));
+      let sent = false;
+      try { const r = await api('saveTakara', payload); sent = !!(r && r.ok); } catch (e) { sent = false; }
+      if (!sent) {
+        const ok = lsSet(pKey(me), lsGet(pKey(me), []).concat([payload]));
+        setNotice(ok ? 'まだ おくれて いない きろくが あるよ。ネットに つながると おくるよ。' : 'ネットに つながって いないよ。せんせいに しらせてね。');
+      }
+      setDraft(null);
+      setReward({ treasure: TREASURES[myCount % TREASURES.length], coins: COIN_FIND, levelUp: levelOf(p.coins) > before, level: levelOf(p.coins) });
+    };
+
+    const onRecord = (rec, coins) => {
+      const p = saveProg({ ...prog, coins: (prog.coins || 0) + coins });
+      lsSet(qKey(me), lsGet(qKey(me), []).concat([rec]));
+      api('saveResult', { name: me, records: lsGet(qKey(me), []), progress: JSON.stringify(p), time: Date.now() })
+        .then((r) => { if (r && r.ok) { lsSet(qKey(me), []); } })
+        .catch(() => setNotice('まだ おくれて いない きろくが あるよ。ネットに つながると おくるよ。'));
+    };
+
+    const openTeacher = async (pin) => {
+      setPinBusy(true); setPinErr('');
+      try {
+        const d = await api('getTeacherData', pin);
+        if (d && d.ok) { setTeacher({ pin, data: d }); setPinOpen(false); setView('teacher'); }
+        else setPinErr('ばんごうが ちがいます。もういちど いれて ください。');
+      } catch (e) { setPinErr('つながりませんでした。もういちど ためして ください。'); }
+      setPinBusy(false);
+    };
+    const reloadTeacher = async () => { const d = await api('getTeacherData', teacher.pin); if (d && d.ok) setTeacher({ pin: teacher.pin, data: d }); };
+    const closeTeacher = async () => {
+      setTeacher(null);
+      if (me) { try { const r = await api('getStudent', me); setTakara(r.takara || []); } catch (e) {} setView('home'); }
+      else { setView('names'); load(); }
+    };
+
+    if (err && !init) return <div className="screen" style={{ alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
+      <div className="bubble">{err}</div><button className="btn big" onClick={load}>もういちど ためす</button><FsButton />
+    </div>;
+    if (!init) return <Loading />;
+
+    const lv = levelOf(prog.coins), inLv = (prog.coins || 0) % LEVEL_STEP;
+    const myCount = takara.filter((x) => x.name === me).length;
+    const hello = myCount ? 'きょうも かんじの たからを さがそう！' : 'ようこそ！ がっこうの なかで、かんじの たからを さがそう！';
+    let body = null;
+    if (view === 'teacher' && teacher) body = <Teacher pin={teacher.pin} data={teacher.data} reload={reloadTeacher} onClose={closeTeacher} onTaikai={() => setView('taikai')} onSettings={(s) => applySettings({ ...settings, ...s })} />;
+    else if (view === 'taikai' && teacher) body = <Taikai pin={teacher.pin} takara={teacher.data.takara} onClose={() => setView('teacher')} />;
+    else if (view === 'names' || !me) body = <div className="screen home" style={{ alignItems: 'center' }}>
+      <h1 style={{ fontSize: '2.2rem', margin: '.5rem 0', textAlign: 'center' }}>ミツケたいちょうと かんじの たからさがし</h1>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: '.5rem', margin: '.5rem 0 1rem' }}>
+        <Pic name="taichou" emoji="🧑‍🚀" size="7rem" /><Pic name="yomuyomu" emoji="🦜" size="5rem" />
+        <div className="bubble">じぶんの なまえを おしてね。</div>
+      </div>
+      {!init.students.length && <div className="card" style={{ fontSize: '1.3rem' }}>名簿に 名前が ありません。スプレッドシートの「名簿」シートの A列に、子どもの 名前を 入れてください。</div>}
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '60rem' }}>
+        {init.students.map((n) => <button key={n} className="btn white big" disabled={!!busy} onClick={() => choose(n)}>{n}</button>)}
+      </div>
+      <div style={{ minHeight: '2.5rem', fontSize: '1.4rem', fontWeight: 700, marginTop: '1rem' }}>{busy || err}</div>
+      {!HAS_GAS && <div className="pill" style={{ fontSize: '1rem' }}>おためしモード（きろくは この パソコンの 中だけ）</div>}
+    </div>;
+    else if (view === 'find') body = <Find me={me} settings={settings} draft={draft} setDraft={setDraft} onSave={onSaveTakara} onBack={() => setView('home')} />;
+    else if (view === 'box') body = <Box me={me} takara={takara} onBack={() => setView('home')} />;
+    else if (view === 'zukan') body = <Zukan count={Math.min(TREASURES.length, myCount)} onBack={() => setView('home')} />;
+    else if (view === 'quiz') body = <Quiz me={me} takara={takara} settings={settings} onRecord={onRecord} onBack={() => setView('home')} onFinish={() => setView('home')} />;
+    else body = <div className="screen home" style={{ backgroundImage: 'url(' + IMG + 'bg_camp.webp), linear-gradient(#bfe8ff 0 46%, #86c96b 46% 100%)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.8rem', flexWrap: 'wrap' }}>
+        <span className="pill">🙂 {me}</span>
+        <span style={{ display: 'flex', gap: '.8rem' }}>
+          <span className="pill">レベル {lv}<span className="bar"><i style={{ width: (inLv / LEVEL_STEP * 100) + '%' }}></i></span><span style={{ fontSize: '1rem' }}>{levelName(lv)}</span></span>
+          <span className="pill">🪙 {prog.coins || 0}</span>
+        </span>
+      </div>
+      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0,1.1fr) minmax(0,1fr)', gap: '1.5rem', alignItems: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div className="bubble" style={{ marginBottom: '.6rem' }}>{hello} <button className="btn small white" onClick={() => speak(hello)}>🔊 もういちど</button></div>
+          <button onClick={() => speak(hello)} style={{ border: 'none', background: 'none', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '.5rem', margin: '0 auto' }}>
+            <Pic name="taichou" emoji="🧑‍🚀" size="13rem" /><Pic name="yomuyomu" emoji="🦜" size="8rem" />
+          </button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <button className="btn sign main" onClick={() => setView('find')}>📷 たからを さがしに いく{draft && draft.step !== 'rule' ? '（つづきから）' : ''}</button>
+          <button className="btn sign" onClick={() => setView('box')}>🧰 たからばこ（じぶんの かんじ）</button>
+          <button className="btn sign" onClick={() => setView('quiz')}>❓ みんなの クイズ{lsGet('kt_quiz_' + me, null) ? '（つづきから）' : ''}</button>
+          <button className="btn sign" onClick={() => setView('zukan')}>📖 たからもの ずかん</button>
+        </div>
+      </div>
+      {notice && <div className="pill" style={{ fontSize: '1.05rem', alignSelf: 'center', background: '#fef3c7' }}>{notice}</div>}
+      <div style={{ position: 'fixed', left: '.8rem', bottom: '.8rem', display: 'flex', gap: '.6rem' }}>
+        <button className="btn small white" onClick={() => { setMe(''); setDraft(null); setView('names'); load(); }}>なまえを かえる</button>
+      </div>
+    </div>;
+
+    const showTeacherBtn = view === 'names' || view === 'home' || !me;
+    return <div>
+      {body}
+      {showTeacherBtn && view !== 'teacher' && view !== 'taikai' && <button className="btn small gray" style={{ position: 'fixed', right: '5.2rem', bottom: '.9rem', zIndex: 40 }} onClick={() => { setPinErr(''); setPinOpen(true); }}>せんせい</button>}
+      {pinOpen && <PinPad onSubmit={openTeacher} onCancel={() => setPinOpen(false)} error={pinErr} busy={pinBusy} />}
+      {reward && <Reward info={reward} onClose={() => { setReward(null); setView('home'); }} />}
+      <FsButton />
+    </div>;
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
