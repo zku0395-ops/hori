@@ -47,6 +47,7 @@
     .bubble { background: #fff; border: 4px solid #1e293b; border-radius: 1.4rem; padding: .8rem 1.2rem; font-size: 1.5rem; font-weight: 700; line-height: 1.6; display: inline-block; }
     .head { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; }
     .head h1 { font-size: 1.7rem; margin: 0; flex: 1; }
+    .dark .head h1 { color: #ffe9a8; text-shadow: 0 .08em 0 #3b1503, 0 0 .5em rgba(0,0,0,.8); }
     .kanji { font-size: 4.2rem; font-weight: 700; line-height: 1.5; letter-spacing: .1em; }
     .photo { max-width: 100%; max-height: 46vh; border-radius: 1rem; border: 5px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.25); display: block; }
     .reveal { min-height: 4.6rem; border-radius: 1.1rem; background: #fef9c3; border: 3px dashed #ca8a04; display: flex; align-items: center; padding: .6rem 1rem; font-size: 1.7rem; font-weight: 700; line-height: 1.6; }
@@ -92,7 +93,34 @@
     ['🔱', 'うみの やり'], ['📿', 'しんじゅの くびかざり'], ['🏆', 'きんの カップ'], ['🧭', 'ふしぎな コンパス'], ['🔮', 'まほうの たま'],
     ['⚱️', 'ぎんの つぼ'], ['🪙', 'おおきな きんか'], ['🗿', 'いしの ぞう'], ['🪞', 'まほうの かがみ'], ['🕯️', 'きえない ろうそく'],
     ['📜', 'ひみつの まきもの'], ['🎺', 'きんの ラッパ'], ['🛡️', 'ゆうしゃの たて'], ['⚓', 'ふねの いかり'], ['🌟', 'ほしの かけら'],
+    ['♦️', 'あかい ほうせき'], ['🟩', 'みどりの ほうせき'], ['👸', 'おうじょの ティアラ'], ['⭕', 'きんの うでわ'], ['🗺️', 'たからの ちず'],
+    ['⏳', 'きんの すなどけい'], ['🔔', 'きんの すず'], ['🔭', 'むかしの ぼうえんきょう'], ['🪔', 'まほうの ランプ'], ['🥚', 'ほうせきの たまご'],
+    ['🎵', 'きんの たてごと'], ['🌙', 'つきの ペンダント'], ['🏅', 'たいようの メダル'], ['🐚', 'にじいろの かいがら'], ['🪶', 'きんの はね'],
+    ['🍎', 'きんの りんご'], ['🟠', 'こはくの いし'], ['🌸', 'クリスタルの はな'], ['🐢', 'きんの かめ'], ['🐉', 'りゅうの うろこ'],
+    ['🟣', 'むらさきの すいしょう'], ['🎶', 'きんの ふえ'], ['🪄', 'おうさまの つえ'], ['🎁', 'ほうせきの はこ'], ['⌚', 'きんの とけい'],
+    ['🔑', 'ぎんの かぎ'], ['🔥', 'ほのおの いし'], ['🧊', 'こおりの ほうせき'], ['⛵', 'きんの ふね'], ['🎼', 'ふしぎな オルゴール'],
+    ['🪖', 'きんの かぶと'], ['💧', 'にじの しずく'], ['📕', 'ひみつの ほん'], ['🔺', 'きんの ピラミッド'], ['🤍', 'ダイヤの かんむり'],
+    ['🌕', 'つきの いし'], ['☀️', 'たいようの いし'], ['✨', 'ひかりの たま'], ['🦋', 'きんの ちょうちょ'], ['💠', 'でんせつの ダイヤ'],
   ];
+  // 宝物の絵：16こずつ ならべた 絵（img/takara1〜4.webp）から、1こ分を 切り出して 見せる。読みこめない ときは 絵文字
+  const SHEET_OK = {};
+  function useSheet(n) {
+    const [ok, setOk] = useState(!!SHEET_OK[n]);
+    useEffect(() => {
+      if (SHEET_OK[n]) { setOk(true); return; }
+      let live = true; const im = new Image();
+      im.onload = () => { SHEET_OK[n] = true; if (live) setOk(true); };
+      im.src = IMG + 'takara' + n + '.webp';
+      return () => { live = false; };
+    }, [n]);
+    return ok;
+  }
+  function Tre({ i, size }) {
+    const n = Math.floor(i / 16) + 1, c = i % 16;
+    const ok = useSheet(n);
+    if (!ok) return <div style={{ fontSize: 'calc(' + size + ' * .75)', lineHeight: 1.3 }}>{TREASURES[i][0]}</div>;
+    return <div style={{ width: size, height: size, margin: '0 auto', borderRadius: '18%', backgroundColor: '#2a1408', backgroundImage: 'url(' + IMG + 'takara' + n + '.webp)', backgroundSize: '400% 400%', backgroundPosition: ((c % 4) * 100 / 3) + '% ' + (Math.floor(c / 4) * 100 / 3) + '%', boxShadow: '0 0 0 .2rem #f6c453, 0 .3rem .6rem rgba(0,0,0,.35)' }}></div>;
+  }
   // 学年別漢字配当表（1〜3年）
   const G1 = '一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六';
   const G2 = '引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話';
@@ -563,7 +591,7 @@
     return <Dialog>
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontSize: '1.9rem', fontWeight: 700 }}>たからを てに いれた！</div>
-        <div className="pop" style={{ fontSize: '7rem', lineHeight: 1.2 }}>{info.treasure[0]}</div>
+        <div className="pop" style={{ margin: '.6rem 0' }}><Tre i={info.ti} size="9rem" /></div>
         <div style={{ fontSize: '1.6rem', fontWeight: 700 }}>{info.treasure[1]}</div>
         <div style={{ fontSize: '1.6rem', fontWeight: 700, margin: '.6rem 0' }}>🪙 コイン ＋{info.coins}</div>
         {info.levelUp && <div className="pop" style={{ fontSize: '1.8rem', fontWeight: 700, color: '#c2410c', margin: '.6rem 0' }}>⬆ レベル {info.level} に なった！<br />{levelName(info.level)}</div>}
@@ -582,7 +610,7 @@
     const mine = takara.filter((t) => t.name === me).reverse();
     const [open, setOpen] = useState(null);
     const loader = (id) => api('getPhoto', me, id);
-    return <div className="screen">
+    return <div className="screen dark" style={{ backgroundImage: 'url(' + IMG + 'bg_kura.webp), linear-gradient(#2a1408, #6b3a10)', backgroundSize: 'cover', backgroundPosition: 'center bottom', backgroundAttachment: 'fixed' }}>
       <div className="head"><button className="btn gray small" onClick={onBack}>◀ もどる</button><h1>🧰 たからばこ（じぶんの かんじ）</h1></div>
       {!mine.length && <Talk text="まだ からっぽだよ。かんじの たからを さがしに いこう！" />}
       <div className="grid">
@@ -604,11 +632,11 @@
     </div>;
   }
   function Zukan({ count, onBack }) {
-    return <div className="screen">
+    return <div className="screen dark" style={{ backgroundImage: 'url(' + IMG + 'bg_kura.webp), linear-gradient(#2a1408, #6b3a10)', backgroundSize: 'cover', backgroundPosition: 'center bottom', backgroundAttachment: 'fixed' }}>
       <div className="head"><button className="btn gray small" onClick={onBack}>◀ もどる</button><h1>📖 たからもの ずかん</h1></div>
       <div className="grid">
-        {TREASURES.map((t, i) => <div key={i} className="card" style={{ textAlign: 'center', opacity: i < count ? 1 : 0.55 }}>
-          <div style={{ fontSize: '4rem', lineHeight: 1.2, filter: i < count ? 'none' : 'grayscale(1) brightness(.4)' }}>{i < count ? t[0] : '❔'}</div>
+        {TREASURES.map((t, i) => <div key={i} className="card" style={{ textAlign: 'center', opacity: i < count ? 1 : 0.7 }}>
+          {i < count ? <div style={{ marginBottom: '.4rem' }}><Tre i={i} size="6.5rem" /></div> : <div style={{ fontSize: '4rem', lineHeight: '6.9rem', filter: 'grayscale(1) brightness(.4)' }}>❔</div>}
           <div style={{ fontWeight: 700, fontSize: '1.1rem' }}>{i < count ? t[1] : '？？？'}</div>
         </div>)}
       </div>
@@ -680,7 +708,7 @@
     });
     useEffect(() => { if (sess) lsSet(key, sess); }, [sess]);
     const loader = (id) => api('getPhoto', me, id);
-    if (!sess) return <div className="screen">
+    if (!sess) return <div className="screen dark" style={{ backgroundImage: 'url(' + IMG + 'bg_tobira.webp), linear-gradient(#2a1408, #6b3a10)', backgroundSize: 'cover', backgroundPosition: 'center bottom', backgroundAttachment: 'fixed' }}>
       <div className="head"><button className="btn gray small" onClick={onBack}>◀ もどる</button><h1>❓ みんなの クイズ</h1></div>
       <Talk text="クイズは まだ ないよ。たからを みつけて、せんせいに たしかめて もらおう！" />
     </div>;
@@ -948,7 +976,7 @@
         setNotice(ok ? 'まだ おくれて いない きろくが あるよ。ネットに つながると おくるよ。' : 'ネットに つながって いないよ。せんせいに しらせてね。');
       }
       setDraft(null);
-      setReward({ treasure: TREASURES[myCount % TREASURES.length], coins: COIN_FIND, levelUp: levelOf(p.coins) > before, level: levelOf(p.coins) });
+      setReward({ ti: myCount % TREASURES.length, treasure: TREASURES[myCount % TREASURES.length], coins: COIN_FIND, levelUp: levelOf(p.coins) > before, level: levelOf(p.coins) });
     };
 
     const onRecord = (rec, coins) => {
@@ -1003,7 +1031,7 @@
     else if (view === 'box') body = <Box me={me} takara={takara} onBack={() => setView('home')} />;
     else if (view === 'zukan') body = <Zukan count={Math.min(TREASURES.length, myCount)} onBack={() => setView('home')} />;
     else if (view === 'quiz') body = <Quiz me={me} takara={takara} settings={settings} onRecord={onRecord} onBack={() => setView('home')} onFinish={() => setView('home')} />;
-    else body = <div className="screen home" style={{ backgroundImage: 'url(' + IMG + 'bg_camp.webp), linear-gradient(#bfe8ff 0 46%, #86c96b 46% 100%)' }}>
+    else body = <div className="screen home" style={{ backgroundImage: 'url(' + IMG + 'bg_base.webp), linear-gradient(#2a1408, #6b3a10)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.8rem', flexWrap: 'wrap' }}>
         <span className="pill">🙂 {me}</span>
         <span style={{ display: 'flex', gap: '.8rem' }}>
