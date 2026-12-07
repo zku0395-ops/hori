@@ -129,6 +129,45 @@ ul.tight,ol.tight{margin:4px 0;padding-left:1.3em}
 @keyframes kkf{from{transform:translateY(0)}to{transform:translateY(-2.5%)}}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
 .live .bg img.kb{animation:kb 12s ease-out forwards;object-fit:cover}
+/* ===== たてがきの 台本（PDF・A4たて） ===== */
+.pdfv{position:fixed;inset:0;z-index:999;background:#6b6257;overflow:auto;color:#1c1712}
+.pdfv .bar{position:sticky;top:0;left:0;z-index:2;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:#2b1c10;color:#f3e7c9}
+.pdfv .bar p{margin:0;flex:1 1 300px;font-size:.95rem}
+.pdfv .pgs{padding:16px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.pdfv .meas{position:absolute;left:-9999px;top:0;visibility:hidden}
+.pg{width:210mm;height:296.8mm;background:#fff;position:relative;overflow:hidden;box-sizing:border-box;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.pgin{position:absolute;top:15mm;bottom:17mm;left:15mm;right:15mm;writing-mode:vertical-rl;font-size:15pt;line-height:1.7;overflow:hidden}
+.pgno{position:absolute;bottom:7mm;left:0;right:0;text-align:center;font-size:10pt;color:#555}
+.vh{font-weight:bold;font-size:21pt;line-height:1.5;padding:0 2mm;margin-left:4mm;border-left:1.2mm solid #b0362c;height:100%;box-sizing:border-box}
+.vh small{font-size:13pt;font-weight:normal}
+.vl{padding-inline-start:6.4em;text-indent:-6.4em;margin-left:1.2mm;height:100%;box-sizing:border-box}
+.vw{display:inline-block;min-inline-size:6.4em;box-sizing:border-box;padding-inline-end:.5em;text-indent:0;font-weight:bold}
+.vw>.nr{font-size:.62em;font-weight:normal}
+.vl.act,.vl.pic,.vl.bgm{padding-inline-start:3em;text-indent:0;font-size:12pt;color:#444}
+.vl.pic,.vl.bgm{background:#f1eee4}
+.tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
+.cov{position:absolute;inset:14mm;border:1.2mm solid #b0362c;border-radius:5mm;display:flex;flex-direction:column;align-items:center;padding:12mm 12mm 10mm;box-sizing:border-box;text-align:center}
+.cov .k{font-size:16pt;color:#555;margin:0}
+.cov h1{font-size:58pt;line-height:1.2;letter-spacing:.06em;color:#8f2219;margin:4mm 0 2mm}
+.cov .sub{font-size:19pt;margin:0 0 6mm}
+.cov .pic{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.cov .pic img{max-width:100%;max-height:100%;border-radius:4mm;border:.5mm solid #c9b98f}
+.cov .waku{display:flex;gap:6mm;width:100%;margin-top:9mm}
+.cov .wk{display:flex;align-items:stretch;border:.8mm solid #1c1712;border-radius:2mm;height:22mm;background:#fff;overflow:hidden}
+.cov .wk .lb{display:flex;align-items:center;padding:0 4mm;font-size:14pt;font-weight:bold;background:#f1eee4;border-right:.5mm solid #1c1712}
+.cov .wk .sp{flex:1}
+.cov .wk .ft{display:flex;align-items:center;padding:0 4mm;font-size:16pt;font-weight:bold}
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff!important}
+  body>*:not(.pdfv){display:none!important}
+  .pdfv{position:static;overflow:visible;background:#fff}
+  .pdfv .bar,.pdfv .meas{display:none!important}
+  .pdfv .pgs{padding:0;gap:0;display:block;zoom:1!important}
+  .pg{box-shadow:none;break-after:page;page-break-after:always}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+  .pdfv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -138,7 +177,7 @@ ul.tight,ol.tight{margin:4px 0;padding-left:1.3em}
 <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 <script type="text/babel" data-presets="react">
-const {useState,useEffect,useRef,useCallback} = React;
+const {useState,useEffect,useRef,useCallback,useMemo} = React;
 
 /* ===== データ ===== */
 const TEAMS = {
@@ -1355,7 +1394,82 @@ async function makeDocx(st, box){
   });
   return D.Packer.toBlob(doc);
 }
+/* たてがきの 台本（A4たて）。印刷の画面から PDF に 保存する。形は、セリフ＝役の名前（太字）＋ことば、ト書き＝字下げして小さく、場面ごとに 新しいページ */
+function tcy(text){
+  return text.split(/(\d+)/).map((p,i)=> /^\d{1,2}$/.test(p) ? <span key={i} className="tcy">{p}</span> : p);
+}
+function VItem({it}){
+  if(it.h) return <div className="vh">{tcy(String(it.h.no))}　{it.h.name}<small>（{tcy(it.h.time)}）</small></div>;
+  const l = it.l;
+  if(l[0]==='pic' || l[0]==='bgm' || l[0]==='act') return <div className={'vl '+l[0]}>{l[0]==='act' ? (it.who==='みんな'?'':it.who+'　') : it.who}{tcy(it.tx)}</div>;
+  return <div className={'vl '+l[0]}><span className="vw">{it.who.split(' ').map((p,i)=><span key={i} className={p==='ナレーション'?'nr':null}>{tcy(p)}</span>)}</span>{tcy(it.tx)}</div>;
+}
+function PdfDaihon({st, onClose}){
+  const items = useMemo(()=>{
+    const a = [];
+    SCENES.forEach(sc=>{
+      a.push({h:sc});
+      sc.lines.forEach(l=>a.push({l:l, who:whoLabel(l[0],l[1],false,st.names), tx:fillText(l[2],st.slots)}));
+    });
+    return a;
+  },[st.names,st.slots]);
+  const meas = useRef(null);
+  const [pages,setPages] = useState(null);
+  const [zoom,setZoom] = useState(1);
+  useEffect(()=>{
+    let alive = true;
+    const run = () => {
+      if(!alive || !meas.current) return;
+      const W = meas.current.clientWidth - 2;
+      const els = meas.current.children, out = []; let cur = [], used = 0;
+      for(let i=0;i<items.length;i++){
+        const cs = getComputedStyle(els[i]);
+        const w = els[i].getBoundingClientRect().width + parseFloat(cs.marginLeft||0) + parseFloat(cs.marginRight||0);
+        if(cur.length && (items[i].h || used+w>W)){ out.push(cur); cur=[]; used=0; }
+        cur.push(i); used += w;
+      }
+      if(cur.length) out.push(cur);
+      setPages(out);
+    };
+    const f = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    f.then(()=>setTimeout(run,50), ()=>setTimeout(run,50));
+    return ()=>{ alive=false; };
+  },[items]);
+  useEffect(()=>{
+    const fit = () => setZoom(Math.min(1,(window.innerWidth-40)/794));
+    fit(); window.addEventListener('resize',fit);
+    const old = document.title; document.title = 'ポプランキー台本';
+    return ()=>{ window.removeEventListener('resize',fit); document.title = old; };
+  },[]);
+  const cover = mediaUrl('bg0');
+  return ReactDOM.createPortal(
+    <div className="pdfv">
+      <div className="bar">
+        <button className="btn gold" disabled={!pages} onClick={()=>window.print()}>🖨 PDF に ほぞん／いんさつ</button>
+        <button className="btn" onClick={onClose}>✕ とじる</button>
+        <p>押すと 印刷の画面が 出ます。「送信先（プリンター）」を <b>「PDF に保存」</b> にして、「保存」を 押します。紙は A4・たてに なっています。{pages ? '（ぜんぶで '+(pages.length+1)+'ページ）' : ''}</p>
+      </div>
+      <div className="meas"><div className="pg"><div className="pgin" ref={meas}>{items.map((it,i)=><VItem key={i} it={it}/>)}</div></div></div>
+      {!pages ? <p style={{color:'#fff',padding:20,fontSize:'1.3rem'}}>つくっています…</p> :
+      <div className="pgs" style={{zoom:zoom}}>
+        <div className="pg">
+          <div className="cov">
+            <p className="k">げきの だいほん</p>
+            <h1>ポプランキー</h1>
+            <p className="sub">〜にんじゃの たまごと 4つの ほし〜</p>
+            <div className="pic">{cover ? <img src={cover} alt=""/> : null}</div>
+            <div className="waku">
+              <div className="wk" style={{flex:'0 0 52mm'}}><div className="lb">がくねん</div><div className="sp"></div><div className="ft">ねん</div></div>
+              <div className="wk" style={{flex:1}}><div className="lb">なまえ</div><div className="sp"></div></div>
+            </div>
+          </div>
+        </div>
+        {pages.map((pg,pi)=><div className="pg" key={pi}><div className="pgin">{pg.map(i=><VItem key={i} it={items[i]}/>)}</div><div className="pgno">{pi+1}</div></div>)}
+      </div>}
+    </div>, document.body);
+}
 function WordPage({st}){
+  const [pdf,setPdf] = useState(false);
   const box = useRef(null);
   const [msg,setMsg] = useState('');
   const lock = useRef(false);
@@ -1379,6 +1493,10 @@ function WordPage({st}){
       <p className="note">名前を入れた Word は、子どもの名前が入ったファイルです。あつかいに 気をつけてください。</p>
       <button className="btn gold" onClick={go}>📄 Word の 台本を 作る</button>
       <p aria-live="polite">{msg}</p>
+      <h2>たてがきの 台本を PDF に する（先生）</h2>
+      <p>子どもに くばる 台本です。A4・たての 紙に、たてがきで 出ます。1まい目は 表紙（題名・絵・学年と名前を 書く わく）です。印刷の画面で「PDF に保存」を えらぶと、PDF で 保存できます。</p>
+      <button className="btn gold" onClick={()=>setPdf(true)}>📕 たてがきの 台本（PDF）を ひらく</button>
+      {pdf ? <PdfDaihon st={st} onClose={()=>setPdf(false)}/> : null}
       <div ref={box} style={{position:'absolute',left:'-9999px',top:0,width:660}} aria-hidden="true">
         {Object.keys(VIEWS).map(v=><Stage key={v} view={v} st={st} role={null} edit={false} onMove={()=>{}} light={true}/>)}
       </div>
