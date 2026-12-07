@@ -532,6 +532,18 @@
       if (ok) return <img src={animalSrc(b)} alt={b.full} draggable="false" className={className} style={{ height: size, width: 'auto', flex: 'none', userSelect: 'none' }} />;
       return <span className={`emoji ${className}`} style={{ fontSize: size * 0.8, lineHeight: 1, display: 'inline-block', width: size, textAlign: 'center', flex: 'none' }} aria-label={b.full}>{b.e}</span>;
     }
+    // かぐ・かざり・たからものの 絵（ChatGPT の 絵。読めない ときは 絵文字）
+    const itemSrc = it => `img/item/${it.id}.webp`;
+    function ItemE({ it }) {
+      const ok = useImgOk(itemSrc(it));
+      if (ok) return <img src={itemSrc(it)} alt="" draggable="false" style={{ height: '1.2em', width: '1.2em', objectFit: 'contain', verticalAlign: 'middle', userSelect: 'none', display: 'inline-block' }} />;
+      return it.e;
+    }
+    function ItemSvg({ it, x, y, size, fontSize }) {
+      const ok = useImgOk(itemSrc(it));
+      if (ok) return <image href={itemSrc(it)} x={x - size / 2} y={y - size / 2} width={size} height={size} preserveAspectRatio="xMidYMid meet" />;
+      return <text x={x} y={y + 4} textAnchor="middle" dominantBaseline="central" fontSize={fontSize} className="emoji">{it.e}</text>;
+    }
     function Kurumi({ mood = 'normal', talking = false, size = 140, className = '' }) {
       return (
         <img src={KURUMI_IMG[mood] || KURUMI_IMG.normal} alt="クルミせんせい" draggable="false"
@@ -930,7 +942,7 @@
             return (
               <g key={s.id} onPointerDown={pickSpot ? (e) => { if (e.cancelable) e.preventDefault(); pickSpot(s.id); } : undefined} style={pickSpot ? { cursor: 'pointer' } : undefined} data-spot={s.id}>
                 {(!it || pickSpot) && <circle cx={s.x} cy={s.y} r="46" fill={pickSpot ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.35)'} stroke={on ? '#f59e0b' : '#a8a29e'} strokeWidth={on ? 7 : 3} strokeDasharray="9 7" />}
-                {it && <text x={s.x} y={s.y + 4} textAnchor="middle" dominantBaseline="central" fontSize="82" className="emoji">{it.e}</text>}
+                {it && <ItemSvg it={it} x={s.x} y={s.y} size={104} fontSize="82" />}
                 {showNums && (!it || pickSpot) && <text x={s.x + (it ? 38 : 0)} y={s.y + (it ? -38 : 2)} textAnchor="middle" dominantBaseline="central" fontSize={it ? 30 : 36} fontWeight="900" fill="#7c4a1e" stroke="#fff" strokeWidth="5" paintOrder="stroke">{CIRCLED[i]}</text>}
               </g>
             );
@@ -1066,7 +1078,10 @@
 
     /* ---- もりの おうちの かぐ・かざり（どんぐりで かう）---- */
     const SHOP = [
-      { id: 'kagu', name: 'かぐ', icon: '🛋️', items: [['🪑', 'いす', 6, ['💺', 'いす']], ['📚', 'ほんだな', 8], ['🧸', 'くまの ぬいぐるみ', 7], ['🕰️', 'おきどけい', 10], ['🛏️', 'ベッド', 12], ['🛋️', 'ソファ', 15], ['📺', 'テレビ', 18], ['🎹', 'ピアノ', 20]] },
+      { id: 'kagu', name: 'かぐ', icon: '🛋️', items: [['🪑', 'いす', 6, ['💺', 'いす']], ['📚', 'ほんだな', 8], ['🧸', 'くまの ぬいぐるみ', 7], ['🕰️', 'おきどけい', 10], ['🛏️', 'ベッド', 12], ['🛋️', 'ソファ', 15], ['📺', 'テレビ', 18], ['🎹', 'ピアノ', 20],
+        ['📝', 'つくえ', 9], ['🍽️', 'テーブル', 10], ['🗄️', 'たんす', 11], ['💡', 'ランプ', 6], ['🟥', 'じゅうたん', 8], ['🟪', 'クッション', 5], ['🪟', 'カーテン', 7, ['🚪', 'カーテン']], ['🔥', 'だんろ', 16],
+        ['🧊', 'れいぞうこ', 17, ['❄️', 'れいぞうこ']], ['🧺', 'せんたくき', 16], ['🛁', 'おふろ', 19], ['☎️', 'でんわ', 9], ['🌀', 'せんぷうき', 10], ['⏰', 'はしらどけい', 14], ['🌴', 'ハンモック', 13], ['🪑', 'ゆりいす', 12, ['💺', 'ゆりいす']],
+        ['📦', 'おもちゃばこ', 8], ['🧱', 'つみき', 5], ['🎸', 'ギター', 14], ['🥁', 'たいこ', 11], ['🌍', 'ちきゅうぎ', 12], ['🐟', 'きんぎょばち', 9]] },
       { id: 'kazari', name: 'かざり', icon: '🖼️', items: [['🎈', 'ふうせん', 3], ['⭐', 'ほし', 3], ['🔔', 'すず', 4], ['🖼️', 'え', 5], ['🏮', 'ちょうちん', 6], ['🪞', 'かがみ', 7, ['🕯️', 'ろうそく']], ['🎏', 'こいのぼり', 8], ['🌈', 'にじ', 9]] },
       { id: 'mori', name: 'しょくぶつ・たべもの', icon: '🌻', items: [['🍎', 'りんご', 2], ['🍄', 'きのこ', 3], ['🌷', 'チューリップ', 3], ['🌻', 'ひまわり', 4], ['🌵', 'サボテン', 5], ['🧁', 'カップケーキ', 5], ['🍯', 'はちみつ', 6], ['🎂', 'ケーキ', 12]] },
     ];
@@ -1085,7 +1100,7 @@
     SHOP.forEach(cat => {
       cat.list = cat.items.map(([e, name, price, alt], i) => {
         let item = { id: `${cat.id}-${i}`, cat: cat.id, e, name, price };
-        if (alt && !emojiSupported(e)) item = { ...item, e: alt[0], name: alt[1] };
+        if (alt && !emojiSupported(e)) item = { ...item, e: alt[0] };
         return item;
       });
     });
@@ -1094,6 +1109,7 @@
     const ALL_ITEMS = SHOP.flatMap(c => c.list);
     const TAKARA_ITEMS = ALL_BOUKEN.map(b => ({ id: `takara-${b.key}`, cat: 'takara', e: b.takara[0], name: b.takara[1], price: 0, stage: b.id }));
     const ITEM_MAP = Object.fromEntries(ALL_ITEMS.concat(TAKARA_ITEMS).map(it => [it.id, it]));
+    const takaraOf = b => ITEM_MAP['takara-' + b.key];
 
     /* =========================================================
        問題を つくる（1かい ＝ 5問。毎回 ちがう 問題）
@@ -2037,7 +2053,7 @@
                   <g key={b.id} onClick={isOpen ? () => { sfx('tap'); onGo(s2); } : undefined} style={{ cursor: isOpen ? 'pointer' : 'default' }} data-spot={b.id}>
                     <circle cx={x} cy={y} r="44" fill={cleared ? '#fffbeb' : isOpen ? '#fff' : 'rgba(255,255,255,.55)'} stroke={isNext ? '#f59e0b' : cleared ? '#d97706' : '#94a3b8'} strokeWidth={isNext ? 8 : 5} className={isNext ? 'pulse' : undefined} />
                     {cleared
-                      ? <text x={x} y={y + 3} fontSize="48" textAnchor="middle" dominantBaseline="central" className="emoji">{b.takara[0]}</text>
+                      ? <ItemSvg it={takaraOf(b)} x={x} y={y} size={66} fontSize="48" />
                       : <text x={x} y={y + 3} fontSize="44" fontWeight="900" textAnchor="middle" dominantBaseline="central" fill={isOpen ? '#7c4a1e' : '#94a3b8'}>{isOpen ? '？' : '🔒'}</text>}
                     <circle cx={x - 38} cy={y - 38} r="18" fill="#7c4a1e" />
                     <text x={x - 38} y={y - 37} fontSize="22" fontWeight="900" fill="#fff" textAnchor="middle" dominantBaseline="central">{i + 1}</text>
@@ -2068,7 +2084,7 @@
                 {LIST.map(b => {
                   const got = isCleared(b.id, st);
                   return <div key={b.id} className="tc" style={{ width: 64, padding: '.2rem', borderRadius: '.8rem', border: `3px solid ${got ? '#fcd34d' : '#e2e8f0'}`, background: got ? '#fffbeb' : '#f8fafc' }}>
-                    <div className="emoji" style={{ fontSize: '1.9rem', filter: got ? 'none' : 'grayscale(1)', opacity: got ? 1 : .3 }}>{b.takara[0]}</div>
+                    <div className="emoji" style={{ fontSize: '1.9rem', filter: got ? 'none' : 'grayscale(1)', opacity: got ? 1 : .3 }}><ItemE it={takaraOf(b)} /></div>
                   </div>;
                 })}
               </div>
@@ -2099,7 +2115,7 @@
           <div className="panel">
             <div className="bubble" key={b.id} style={{ fontSize: '1.4rem' }} onClick={() => TTS.speak(b.meet, { force: true })}><R t={b.meet} /></div>
             <div className="card row center" style={{ gap: '.6rem', borderColor: '#fcd34d', background: '#fffbeb' }}>
-              <span className="bold">10もん とくと</span><span className="emoji" style={{ fontSize: '2rem' }}>{b.takara[0]}</span><span className="bold">と</span><AcornIcon size={30} /><span className="bold">{BOUKEN_REWARD}こ</span>
+              <span className="bold">10もん とくと</span><span className="emoji" style={{ fontSize: '2rem' }}><ItemE it={takaraOf(b)} /></span><span className="bold">と</span><AcornIcon size={30} /><span className="bold">{BOUKEN_REWARD}こ</span>
             </div>
             <div className="row center"><Btn color="white" size="lg" onClick={() => TTS.speak(b.meet, { force: true })}>🔊 もういちど</Btn></div>
             <Btn color="green" size="xl" className="pop" onClick={onStart} data-meet-start="1"><R t="もんだいを はじめる ▶" /></Btn>
@@ -2356,7 +2372,7 @@
           </div>
           {animal && (
             <div className="card row center pop wrapflex" style={{ maxWidth: 640, margin: '0 auto 1rem', borderColor: '#fcd34d', background: '#fffbeb', gap: '1.2rem' }}>
-              <div className="tc"><div className="emoji wiggle" style={{ fontSize: '4.2rem' }}>{animal.takara[0]}</div><div className="bold" style={{ fontSize: '1.3rem' }}>{animal.takara[1]}</div></div>
+              <div className="tc"><div className="emoji wiggle" style={{ fontSize: '4.2rem' }}><ItemE it={takaraOf(animal)} /></div><div className="bold" style={{ fontSize: '1.3rem' }}>{animal.takara[1]}</div></div>
               <div ref={rewardRef} className="tc"><div className="row center" style={{ gap: '.2rem' }}><BagIcon size={44} /><BagIcon size={44} /></div><div className="bold" style={{ fontSize: '1.3rem', color: '#7c4a1e' }}>どんぐり ＋{BOUKEN_REWARD}</div></div>
               <div className="muted bold" style={{ flexBasis: '100%' }}>🎒 たからものは もりの おうちに かざれるよ</div>
             </div>
@@ -2452,7 +2468,7 @@
                   const poor = !owned && st.acorns < it.price;
                   if (it.cat === 'takara' && !owned) return (
                     <button key={it.id} className="item poor" onClick={() => tapItem(it)} data-item={it.id}>
-                      <span className="em emoji" style={{ filter: 'grayscale(1)', opacity: .35 }}>{it.e}</span>
+                      <span className="em emoji" style={{ filter: 'grayscale(1)', opacity: .35 }}><ItemE it={it} /></span>
                       <span className="nm">？</span>
                       <span className="pr" style={{ fontSize: '.85rem' }}>🗺️ ぼうけんで もらえる</span>
                     </button>
@@ -2461,7 +2477,7 @@
                   return (
                     <button key={it.id} className={`item ${owned ? 'owned' : ''} ${poor ? 'poor' : ''}`} onClick={() => tapItem(it)} data-item={it.id}>
                       {owned && <span className="badge">{at ? CIRCLED[SPOTS.findIndex(s => s.id === at)] : 'もってる'}</span>}
-                      <span className="em emoji">{it.e}</span>
+                      <span className="em emoji"><ItemE it={it} /></span>
                       <span className="nm">{it.name}</span>
                       {!owned && <span className="pr"><AcornIcon size={20} />{it.price}</span>}
                       {owned && <span className="pr" style={{ fontSize: '1rem' }}>{at ? 'おいて ある' : 'おく ▶'}</span>}
@@ -2474,7 +2490,7 @@
           {buying && (
             <Modal onClose={() => setBuying(null)}>
               <div className="card tc kids" style={{ maxWidth: 460, margin: '0 auto' }}>
-                <div className="emoji pop" style={{ fontSize: '6rem' }}>{buying.e}</div>
+                <div className="emoji pop" style={{ fontSize: '6rem' }}><ItemE it={buying} /></div>
                 <div className="bold" style={{ fontSize: '1.8rem' }}>{buying.name}</div>
                 <div className="row center bold" style={{ fontSize: '1.6rem', color: '#7c4a1e', margin: '.3rem 0 .8rem', gap: '.3rem' }}><AcornIcon size={32} />{buying.price}こ</div>
                 {st.acorns >= buying.price ? (
@@ -2498,7 +2514,7 @@
             <Modal onClose={() => setPlacing(null)}>
               <div className="card kids" style={{ maxWidth: 620, margin: '0 auto' }}>
                 <div className="row center" style={{ marginBottom: '.5rem' }}>
-                  <span className="emoji" style={{ fontSize: '3.4rem' }}>{placing.e}</span>
+                  <span className="emoji" style={{ fontSize: '3.4rem' }}><ItemE it={placing} /></span>
                   <span className="bold" style={{ fontSize: '1.6rem' }}>{placing.name}を どこに おく？</span>
                 </div>
                 <div className="spots">
@@ -2507,7 +2523,7 @@
                     const other = here && here[0] !== placing.id ? ITEM_MAP[here[0]] : null;
                     return (
                       <Btn key={sp.id} color={placedAt(placing.id) === sp.id ? 'green' : 'white'} size="md" onClick={() => place(placing, sp.id)} data-place={sp.id} style={{ justifyContent: 'flex-start' }}>
-                        <span style={{ fontWeight: 900 }}>{CIRCLED[i]}</span> {sp.name} {other && <span className="emoji">{other.e}</span>}
+                        <span style={{ fontWeight: 900 }}>{CIRCLED[i]}</span> {sp.name} {other && <span className="emoji"><ItemE it={other} /></span>}
                       </Btn>
                     );
                   })}
@@ -2565,7 +2581,7 @@
                   <div key={b.id} className={`friend ${got ? '' : 'empty'}`} style={got ? { borderColor: bc } : undefined}>
                     <div style={{ height: 76, display: 'flex', alignItems: 'center', justifyContent: 'center', filter: got ? 'none' : 'grayscale(1) brightness(0)', opacity: got ? 1 : .14 }}><AnimalPic b={b} size={72} /></div>
                     <div style={{ fontSize: '1.05rem' }}>{got ? b.full : '？'}</div>
-                    <div className="muted" style={{ fontSize: '.85rem' }}>{got ? <>{b.takara[0]} {b.takara[1]}</> : `${b.place}に いるよ`}</div>
+                    <div className="muted" style={{ fontSize: '.85rem' }}>{got ? <><ItemE it={takaraOf(b)} /> {b.takara[1]}</> : `${b.place}に いるよ`}</div>
                   </div>
                 );
               })}
