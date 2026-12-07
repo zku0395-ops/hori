@@ -247,11 +247,14 @@ function readPhoto(payload) {
   if (!s.ai || !key) return { ok: false, reason: 'no-ai' };
   const custom = props_().getProperty('GEMINI_VISION_MODEL');
   const models = (custom ? [custom] : []).concat(VISION_MODELS);
+  // うまく いかなかった わけ（detail）も 返す。先生が 画面で 原因を 見分けられる ように
+  let detail = '';
   for (let i = 0; i < models.length; i++) {
     const r = callVision_(key, models[i], img);
-    if (r) return { ok: true, items: r.items, hito: r.hito };
+    if (r && !r.err) return { ok: true, items: r.items, hito: r.hito };
+    detail = models[i] + '：' + (r && r.err ? r.err : 'エラー');
   }
-  return { ok: false, reason: 'ai-error' };
+  return { ok: false, reason: 'ai-error', detail: detail };
 }
 
 const VISION_PROMPT = [
@@ -282,14 +285,19 @@ function callVision_(key, model, img) {
       },
     },
   };
+  let where = 'つうしん';
   try {
     const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
       payload: JSON.stringify(body), muteHttpExceptions: true,
     });
-    if (res.getResponseCode() !== 200) return null;
+    if (res.getResponseCode() !== 200) return { err: 'HTTP ' + res.getResponseCode() };
+    where = 'へんじの かたち';
     const j = JSON.parse(res.getContentText());
-    const txt = j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
+    const cand = j.candidates && j.candidates[0];
+    if (!cand || !cand.content || !cand.content.parts) return { err: 'へんじが から（' + text_((cand && cand.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || '', 30) + '）' };
+    where = 'へんじの なかみ（' + text_(cand.finishReason || '', 30) + '）';
+    const txt = cand.content.parts.map(function (p) { return p.text || ''; }).join('');
     const out = JSON.parse(txt);
     const items = (out.items || []).map(function (it) {
       const yomi = text_(it.yomi, 40);
@@ -300,7 +308,7 @@ function callVision_(key, model, img) {
     }).filter(function (it) { return it.kanji && /[㐀-鿿々]/.test(it.kanji); }).slice(0, 4);
     return { items: items, hito: !!out.hito };
   } catch (e) {
-    return null;
+    return { err: where };
   }
 }
 

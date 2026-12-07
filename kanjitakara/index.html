@@ -497,16 +497,18 @@
       window.addEventListener('message', onMsg);
       return () => window.removeEventListener('message', onMsg);
     }, []);
-    const useImage = async (image) => {
-      if (d.step !== 'rule') return;
+    const useImage = async (image, again) => {
+      if (!again && d.step !== 'rule') return;
       setMsg('');
-      const base = { id: uid(), image, basho: '', kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '', items: [], hito: false };
+      const base = { id: again ? d.id : uid(), image, basho: '', kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '', items: [], hito: false };
       if (!settings.ai || !settings.hasKey) { setDraft({ ...base, step: 'card', manual: true }); return; }
       setDraft({ ...base, step: 'reading' });
       let r = null;
       try { r = await api('readPhoto', { name: me, image }); } catch (err) { r = null; }
       const items = r && r.ok ? r.items || [] : [];
-      const next = { ...base, items, hito: !!(r && r.hito) };
+      // よめなかった わけ：readErr が あれば 読み取りの エラー、なければ「かんじが 見つからなかった」
+      const readErr = r && r.ok ? '' : (r ? (r.detail || r.reason || 'エラー') : 'つうしんが きれた');
+      const next = { ...base, items, hito: !!(r && r.hito), readErr };
       if (next.hito) setDraft({ ...next, step: 'hito' });
       else setDraft(afterRead(next));
     };
@@ -580,7 +582,11 @@
         </div>
         <div className="card">
           {d.manual ? <div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '.4rem' }}>{d.unread ? 'ヨムヨムには よめなかったよ。' : ''}せんせいと いっしょに、かんじを いれてね。</div>
+            <div style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '.4rem' }}>{d.unread ? (d.readErr ? 'ヨムヨムが いま よめなかったよ。' : 'ヨムヨムには かんじが みつからなかったよ。') : ''}せんせいと いっしょに、かんじを いれてね。</div>
+            {d.unread && <div style={{ display: 'flex', alignItems: 'center', gap: '.8rem', flexWrap: 'wrap', marginBottom: '.7rem' }}>
+              <button className="btn small" disabled={busy} onClick={() => useImage(d.image, true)}>🔁 もういちど よんで もらう</button>
+              {d.readErr && <span style={{ fontSize: '.95rem', color: '#64748b' }}>せんせいへ：よみとりの エラー（{d.readErr}）</span>}
+            </div>}
             <input className="field" placeholder="かんじ（れい：保健室）" value={d.kanji || ''} maxLength={20} onChange={(e) => { set({ kanji: e.target.value }); setMsg(''); }} />
             <div style={{ display: 'grid', gridTemplateColumns: '13rem 1fr', gap: '.7rem', alignItems: 'center', marginTop: '.8rem' }}>
               <button className="btn" onClick={() => setEdit('yomi')}>👄 よみかたを いれる</button>
