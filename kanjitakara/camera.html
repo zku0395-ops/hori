@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>しゃしんを とる（かんじの たからさがし）</title>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* かんじの たからさがし の「しゃしんを とる」で ひらく、カメラの ページ。
+       Apps Script の 画面の 中では カメラが つかえないので、この ページで とって、もとの アプリへ わたす。
+       しゃしんは、もとの アプリに わたすだけで、この ページからは どこにも おくらない。 */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #1c1208; color: #fff; font-family: 'BIZ UDPGothic', sans-serif; }
+    body { display: flex; flex-direction: column; }
+    .top { padding: .6rem 1rem; font-size: 1.3rem; font-weight: 700; text-align: center; background: #3b2410; }
+    .view { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+    video, img.shot { max-width: 100%; max-height: 100%; border-radius: 1rem; background: #000; }
+    .msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; font-size: 1.5rem; font-weight: 700; line-height: 1.7; }
+    .bar { display: flex; gap: 1rem; justify-content: center; align-items: center; flex-wrap: wrap; padding: .8rem 1rem 1.1rem; background: #3b2410; }
+    button { font-family: inherit; font-weight: 700; border: none; border-radius: 1.2rem; color: #fff; cursor: pointer; font-size: 1.5rem; padding: .9rem 1.6rem; box-shadow: 0 .35rem 0 rgba(0,0,0,.45); }
+    button:active { transform: translateY(.25rem); box-shadow: 0 .1rem 0 rgba(0,0,0,.45); }
+    button:disabled { opacity: .5; }
+    .shoot { background: #ea580c; font-size: 2rem; padding: 1.1rem 2.6rem; }
+    .ok { background: #16a34a; font-size: 1.9rem; padding: 1.1rem 2.2rem; }
+    .sub { background: #64748b; }
+    .blue { background: #2563eb; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="top">ひとの かおと、なまえは うつさないでね。</div>
+  <div class="view">
+    <video id="video" autoplay playsinline muted hidden></video>
+    <img id="shot" class="shot" alt="" hidden>
+    <div id="msg" class="msg">カメラを じゅんび して いるよ…</div>
+  </div>
+  <div class="bar" id="barLive" hidden>
+    <button class="sub" id="btnQuit">✖ やめる</button>
+    <button class="shoot" id="btnShoot">📸 とる</button>
+    <button class="blue" id="btnFlip" hidden>🔄 カメラを かえる</button>
+  </div>
+  <div class="bar" id="barShot" hidden>
+    <button class="sub" id="btnRetry">↩ とりなおす</button>
+    <button class="ok" id="btnUse">⭕ これに する</button>
+  </div>
+  <div class="bar" id="barErr" hidden>
+    <button class="blue" id="btnAgain">もういちど ためす</button>
+    <button class="sub" id="btnClose">とじる</button>
+  </div>
+  <input id="file" type="file" accept="image/*" capture="environment" hidden>
+
+  <script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var video = $('video'), shot = $('shot'), msg = $('msg');
+    var stream = null, devices = [], devIndex = -1, image = '', sent = false;
+
+    // もとの アプリ（Apps Script の 画面）の 場所。わたす 先を これに かぎる
+    var target = '*';
+    try {
+      var o = decodeURIComponent((location.hash.match(/o=([^&]+)/) || [])[1] || '');
+      if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o)) target = o;
+    } catch (e) {}
+
+    function show(which) {
+      $('barLive').hidden = which !== 'live';
+      $('barShot').hidden = which !== 'shot';
+      $('barErr').hidden = which !== 'err';
+      video.hidden = which !== 'live';
+      shot.hidden = which !== 'shot';
+      msg.hidden = which === 'live' || which === 'shot';
+    }
+    function stop() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    }
+    function fail(text) { stop(); msg.textContent = text; show('err'); }
+
+    function start(deviceId) {
+      stop();
+      msg.textContent = 'カメラを じゅんび して いるよ…'; show('wait');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail('この タブレットでは カメラを ひらけなかったよ。せんせいに しらせてね。'); return; }
+      var v = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+      v.width = { ideal: 1920 }; v.height = { ideal: 1080 };
+      navigator.mediaDevices.getUserMedia({ video: v, audio: false }).then(function (s) {
+        stream = s; video.srcObject = s; show('live');
+        return navigator.mediaDevices.enumerateDevices();
+      }).then(function (list) {
+        if (!list) return;
+        devices = list.filter(function (d) { return d.kind === 'videoinput'; });
+        var cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId;
+        devIndex = devices.findIndex(function (d) { return d.deviceId === cur; });
+        $('btnFlip').hidden = devices.length < 2;
+      }).catch(function (err) {
+        var name = err && err.name;
+        if (name === 'NotAllowedError' || name === 'SecurityError') fail('カメラを つかう ゆるしが ないよ。せんせいに しらせてね。');
+        else if (name === 'NotFoundError' || name === 'OverconstrainedError') fail('カメラが みつからなかったよ。せんせいに しらせてね。');
+        else fail('カメラを ひらけなかったよ。せんせいに しらせてね。');
+      });
+    }
+
+    $('btnFlip').onclick = function () {
+      if (devices.length < 2) return;
+      devIndex = (devIndex + 1) % devices.length;
+      start(devices[devIndex].deviceId);
+    };
+
+    // とる：長い ほうを 1024px に ちぢめて JPEG に する（アプリと 同じ 大きさ）
+    $('btnShoot').onclick = function () {
+      var w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) return;
+      var k = Math.min(1, 1024 / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      image = c.toDataURL('image/jpeg', 0.8);
+      shot.src = image; stop(); show('shot');
+    };
+    $('btnRetry').onclick = function () { image = ''; start(devIndex >= 0 && devices[devIndex] ? devices[devIndex].deviceId : null); };
+
+    $('btnUse').onclick = function () {
+      if (sent || !image) return;
+      if (!window.opener || window.opener.closed) { fail('もとの がめんが みつからなかったよ。この がめんを とじて、もういちど「しゃしんを とる」を おしてね。'); return; }
+      sent = true; $('btnUse').disabled = true;
+      try { window.opener.postMessage({ type: 'kt-photo', image: image }, target); } catch (e) { sent = false; $('btnUse').disabled = false; fail('しゃしんを わたせなかったよ。せんせいに しらせてね。'); return; }
+      msg.textContent = 'しゃしんを わたしたよ。もとの がめんに もどってね。'; show('wait');
+      setTimeout(function () { window.close(); }, 300);
+    };
+    $('btnQuit').onclick = $('btnClose').onclick = function () {
+      stop();
+      try { if (window.opener && !window.opener.closed) window.opener.postMessage({ type: 'kt-photo-cancel' }, target); } catch (e) {}
+      window.close();
+      msg.textContent = 'この がめんを とじてね。'; show('wait');
+    };
+    $('btnAgain').onclick = function () { start(null); };
+    window.addEventListener('pagehide', stop);
+
+    start(null);
+  })();
+  </script>
+</body>
+</html>

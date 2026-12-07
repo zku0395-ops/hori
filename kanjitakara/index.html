@@ -84,6 +84,9 @@
   // 絵は GitHub Pages から 読む（Apps Script の 上では 相対パスが つかえない）
   const BASE = HAS_GAS ? 'https:' + '/' + '/zku0395-ops.github.io/hori/kanjitakara/' : '';
   const IMG = BASE + 'img/';
+  // カメラの ページ（Apps Script の 画面の 中では カメラが つかえないので、GitHub Pages の ページを 新しい タブで ひらく）
+  const CAM_URL = BASE + 'camera.html';
+  const CAM_ORIGIN = HAS_GAS ? 'https:' + '/' + '/zku0395-ops.github.io' : location.origin;
   const COIN_FIND = 10, COIN_QUIZ = 2, LEVEL_STEP = 30;
   const DEFAULT_PLACES = ['きょうしつ', 'ろうか', 'かいだん', 'げんかん', 'ほけんしつ', 'しょくいんしつ', 'としょしつ', 'たいいくかん'];
   const DEFAULT_SETTINGS = { rate: 0.8, font: 1, count: 5, ai: true, sound: true, hasKey: false, places: DEFAULT_PLACES };
@@ -471,6 +474,31 @@
       if (!f) return;
       let image;
       try { image = await fileToJpeg(f); } catch (err) { setMsg('この しゃしんは ひらけなかったよ。べつの しゃしんで ためしてね。'); return; }
+      useImage(image);
+    };
+    // 「しゃしんを とる」：カメラの ページを 新しい タブで ひらく。ひらけない ときは、今までの えらぶ 画面を 出す
+    const openCam = () => {
+      setMsg('');
+      let w = null;
+      try { w = window.open(CAM_URL + '#o=' + encodeURIComponent(location.origin), '_blank'); } catch (err) { w = null; }
+      if (!w) { camRef.current.click(); return; }
+      setMsg('カメラの がめんで しゃしんを とってね。');
+    };
+    const useImageRef = useRef(null);
+    useEffect(() => {
+      const onMsg = (e) => {
+        if (e.origin !== CAM_ORIGIN || !e.data) return;
+        if (e.data.type === 'kt-photo-cancel') { setMsg(''); return; }
+        if (e.data.type !== 'kt-photo') return;
+        const im = e.data.image;
+        if (typeof im !== 'string' || im.indexOf('data:image/jpeg;base64,') !== 0 || im.length > 3000000) return;
+        if (useImageRef.current) useImageRef.current(im);
+      };
+      window.addEventListener('message', onMsg);
+      return () => window.removeEventListener('message', onMsg);
+    }, []);
+    const useImage = async (image) => {
+      if (d.step !== 'rule') return;
       setMsg('');
       const base = { id: uid(), image, basho: '', kanji: '', yomi: '', imi: '', wrong: [], aiYomi: '', aiImi: '', items: [], hito: false };
       if (!settings.ai || !settings.hasKey) { setDraft({ ...base, step: 'card', manual: true }); return; }
@@ -482,6 +510,7 @@
       if (next.hito) setDraft({ ...next, step: 'hito' });
       else setDraft(afterRead(next));
     };
+    useImageRef.current = useImage;
     const pick = (base, it) => ({ ...base, step: 'card', manual: false, kanji: it.kanji, yomi: it.yomi, imi: it.imi, wrong: it.wrong || [], aiYomi: it.yomi, aiImi: it.imi });
     const afterRead = (base) => {
       if (!base.items.length) return { ...base, step: 'card', manual: true, unread: true };
@@ -515,7 +544,7 @@
           <div>❌ ひとの かお　❌ なまえ</div>
         </div>
         <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button className="btn orange big" onClick={() => camRef.current.click()}>📷 しゃしんを とる</button>
+          <button className="btn orange big" onClick={openCam}>📷 しゃしんを とる</button>
           <button className="btn big" onClick={() => fileRef.current.click()}>🖼 とった しゃしんを えらぶ</button>
         </div>
         <div style={{ minHeight: '2rem', color: '#b45309', fontWeight: 700, fontSize: '1.3rem' }}>{msg}</div>
