@@ -136,14 +136,15 @@ ul.tight,ol.tight{margin:4px 0;padding-left:1.3em}
 .pdfv .pgs{padding:16px;display:flex;flex-direction:column;gap:16px;align-items:center}
 .pdfv .meas{position:absolute;left:-9999px;top:0;visibility:hidden}
 .pg{width:210mm;height:296.8mm;background:#fff;position:relative;overflow:hidden;box-sizing:border-box;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.pgin{position:absolute;top:15mm;bottom:17mm;left:15mm;right:15mm;writing-mode:vertical-rl;font-size:15pt;line-height:1.7;overflow:hidden}
+.pgin{position:absolute;top:15mm;bottom:17mm;left:12mm;right:12mm;writing-mode:vertical-rl;font-size:15pt;line-height:1.6;overflow:hidden}
 .pgno{position:absolute;bottom:7mm;left:0;right:0;text-align:center;font-size:10pt;color:#555}
 .vh{font-weight:bold;font-size:21pt;line-height:1.5;padding:0 2mm;margin-left:4mm;border-left:1.2mm solid #b0362c;height:100%;box-sizing:border-box}
 .vh small{font-size:13pt;font-weight:normal}
 .vl{padding-inline-start:6.4em;text-indent:-6.4em;margin-left:1.2mm;height:100%;box-sizing:border-box}
 .vw{display:inline-block;min-inline-size:6.4em;box-sizing:border-box;padding-inline-end:.5em;text-indent:0;font-weight:bold}
 .vw>.nr{font-size:.62em;font-weight:normal}
-.vl.act,.vl.pic,.vl.bgm{padding-inline-start:3em;text-indent:0;font-size:12pt;color:#444}
+.vl.act,.vl.pic,.vl.bgm{padding-inline-start:3em;text-indent:0;font-size:12.5pt;color:#444}
+.pgin rt{font-size:.5em;font-weight:normal}
 .vl.pic,.vl.bgm{background:#f1eee4}
 .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 .cov{position:absolute;inset:14mm;border:1.2mm solid #b0362c;border-radius:5mm;display:flex;flex-direction:column;align-items:center;padding:12mm 12mm 10mm;box-sizing:border-box;text-align:center}
@@ -1395,13 +1396,27 @@ async function makeDocx(st, box){
   return D.Packer.toBlob(doc);
 }
 /* たてがきの 台本（A4たて）。印刷の画面から PDF に 保存する。形は、セリフ＝役の名前（太字）＋ことば、ト書き＝字下げして小さく、場面ごとに 新しいページ */
+/* 台本に出る漢字の ふりがな。[さがす ことば, ふりがなを つける 文字の数, よみ]。長い ことばを 先に 書く */
+const FURI = [
+  ['修行場',3,'しゅぎょうば'],['修行',2,'しゅぎょう'],['忍者',2,'にんじゃ'],['巻物',2,'まきもの'],['金色',2,'きんいろ'],['国語',2,'こくご'],['画面',2,'がめん'],
+  ['算数',2,'さんすう'],['四角',2,'しかく'],['九九',2,'くく'],['暗唱',2,'あんしょう'],['音楽',2,'おんがく'],['音符',2,'おんぷ'],['先生',2,'せんせい'],['全部',2,'ぜんぶ'],
+  ['体育',2,'たいいく'],['代表',2,'だいひょう'],['合奏',2,'がっそう'],['合唱',2,'がっしょう'],['未定',2,'みてい'],['光る',1,'ひか'],['分か',1,'わ'],
+  ['夜',1,'よる'],['空',1,'そら'],['光',1,'ひかり'],['降',1,'お'],['上',1,'うえ'],['星',1,'ほし'],['中',1,'なか'],['札',1,'ふだ'],['浮',1,'う'],['取',1,'と'],['映',1,'うつ'],
+  ['小',1,'ちい'],['読',1,'よ'],['曲',1,'きょく'],['絵',1,'え'],['飛',1,'と'],['叩',1,'たた'],['回',1,'かい'],['人',1,'ひと'],['合',1,'あ'],['各',1,'かく'],['道',1,'みち'],['分',1,'ふん'],['半',1,'はん']
+];
+const FURI_RE = new RegExp('('+FURI.map(f=>f[0]).join('|')+'|[0-9]+)');
 function tcy(text){
-  return text.split(/(\d+)/).map((p,i)=> /^\d{1,2}$/.test(p) ? <span key={i} className="tcy">{p}</span> : p);
+  return text.split(FURI_RE).map((p,i)=>{
+    if(/^\d{1,2}$/.test(p)) return <span key={i} className="tcy">{p}</span>;
+    const f = FURI.find(x=>x[0]===p);
+    if(f) return <React.Fragment key={i}><ruby>{p.slice(0,f[1])}<rt>{f[2]}</rt></ruby>{p.slice(f[1])}</React.Fragment>;
+    return p;
+  });
 }
 function VItem({it}){
   if(it.h) return <div className="vh">{tcy(String(it.h.no))}　{it.h.name}<small>（{tcy(it.h.time)}）</small></div>;
   const l = it.l;
-  if(l[0]==='pic' || l[0]==='bgm' || l[0]==='act') return <div className={'vl '+l[0]}>{l[0]==='act' ? (it.who==='みんな'?'':it.who+'　') : it.who}{tcy(it.tx)}</div>;
+  if(l[0]==='pic' || l[0]==='bgm' || l[0]==='act') return <div className={'vl '+l[0]}>{l[0]==='act' ? (it.who==='みんな'?'':it.who+'　') : tcy(it.who)}{tcy(it.tx)}</div>;
   return <div className={'vl '+l[0]}><span className="vw">{it.who.split(' ').map((p,i)=><span key={i} className={p==='ナレーション'?'nr':null}>{tcy(p)}</span>)}</span>{tcy(it.tx)}</div>;
 }
 function PdfDaihon({st, onClose}){
