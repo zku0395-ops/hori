@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ペータせんせいの おはなし えほんやさん</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <style>
+    :root { --cream:#FFF8E7; --paper:#FFFDF6; --brown:#5B3A1E; --line:#C9A46A; --orange:#F2A23A; --orange-d:#B86F12; --green:#4E9B5E; --green-d:#2F6E3D; --blue:#3E7CB1; --red:#D9534F; --gray:#B8AE9C; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: 'BIZ UDPGothic', 'BIZ UDGothic', 'Yu Gothic', 'Meiryo', sans-serif; background: var(--cream); color: var(--brown); overflow: hidden; user-select: none; }
+    #root { height: 100%; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+    .scr { height: 100%; display: flex; flex-direction: column; padding: .5rem .75rem; gap: .5rem; }
+    .scroll { overflow-y: auto; }
+    .btn { background: #fff; border: 2px solid var(--line); border-bottom-width: 6px; border-radius: 14px; padding: .5rem 1.1rem; font-size: 1.25rem; font-weight: 700; line-height: 1.3; transition: transform .05s; }
+    .btn:active { transform: translateY(3px); border-bottom-width: 3px; margin-top: 3px; }
+    .btn.go { background: var(--orange); border-color: var(--orange-d); color: #3A2208; }
+    .btn.ok { background: #BFE6C6; border-color: var(--green-d); color: #173E20; }
+    .btn.sm { font-size: 1rem; padding: .3rem .7rem; border-bottom-width: 4px; border-radius: 10px; }
+    .btn.glow { animation: glow 1s infinite; }
+    .btn[disabled] { opacity: .45; }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 0 0 rgba(242,162,58,.9); } 50% { box-shadow: 0 0 0 10px rgba(242,162,58,0); } }
+    @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    @keyframes blink { 50% { opacity: 0; } }
+    /* ペータせんせいの ことば */
+    .peta { display: flex; align-items: center; gap: .6rem; min-height: 4.2rem; }
+    .peta .face { width: 4.2rem; height: 4.2rem; flex: none; border-radius: 50%; background: #FCE3B6; border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; overflow: hidden; padding: 0; }
+    .peta .face img { width: 100%; height: 100%; object-fit: contain; }
+    .peta .say { flex: 1; background: #fff; border: 3px solid var(--line); border-radius: 16px; padding: .45rem .9rem; font-size: 1.3rem; font-weight: 700; line-height: 1.5; position: relative; }
+    .peta .say:before { content: ''; position: absolute; left: -12px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-right-color: var(--line); border-left: 0; }
+    /* なまえ */
+    .names { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; align-content: center; flex: 1; }
+    .names .btn { font-size: 1.8rem; min-width: 11rem; padding: 1rem 1.4rem; }
+    /* ほんだな */
+    .shelf { background: #E9C98F; border: 4px solid #A9773A; border-radius: 14px; padding: .4rem .6rem .5rem; }
+    .shelf h3 { margin: 0 0 .3rem; font-size: 1.1rem; }
+    .books { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; }
+    .book { background: var(--paper); border: 3px solid #A9773A; border-bottom-width: 7px; border-radius: 10px 14px 14px 10px; padding: .3rem; display: flex; flex-direction: column; align-items: center; gap: .15rem; min-height: 6.6rem; position: relative; border-left: 10px solid #C4553B; }
+    .book:active { transform: translateY(3px); }
+    .book .cv { height: 3.6rem; width: 3.6rem; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; border-radius: 8px; overflow: hidden; }
+    .book .cv img { width: 100%; height: 100%; object-fit: cover; }
+    .book .tt { font-size: .95rem; font-weight: 700; text-align: center; line-height: 1.25; }
+    .book.lock { background: #DDD3C0; border-color: #A79C88; border-left-color: #8C8372; color: #7B705E; }
+    .book.done { border-left-color: var(--green); }
+    .book.next { animation: glow 1.4s infinite; }
+    .book .st { position: absolute; top: -8px; right: -6px; font-size: 1.5rem; }
+    /* ならべる・かく（たて書き。右から 左へ） */
+    .cols { flex: 1; min-height: 0; display: flex; flex-direction: row-reverse; gap: .6rem; justify-content: center; }
+    .col { flex: 1; max-width: 22rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+    .num { font-size: 1.2rem; font-weight: 700; background: var(--brown); color: #fff; border-radius: 50%; width: 1.9rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; flex: none; }
+    .pic { height: 21vh; min-height: 6rem; aspect-ratio: 1; border-radius: 10px; border: 3px solid var(--line); background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 2rem; padding: 0; flex: none; }
+    .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pic.big { height: 30vh; }
+    .kbmode .pic { height: 15vh; min-height: 5rem; }
+    .kbmode .peta { min-height: 3.4rem; } .kbmode .peta .face { width: 3.4rem; height: 3.4rem; } .kbmode .peta .say { font-size: 1.15rem; padding: .3rem .8rem; }
+    .writing .col.act { flex: 2.2; max-width: 34rem; }
+    .writing .col.act .pic { height: 28vh; }
+    .kbmode .col.act .pic { height: 15vh; }
+    .slot { border-style: dashed; background: #FBF1D8; color: var(--gray); }
+    .slot.ok { border-style: solid; border-color: var(--green); border-width: 5px; }
+    .slot.bad { animation: shake .3s 2; }
+    .pic.hl { border-color: var(--orange); border-width: 6px; animation: glow 1s infinite; }
+    .tray { display: flex; gap: 1rem; justify-content: center; align-items: center; min-height: 23vh; background: #F6E7C3; border-radius: 14px; padding: .5rem; flex-wrap: wrap; }
+    .wbox { flex: 1; min-height: 0; width: 100%; background: #fff; border: 3px solid var(--line); border-radius: 10px; padding: .5rem .4rem; writing-mode: vertical-rl; font-size: 1.5rem; line-height: 1.75; font-weight: 700; overflow: auto; text-align: start; word-break: keep-all; overflow-wrap: anywhere; }
+    .n4 .wbox { font-size: 1.3rem; }
+    .wbox.on { border-color: var(--orange); border-width: 5px; background: #FFFCF2; }
+    .wbox.off { color: #7B6A55; background: #F7F1E3; }
+    .writing .wbox.off { font-size: 1.1rem; }
+    .wbox.rei { background: #EAF4FB; border-color: var(--blue); color: #1F4A6B; }
+    .lab { font-size: .9rem; font-weight: 700; }
+    .blank { display: inline-block; min-height: 3.6em; border: 2px dashed var(--line); border-radius: 8px; padding: .2em 0; margin: .15em 0; background: #FFF3D6; vertical-align: top; }
+    .blank.on { border: 3px solid var(--orange); background: #FFE7B0; }
+    .blank.fill { border-style: solid; background: #E3F3E6; border-color: var(--green); }
+    .caret { display: inline-block; height: 3px; width: 1em; background: var(--red); animation: blink 1s steps(1) infinite; vertical-align: top; }
+    .tgc { color: var(--blue); }
+    .vin { writing-mode: vertical-rl; font: inherit; color: inherit; border: 3px solid var(--orange); border-radius: 8px; background: #FFF3D6; padding: .2em 0; margin: .15em 0; height: 7em; width: 1.9em; vertical-align: top; }
+    textarea.vin { height: 100%; width: 100%; margin: 0; border: 0; background: transparent; resize: none; outline: none; }
+    .panel { background: #F6E7C3; border-radius: 14px; padding: .4rem 4rem .4rem .5rem; }
+    .bank { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; align-items: center; min-height: 4.4rem; }
+    .bank .btn { font-size: 1.4rem; }
+    .bank .btn.x { opacity: .3; pointer-events: none; }
+    .tgrow { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: 1rem; font-weight: 700; }
+    .tgrow .btn.sel { background: #CFE3F3; border-color: var(--blue); }
+    .kb { display: grid; grid-template-columns: 1.4fr repeat(11, 1fr); gap: 4px; direction: ltr; }
+    .kb button { font-family: inherit; font-size: 1.25rem; font-weight: 700; height: 2.05rem; background: #fff; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 8px; padding: 0; color: var(--brown); }
+    .kb button:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .kb button.fn { background: #FBD9A0; font-size: 1rem; }
+    .kb button.del { background: #F6C3BF; grid-row: span 2; height: auto; }
+    .kb .none { visibility: hidden; }
+    .bar { display: flex; gap: .6rem; align-items: center; }
+    .sp { flex: 1; }
+    /* ごほうび */
+    .reward { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
+    .cover { width: 17rem; background: #fff; border: 5px solid #A9773A; border-left: 22px solid var(--green); border-radius: 8px 18px 18px 8px; padding: 1rem; text-align: center; animation: pop .6s; box-shadow: 6px 8px 0 rgba(91,58,30,.25); position: relative; }
+    .cover img { width: 100%; border-radius: 8px; }
+    .cover h2 { margin: .4rem 0 .2rem; font-size: 1.5rem; }
+    .cover .st { position: absolute; top: -18px; right: -16px; font-size: 3.2rem; animation: pop .8s; }
+    /* はこ（かくにん・あんしょうばんごう） */
+    .ov { position: fixed; inset: 0; background: rgba(60,40,20,.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+    .box { background: var(--paper); border: 4px solid var(--line); border-radius: 18px; padding: 1.2rem; max-width: 30rem; width: 92%; text-align: center; }
+    .box p { font-size: 1.35rem; font-weight: 700; line-height: 1.6; margin: .2rem 0 1rem; }
+    .pinpad { display: grid; grid-template-columns: repeat(3, 4.6rem); gap: .5rem; justify-content: center; }
+    .pinpad .btn { font-size: 1.6rem; padding: .5rem 0; }
+    .dots { font-size: 2rem; letter-spacing: .5rem; height: 2.6rem; }
+    .fs { position: fixed; right: .5rem; bottom: .5rem; z-index: 40; width: 3rem; height: 3rem; border-radius: 12px; border: 2px solid var(--line); border-bottom-width: 5px; background: #fff; font-size: 1.4rem; padding: 0; }
+    .gear { background: transparent; border: 0; font-size: .95rem; color: #9A8466; padding: .3rem .5rem; }
+    /* せんせい */
+    .tch { height: 100%; overflow: auto; padding: 1rem; user-select: text; background: #F4F1EA; }
+    .tch h2 { margin: .2rem 0 .6rem; } .tch h3 { margin: 1rem 0 .4rem; }
+    .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .tabs .btn.sel { background: var(--orange); }
+    .tch table { border-collapse: collapse; background: #fff; width: 100%; font-size: .95rem; }
+    .tch th, .tch td { border: 1px solid #C9BFA9; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+    .tch th { background: #FDE9B8; white-space: nowrap; }
+    .tch select, .tch input { font: inherit; padding: .25rem .4rem; }
+    .tch .note { font-size: .9rem; color: #6B5A45; }
+    .warnc { background: #FECACA; } .midc { background: #FEF08A; }
+    .trial { position: fixed; left: 50%; transform: translateX(-50%); top: 0; font-size: .8rem; background: #FFE08A; border-radius: 8px; padding: .15rem .5rem; z-index: 30; }
+    .loading { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; gap: 1rem; }
+  </style>
+</head>
+<body>
+  <div id="root"><div class="loading"><div style="font-size:3rem">📚</div>よみこみちゅう…</div></div>
+  <script>
+    (function () {
+      var h = location.hostname, local = location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h.indexOf('github.io') >= 0;
+      window.EHON_BASE = local ? '' : 'https:' + '/' + '/zku0395-ops.github.io/hori/ehonya/';
+      window.EHON_READY = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = window.EHON_BASE + 'data.js?v=1';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    })();
+  </script>
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useRef } = React;
+    const APP_VERSION = '1.0';
+    const BASE = window.EHON_BASE;
+    const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+    const LS = {
+      get(k, d) { try { const v = localStorage.getItem('ehonya_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem('ehonya_' + k, JSON.stringify(v)); } catch (e) {} },
+    };
+    const LOG_HEADER = ['日時', 'なまえ', 'おはなし', 'ばめん', 'しえん', 'まちがい', 'ヒント', 'まちがえた ことば', 'つなぎことば', 'かいた ぶん', 'びょう', 'ID'];
+    const SUP_NAME = { 1: 'カード', 2: 'かきだし', 3: 'じぶんで' };
+    const STICKERS = ['⭐', '🌟', '🌈', '🍀', '🌸', '🎀', '🍎', '🐟', '🧶', '🔔', '🎵', '🍩', '🌻', '🦋', '🏅'];
+    const TITLES = [[15, 'えほんやさんの てんちょう'], [10, 'えほん はかせ'], [5, 'えほん めいじん'], [1, 'えほん づくりの たまご']];
+
+    // ---------- こえ・おと ----------
+    const Speech = {
+      ok: 'speechSynthesis' in window, voice: null, rate: 0.8,
+      pick() { if (!this.ok) return; const vs = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('ja')); this.voice = vs.find(v => /Google/.test(v.name)) || vs[0] || null; },
+      say(t) { if (!this.ok || !t) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).split('　').join(' ')); u.lang = 'ja-JP'; u.rate = this.rate; if (this.voice) u.voice = this.voice; setTimeout(() => speechSynthesis.speak(u), 60); } catch (e) {} },
+      stop() { try { this.ok && speechSynthesis.cancel(); } catch (e) {} },
+    };
+    if (Speech.ok) { Speech.pick(); speechSynthesis.onvoiceschanged = () => Speech.pick(); }
+    const Sound = {
+      on: true, ctx: null,
+      tone(fs, d, v) { if (!this.on) return; try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); const c = this.ctx; fs.forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v || .12, c.currentTime + i * d); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + i * d + d * 1.6); o.connect(g); g.connect(c.destination); o.start(c.currentTime + i * d); o.stop(c.currentTime + i * d + d * 1.7); }); } catch (e) {} },
+      tap() { this.tone([660], .06, .06); }, ok() { this.tone([660, 880], .12); }, miss() { this.tone([330], .16, .06); }, fan() { this.tone([523, 659, 784, 1047], .14); },
+    };
+
+    // ---------- サーバー（Apps Script）。ないときは この たんまつの 中で まねを する ----------
+    function aggregate(rows) {
+      const out = {};
+      rows.forEach(r => {
+        const name = String(r[1]).trim(), story = String(r[2]).trim(), scene = String(r[3]).trim();
+        if (!name || !story) return;
+        const st = out[name] || (out[name] = {});
+        const g = st[story] || (st[story] = { n: 0, last: '', order: [0, 0], card: 0, words: {}, sup: '', texts: {}, tg: {} });
+        const day = String(r[0]).slice(0, 10); if (day > g.last) g.last = day;
+        if (scene === 'ならべ') { g.n++; g.order[0] += Number(r[5]) || 0; g.order[1] += Number(r[6]) || 0; return; }
+        g.card += Number(r[5]) || 0; g.sup = String(r[4] || '');
+        String(r[7] || '').split('・').forEach(w => { if (w) g.words[w] = (g.words[w] || 0) + 1; });
+        g.texts[scene] = String(r[9] || ''); g.tg[scene] = String(r[8] || '');
+      });
+      return out;
+    }
+    const DEF_SET = { rate: 0.8, font: 1, sup: 1, inp: 1, sound: true };
+    const Mock = {
+      roster() { return LS.get('m_roster', [['たろう', ''], ['はなこ', ''], ['れい', '']]); },
+      getInitData() { return { students: this.roster().map(r => r[0]), settings: Object.assign({}, DEF_SET, LS.get('m_set', {})) }; },
+      getStudent(name) { const r = this.roster().find(r => r[0] === name); if (!r) throw new Error('no'); return r[1]; },
+      saveResult(p) {
+        const ro = this.roster(), r = ro.find(r => r[0] === p.name); if (!r) return { ok: false };
+        if (p.progress) { let o = {}, n = {}; try { o = JSON.parse(r[1] || '{}'); n = JSON.parse(p.progress); } catch (e) {} if (!o.t || (n.t || 0) >= o.t) { if (o.flagT && o.flagT > (n.t || 0)) ['sup', 'inp', 'openTo', 'flagT'].forEach(k => n[k] = o[k]); r[1] = JSON.stringify(n); LS.set('m_roster', ro); } }
+        const log = LS.get('m_log', []), known = {}; log.forEach(x => known[x[11]] = 1);
+        (p.records || []).forEach(x => { if (x.id && !known[x.id]) log.push([new Date(x.time || Date.now()).toISOString().slice(0, 16).replace('T', ' '), p.name, x.story, x.scene, x.sup, x.miss || 0, x.hint || 0, x.words || '', x.tg || '', x.text || '', x.secs || 0, x.id]); });
+        LS.set('m_log', log); return { ok: true };
+      },
+      pin() { return LS.get('m_pin', '1234'); },
+      getTeacherData(pin) { if (pin !== this.pin()) return { ok: false }; const agg = aggregate(LS.get('m_log', [])); return { ok: true, isDefaultPin: pin === '1234', settings: this.getInitData().settings, students: this.roster().map(r => ({ name: r[0], progress: r[1], stories: agg[r[0]] || {} })) }; },
+      setFlag(pin, name, key, value) { if (pin !== this.pin()) return { ok: false }; const ro = this.roster(), r = ro.find(r => r[0] === name); if (!r) return { ok: false }; let p = {}; try { p = JSON.parse(r[1] || '{}'); } catch (e) {} p[key] = Number(value) || 0; p.flagT = p.t = Date.now(); r[1] = JSON.stringify(p); LS.set('m_roster', ro); return { ok: true, progress: r[1] }; },
+      saveSettings(pin, s) { if (pin !== this.pin()) return { ok: false }; const o = Object.assign({}, LS.get('m_set', {})); ['rate', 'font', 'sup', 'inp', 'sound'].forEach(k => { if (s[k] !== undefined) o[k] = s[k]; }); LS.set('m_set', o); if (s.newPin && /^\d{4}$/.test(s.newPin)) LS.set('m_pin', s.newPin); return { ok: true }; },
+      getLogRows(pin) { if (pin !== this.pin()) return { ok: false }; return { ok: true, rows: [LOG_HEADER].concat(LS.get('m_log', [])) }; },
+      getBackup(pin) { if (pin !== this.pin()) return { ok: false }; return { ok: true, data: { app: 'ehonya', time: new Date().toISOString(), roster: this.roster(), settings: this.getInitData().settings } }; },
+      restoreBackup(pin, d) { if (pin !== this.pin() || !d || d.app !== 'ehonya') return { ok: false }; const ro = this.roster(); (d.roster || []).forEach(x => { const r = ro.find(r => r[0] === x[0]); if (r) r[1] = x[1]; else ro.push([x[0], x[1]]); }); LS.set('m_roster', ro); return { ok: true }; },
+      clearRecords(pin, name) { if (pin !== this.pin()) return { ok: false }; LS.set('m_log', LS.get('m_log', []).filter(r => name && r[1] !== name)); const ro = this.roster(), now = Date.now(); ro.forEach(r => { if (name && r[0] !== name) return; let o = {}; try { o = JSON.parse(r[1] || '{}'); } catch (e) {} r[1] = JSON.stringify({ t: now, flagT: now, sup: o.sup || 0, inp: o.inp || 0, openTo: o.openTo || 0 }); }); LS.set('m_roster', ro); return { ok: true }; },
+    };
+    function call(fn, ...args) {
+      if (HAS_GAS) return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args));
+      return new Promise((resolve, reject) => setTimeout(() => { try { resolve(Mock[fn](...args)); } catch (e) { reject(e); } }, 150));
+    }
+
+    // ---------- おはなしの どうぐ ----------
+    const DATA = () => window.EHON_DATA;
+    const storyLabel = (s) => { const same = DATA().stories.filter(x => x.n === s.n); return s.n + '-' + (same.indexOf(s) + 1) + ' ' + s.title; };
+    const parseFr = (fr) => { const out = []; fr.split('{').forEach((seg, i) => { if (i === 0) { if (seg) out.push({ t: seg }); return; } const j = seg.indexOf('}'); out.push({ b: seg.slice(0, j) }); if (seg.slice(j + 1)) out.push({ t: seg.slice(j + 1) }); }); return out; };
+    const reiOf = (c) => c.fr.split('{').join('').split('}').join('');
+    const reiFull = (c) => (c.tg ? c.tg + ' ' : '') + reiOf(c);
+    const blanksOf = (c) => parseFr(c.fr).filter(p => p.b !== undefined).map(p => p.b);
+    const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const imgUrl = (name) => BASE + 'img/' + name + '.webp';
+    function Img({ name, alt, fallback }) {
+      const [bad, setBad] = useState(false);
+      if (bad) return <span>{fallback || '🖼️'}</span>;
+      return <img src={imgUrl(name)} alt={alt || ''} draggable="false" onError={() => setBad(true)} />;
+    }
+    function sentenceOf(story, ses, ci, noTg) {
+      const c = story.cards[ci], tx = ses.texts[ci] || [];
+      let s;
+      if (ses.mode === 3) s = tx[0] || '';
+      else { let bi = 0; s = parseFr(c.fr).map(p => p.t !== undefined ? p.t : (tx[bi++] || '')).join(''); }
+      const tg = ses.tg[ci];
+      return (!noTg && tg ? tg + ' ' : '') + s;
+    }
+    const cardDone = (story, ses, ci) => { const tx = ses.texts[ci] || []; return ses.mode === 3 ? !!(tx[0] || '').trim() : blanksOf(story.cards[ci]).every((b, i) => (tx[i] || '').trim()); };
+
+    // ---------- 50音ボード ----------
+    const KANA_COLS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や ゆ よ', 'らりるれろ', 'わをんー ', '、。「」？'];
+    const DAKU = { 'か': 'が', 'き': 'ぎ', 'く': 'ぐ', 'け': 'げ', 'こ': 'ご', 'さ': 'ざ', 'し': 'じ', 'す': 'ず', 'せ': 'ぜ', 'そ': 'ぞ', 'た': 'だ', 'ち': 'ぢ', 'つ': 'づ', 'て': 'で', 'と': 'ど', 'は': 'ば', 'ひ': 'び', 'ふ': 'ぶ', 'へ': 'べ', 'ほ': 'ぼ', 'ば': 'ぱ', 'び': 'ぴ', 'ぶ': 'ぷ', 'べ': 'ぺ', 'ぼ': 'ぽ', 'ぱ': 'は', 'ぴ': 'ひ', 'ぷ': 'ふ', 'ぺ': 'へ', 'ぽ': 'ほ', 'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ', 'ざ': 'さ', 'じ': 'し', 'ず': 'す', 'ぜ': 'せ', 'ぞ': 'そ', 'だ': 'た', 'ぢ': 'ち', 'づ': 'つ', 'で': 'て', 'ど': 'と', 'う': 'ゔ', 'ゔ': 'う' };
+    const SMALL = { 'あ': 'ぁ', 'い': 'ぃ', 'う': 'ぅ', 'え': 'ぇ', 'お': 'ぉ', 'つ': 'っ', 'や': 'ゃ', 'ゆ': 'ゅ', 'よ': 'ょ', 'わ': 'ゎ' };
+    Object.keys(SMALL).forEach(k => SMALL[SMALL[k]] = k);
+    const toKata = (s) => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+    const toHira = (s) => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
+    function mapLast(text, table) {
+      if (!text) return text;
+      const last = text.slice(-1), isK = /[ァ-ヶ]/.test(last), h = isK ? toHira(last) : last, m = table[h];
+      return m ? text.slice(0, -1) + (isK ? toKata(m) : m) : text;
+    }
+    function KanaBoard({ onKey }) {
+      const [kata, setKata] = useState(false);
+      const cells = [];
+      for (let r = 0; r < 5; r++) {
+        // 左はしは はたらきの ボタン。その右に「、。」の れつ、わ・ら…あ（あ行が いちばん 右）
+        if (r === 0) cells.push(<button key="f0" className="fn" onClick={() => onKey('daku')}>゛゜</button>);
+        if (r === 1) cells.push(<button key="f1" className="fn" onClick={() => onKey('small')}>ちいさく</button>);
+        if (r === 2) cells.push(<button key="f2" className="fn" onClick={() => { Sound.tap(); setKata(!kata); }}>{kata ? 'ひらがな' : 'カタカナ'}</button>);
+        if (r === 3) cells.push(<button key="f3" className="fn del" onClick={() => onKey('del')}>けす</button>);
+        for (let c = KANA_COLS.length - 1; c >= 0; c--) {
+          let ch = KANA_COLS[c][r];
+          if (c === 9 && r === 4) { cells.push(<button key={c + '-' + r} className="fn" onClick={() => onKey(' ')}>あける</button>); continue; }
+          if (ch === ' ') { cells.push(<button key={c + '-' + r} className="none" tabIndex="-1"></button>); continue; }
+          if (kata && c < 10) ch = toKata(ch);
+          cells.push(<button key={c + '-' + r} onClick={() => onKey(ch)}>{ch}</button>);
+        }
+      }
+      return <div className="kb">{cells}</div>;
+    }
+
+    // ---------- アプリ ----------
+    function App() {
+      const [scr, setScr] = useState('load');
+      const [students, setStudents] = useState([]);
+      const [settings, setSettings] = useState(DEF_SET);
+      const [name, setName] = useState('');
+      const [prog, setProg] = useState({});
+      const [ses, setSes] = useState(null);
+      const [msg, setMsg] = useState('');
+      const [face, setFace] = useState(1);
+      const [ask, setAsk] = useState(null);
+      const [pinOpen, setPinOpen] = useState(false);
+      const [pin, setPin] = useState('');
+      const [pinErr, setPinErr] = useState('');
+      const [tch, setTch] = useState(null);
+      const [busy, setBusy] = useState('');
+      const [err, setErr] = useState('');
+      const [bookId, setBookId] = useState('');
+      const [showRei, setShowRei] = useState(false);
+      const [last, setLast] = useState(null);
+      const [bad, setBad] = useState([]);
+      const [warn, setWarn] = useState(-1);
+      const progRef = useRef(prog); progRef.current = prog;
+      const lockRef = useRef(false);
+
+      const say = (t, f) => { setMsg(t); setFace(f || 1); Speech.say(t); };
+      const story = ses ? DATA().stories.find(s => s.id === ses.id) : null;
+      const effSup = prog.sup || settings.sup || 1, effInp = prog.inp || settings.inp || 1;
+
+      // はじめの よみこみ
+      useEffect(() => {
+        Promise.all([window.EHON_READY, call('getInitData')]).then(([_, d]) => {
+          setStudents(d.students || []); applySettings(d.settings || DEF_SET); setScr('names');
+          flushQueue();
+        }).catch(() => setErr('よみこめませんでした。インターネットを たしかめて、もういちど ひらいて ください。'));
+        const on = () => flushQueue();
+        window.addEventListener('online', on);
+        return () => window.removeEventListener('online', on);
+      }, []);
+      function applySettings(s) { s = Object.assign({}, DEF_SET, s); setSettings(s); Speech.rate = s.rate; Sound.on = s.sound !== false; document.documentElement.style.fontSize = (16 * (s.font || 1)) + 'px'; }
+
+      // きろくを おくる（おくれなかった ものは ためて おき、あとで おくりなおす）
+      function flushQueue() {
+        const q = LS.get('queue', []); if (!q.length) return;
+        const p = q[0];
+        call('saveResult', p).then(r => { const q2 = LS.get('queue', []).filter(x => x.qid !== p.qid); LS.set('queue', q2); if (q2.length) flushQueue(); }).catch(() => {});
+      }
+      function send(p, records) {
+        const q = LS.get('queue', []);
+        q.push({ qid: Date.now() + '-' + Math.random().toString(36).slice(2, 7), name, time: Date.now(), progress: JSON.stringify(p), records: records || [] });
+        LS.set('queue', q.slice(-60)); flushQueue();
+      }
+      function saveProg(p, records, toServer) {
+        p = Object.assign({}, p, { t: Date.now() });
+        setProg(p); LS.set('p_' + name, p);
+        if (toServer) send(p, records);
+        return p;
+      }
+      // いまの ばめんを この たんまつに おぼえて おく（つづきから）
+      useEffect(() => { if (!name || !ses || scr === 'reward') return; const p = Object.assign({}, progRef.current, { cur: ses, t: Date.now() }); setProg(p); LS.set('p_' + name, p); }, [ses]);
+
+      function pickName(n) {
+        if (lockRef.current) return; lockRef.current = true; setBusy('よみこみちゅう…');
+        call('getStudent', n).then(str => {
+          let sv = {}; try { sv = JSON.parse(str || '{}') || {}; } catch (e) {}
+          const lc = LS.get('p_' + n, {});
+          let p = (lc.t || 0) > (sv.t || 0) ? lc : sv;
+          p = Object.assign({ done: {} }, p, { sup: sv.sup || 0, inp: sv.inp || 0, openTo: sv.openTo || 0, flagT: sv.flagT || 0 });
+          if (!p.done) p.done = {};
+          setName(n); setProg(p); goHome(p, n);
+        }).catch(() => setErr('なまえが よみこめませんでした。もういちど おして ください。')).then(() => { lockRef.current = false; setBusy(''); });
+      }
+      function goHome(p, n) {
+        Speech.stop(); setSes(null); setShowRei(false); setScr('home'); window.scrollTo(0, 0);
+        const c = Object.keys((p || prog).done || {}).length;
+        say(c === 0 ? 'いらっしゃい。えを ならべて、おはなしを つくろう。ひかって いる ほんを おしてね。' : (p || prog).cur ? 'おかえり。つづきから できるよ。' : 'えほんが ' + c + 'さつ できたね。つぎの ほんを えらぼう。', 1);
+      }
+      const isOpen = (s, i) => { const o = prog.openTo || 0; if (o >= 4) return true; if (o === 3 && s.n <= 3) return true; return i === 0 || !!(prog.done || {})[DATA().stories[i - 1].id]; };
+
+      // ---------- おはなしを はじめる ----------
+      function startStory(s) {
+        const idx = s.cards.map((_, i) => i);
+        let tray = shuffle(idx); let guard = 0;
+        while (tray.every((v, i) => v === i) && guard++ < 20) tray = shuffle(idx);
+        const mode = effSup;
+        const ns = { id: s.id, phase: 'order', mode, slots: idx.map(() => null), tray, oMiss: 0, oHint: 0, oLv: 0, hl: -1, at: 0, ab: 0, far: 0,
+          texts: s.cards.map(c => mode === 3 ? [''] : blanksOf(c).map(() => '')), tg: s.cards.map(() => ''),
+          cMiss: s.cards.map(() => 0), cWords: s.cards.map(() => []), cHint: s.cards.map(() => 0), bMiss: 0, hintLv: 0, hintTx: '',
+          bank: s.cards.map(c => shuffle(blanksOf(c).concat(c.dm || []))), dis: {}, t0: Date.now() };
+        setBad([]); setWarn(-1); setSes(ns); setScr('play'); window.scrollTo(0, 0);
+        say('えを おはなしの じゅんばんに ならべよう。' + (s.n === 2 ? 'さいしょは どっちかな。' : 'さいしょは どれかな。'), 1);
+      }
+      function resume() {
+        const c = prog.cur; if (!c) return;
+        setBad([]); setWarn(-1); setSes(c); setScr('play'); window.scrollTo(0, 0);
+        say(c.phase === 'order' ? 'つづきから やろう。えを じゅんばんに ならべてね。' : c.phase === 'read' ? 'できた おはなしを よんで みよう。' : 'つづきから やろう。ひかって いる ところに かいてね。', 1);
+      }
+      const up = (ch) => setSes(s => Object.assign({}, s, typeof ch === 'function' ? ch(s) : ch));
+
+      // ---------- ならべる ----------
+      function tapTray(ci) {
+        Sound.tap();
+        up(s => { const k = s.slots.indexOf(null); if (k < 0) return {}; const slots = s.slots.slice(); slots[k] = ci; return { slots, tray: s.tray.filter(x => x !== ci), hl: -1 }; });
+      }
+      function tapSlot(k) {
+        if (ses.slots[k] == null || ses.slots[k] === k && ses.lock && ses.lock[k]) return;
+        Sound.tap();
+        up(s => { const slots = s.slots.slice(), ci = slots[k]; slots[k] = null; return { slots, tray: s.tray.concat([ci]) }; });
+      }
+      function checkOrder() {
+        if (ses.slots.indexOf(null) >= 0) { say('まだ ならべて いない えが あるよ。したの えを おしてね。', 3); return; }
+        const wrong = ses.slots.map((c, k) => c !== k);
+        if (!wrong.some(Boolean)) {
+          Sound.ok();
+          up({ phase: 'write', at: 0, ab: 0, lock: null, hl: -1 });
+          say('せいかい！ じゅんばんに ならんだね。つぎは、えを 見て ぶんを かこう。' + writeGuide(ses.mode), 2);
+          return;
+        }
+        Sound.miss(); setBad(wrong.map((w, k) => w ? k : -1).filter(k => k >= 0)); setTimeout(() => setBad([]), 700);
+        const miss = ses.oMiss + 1, firstWrong = wrong.indexOf(true);
+        setTimeout(() => up(s => { const slots = s.slots.slice(), back = []; const lock = slots.map((c, k) => c === k); slots.forEach((c, k) => { if (c !== k) { back.push(c); slots[k] = null; } }); return { slots, tray: s.tray.concat(shuffle(back)), oMiss: miss, lock }; }), 650);
+        if (miss >= 3) { setTimeout(() => orderHint(3), 700); return; }
+        say(firstWrong === 0 ? 'おしい！ おはなしの はじまりは、どの え かな。もういちど 見て みよう。' : 'おしい！ ' + firstWrong + 'ばんめ までは あって いるよ。その つぎに おこった ことは どれかな。', 3);
+      }
+      function orderHint(force) {
+        const s = ses, k = (() => { for (let i = 0; i < story.n; i++) if (s.slots[i] !== i) return i; return 0; })();
+        const lv = force || Math.min(3, (s.oLv || 0) + 1);
+        const c = story.cards[k];
+        if (lv === 1) say('えを よく 見て、さいしょに おこった ことから じゅんばんに かんがえよう。', 3);
+        else if (lv === 2) say((k + 1) + 'ばんめは、「' + c.k + '」え だよ。さがして みよう。', 3);
+        else say((k + 1) + 'ばんめは、ひかって いる え だよ。おして みよう。', 3);
+        up(x => ({ oLv: lv, oHint: Math.max(x.oHint || 0, lv), hl: lv === 3 ? k : -1 }));
+      }
+
+      // ---------- かく ----------
+      const writeGuide = (m) => m === 1 ? 'したの ことばを えらんで、（　）に 入れよう。' : m === 2 ? '（　）に あう ことばを かこう。' : 'じぶんの ことばで かいて みよう。';
+      function setText(ci, bi, v) { up(s => { const texts = s.texts.map(a => a.slice()); texts[ci][bi] = String(v).slice(0, 80); return { texts }; }); setWarn(-1); }
+      function boardKey(k) {
+        Sound.tap();
+        const ci = ses.at, bi = ses.mode === 3 ? 0 : ses.ab, cur = (ses.texts[ci] || [])[bi] || '';
+        let v = cur;
+        if (k === 'del') v = cur.slice(0, -1); else if (k === 'daku') v = mapLast(cur, DAKU); else if (k === 'small') v = mapLast(cur, SMALL);
+        else if (k === ' ') v = cur && cur.slice(-1) !== ' ' ? cur + ' ' : cur; else v = cur + k;
+        setText(ci, bi, v);
+      }
+      function pickWord(w) {
+        const ci = ses.at, ans = blanksOf(story.cards[ci]), bi = ses.ab;
+        if (w === ans[bi]) {
+          Sound.ok();
+          up(s => { const texts = s.texts.map(a => a.slice()); texts[ci][bi] = w; let nb = -1; for (let i = 0; i < ans.length; i++) if (!texts[ci][i]) { nb = i; break; } const dis = Object.assign({}, s.dis); Object.keys(dis).forEach(k => { if (k.indexOf(ci + ':') === 0 && k.indexOf(':ok:') < 0) delete dis[k]; }); dis[ci + ':ok:' + w] = 1; return { texts, ab: nb < 0 ? bi : nb, dis, bMiss: 0, hintLv: 0, hintTx: '' }; });
+          const left = ans.filter((a, i) => i !== bi && !(ses.texts[ci][i])).length;
+          say(left ? 'いいね！ つぎの （　）も えらぼう。' : 'できたね！ ぶんを よんで みよう。「' + sentenceOfAfter(ci, bi, w) + '」', 2);
+          return;
+        }
+        Sound.miss();
+        const bm = (ses.bMiss || 0) + 1;
+        up(s => { const cMiss = s.cMiss.slice(); cMiss[ci]++; const cWords = s.cWords.map(a => a.slice()); cWords[ci].push(w); const dis = Object.assign({}, s.dis); dis[ci + ':' + w] = 1; return { cMiss, cWords, dis, bMiss: bm }; });
+        const isOther = ans.indexOf(w) >= 0;
+        if (bm >= 3) { setTimeout(() => writeHint(3), 300); return; }
+        say(isOther ? '「' + w + '」は、べつの （　）に 入る ことば だよ。ひかって いる （　）には どれが 入るかな。' : 'えを もういちど よく 見て みよう。「' + w + '」かな？', 3);
+      }
+      function sentenceOfAfter(ci, bi, w) { const t = ses.texts.map(a => a.slice()); t[ci][bi] = w; return sentenceOf(story, Object.assign({}, ses, { texts: t }), ci); }
+      function writeHint(force) {
+        const ci = ses.at, c = story.cards[ci], lv = force || Math.min(3, (ses.hintLv || 0) + 1);
+        let tx = '';
+        if (ses.mode === 1) {
+          const a = blanksOf(c)[ses.ab];
+          tx = lv === 1 ? 'この えは「' + c.k + '」え だね。だれが、なにを して いるかな。' : lv === 2 ? 'ひかって いる （　）には、「' + a.slice(0, 1) + '」から はじまる ことばが 入るよ。' : 'こたえは ひかって いる カード だよ。おして みよう。';
+        } else {
+          tx = lv === 1 ? 'この えは「' + c.k + '」え だね。だれが、なにを して いるかな。' : lv === 2 ? (ses.mode === 2 ? 'えの 中の 人や ものの なまえを かんがえて みよう。はじめの （　）は「' + blanksOf(c)[0].slice(0, 1) + '」から はじまるよ。' : 'こんな ふうに かきはじめて みよう。「' + c.fr.split('{')[0] + '…」') : 'れいの ぶんは、「' + reiOf(c) + '」だよ。まねして かいても いいよ。';
+        }
+        up(s => { const cHint = s.cHint.slice(); cHint[ci] = Math.max(cHint[ci], lv); return { hintLv: lv, hintTx: lv === 3 && s.mode !== 1 ? reiOf(c) : '', cHint }; });
+        say(tx, 3);
+      }
+      function gotoCard(ci) {
+        if (ci === ses.at || ci > ses.far) return;
+        Sound.tap(); const ans = blanksOf(story.cards[ci]); let nb = 0; for (let i = 0; i < ans.length; i++) if (!(ses.texts[ci][i])) { nb = i; break; }
+        up({ at: ci, ab: nb, bMiss: 0, hintLv: 0, hintTx: '' }); setWarn(-1);
+        say((ci + 1) + 'ばんめの えの ぶんを なおせるよ。', 1);
+      }
+      function nextCard() {
+        const ci = ses.at;
+        if (!cardDone(story, ses, ci)) { Sound.miss(); setWarn(ci); say(ses.mode === 3 ? 'まだ ぶんを かいて いないよ。えを 見て、かいて みよう。' : 'まだ 入れて いない （　）が あるよ。', 3); return; }
+        if (ci + 1 < story.n) {
+          Sound.ok();
+          up(s => ({ at: ci + 1, ab: 0, far: Math.max(s.far, ci + 1), bMiss: 0, hintLv: 0, hintTx: '' }));
+          say((ci + 2) + 'ばんめの えを 見て、つづきの ぶんを かこう。' + (story.n === 4 ? 'つなぎことばも つかえるよ。' : ''), 1);
+        } else {
+          for (let i = 0; i < story.n; i++) if (!cardDone(story, ses, i)) { up({ at: i, ab: 0 }); setWarn(i); say((i + 1) + 'ばんめの えの ぶんが まだ だよ。', 3); return; }
+          Sound.ok(); up({ phase: 'read' }); setShowRei(false);
+          say('ぜんぶ かけたね！ できた おはなしを、はじめから よんで みよう。', 2);
+        }
+      }
+      function prevCard() { if (ses.at > 0) gotoCard(ses.at - 1); }
+      function setTg(w) { Sound.tap(); up(s => { const tg = s.tg.slice(); tg[s.at] = tg[s.at] === w ? '' : w; return { tg }; }); }
+      function readAll() { Speech.say(story.cards.map((_, i) => sentenceOf(story, ses, i)).join('　')); }
+
+      // ---------- えほんに する ----------
+      function finish() {
+        if (lockRef.current) return; lockRef.current = true; setTimeout(() => lockRef.current = false, 1500);
+        const label = storyLabel(story), ts = Date.now(), secs = Math.round((ts - ses.t0) / 1000), sup = SUP_NAME[ses.mode];
+        const recs = [{ id: name + '-' + story.id + '-' + ts + '-0', time: ts, story: label, scene: 'ならべ', sup, miss: ses.oMiss, hint: ses.oHint, words: '', tg: '', text: '', secs }];
+        const tx = story.cards.map((_, i) => sentenceOf(story, ses, i));
+        story.cards.forEach((_, i) => recs.push({ id: name + '-' + story.id + '-' + ts + '-' + (i + 1), time: ts, story: label, scene: String(i + 1), sup, miss: ses.cMiss[i], hint: ses.cHint[i], words: ses.cWords[i].join('・'), tg: ses.tg[i], text: tx[i], secs: 0 }));
+        const old = (prog.done || {})[story.id];
+        const st = old ? old.s : STICKERS[Math.floor(Math.random() * STICKERS.length)];
+        const done = Object.assign({}, prog.done); done[story.id] = { t: ts, s: st, n: (old ? old.n : 0) + 1, tx };
+        const p = Object.assign({}, prog, { done }); delete p.cur;
+        saveProg(p, recs, true);
+        setLast({ id: story.id, st, first: !old, count: Object.keys(done).length });
+        setSes(null); setScr('reward'); Sound.fan();
+        const c = Object.keys(done).length, tt = TITLES.find(t => t[0] === c);
+        say('えほんが できたよ！ 「' + story.title + '」。' + (tt && !old ? 'えほんが ' + c + 'さつに なったので、「' + tt[1] + '」に なったよ！' : 'ほんだなに ならべて おくね。'), 2);
+      }
+      function quit() { setAsk({ text: 'とちゅうで やめて、ほんだなに もどる？\n（つづきから できるよ）', yes: 'もどる', no: 'つづける', onYes: () => { const p = saveProg(Object.assign({}, progRef.current), [], true); goHome(p); } }); }
+
+      // ---------- せんせい ----------
+      function pinKey(k) { setPinErr(''); if (k === 'del') setPin(p => p.slice(0, -1)); else if (k === 'ok') submitPin(); else setPin(p => (p + k).slice(0, 4)); }
+      function submitPin() {
+        const v = pinRef.current; if (v.length !== 4) { setPinErr('4けたの すうじを 入れて ください。'); return; }
+        setBusy('かくにんちゅう…');
+        call('getTeacherData', v).then(d => { setBusy(''); if (!d.ok) { setPinErr('ばんごうが ちがいます。もういちど 入れて ください。'); setPin(''); return; } setTch({ pin: v, data: d, tab: 'rec', who: (d.students[0] || {}).name || '' }); setPinOpen(false); setPin(''); Speech.stop(); setScr('teacher'); }).catch(() => { setBusy(''); setPinErr('つながりませんでした。もういちど ためして ください。'); });
+      }
+      const pinRef = useRef(''); pinRef.current = pin;
+      useEffect(() => {
+        if (!pinOpen) return;
+        const h = (e) => { if (/^[0-9]$/.test(e.key)) pinKey(e.key); else if (e.key === 'Backspace') pinKey('del'); else if (e.key === 'Enter') pinKey('ok'); else if (e.key === 'Escape') setPinOpen(false); };
+        window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+      }, [pinOpen]);
+      function closeTeacher() {
+        setTch(null);
+        call('getInitData').then(d => { setStudents(d.students || []); applySettings(d.settings); }).catch(() => {});
+        if (name) call('getStudent', name).then(str => { let sv = {}; try { sv = JSON.parse(str || '{}') || {}; } catch (e) {} const p = Object.assign({}, progRef.current, { sup: sv.sup || 0, inp: sv.inp || 0, openTo: sv.openTo || 0, flagT: sv.flagT || 0 }); if (!sv.done && sv.t && sv.t >= (p.t || 0)) { p.done = {}; delete p.cur; } setProg(p); LS.set('p_' + name, p); goHome(p); }).catch(() => goHome());
+        else setScr('names');
+      }
+      function toggleFs() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} }
+
+      // ---------- がめん ----------
+      const Peta = (extra) => (
+        <div className="peta">
+          <button className="face" onClick={() => Speech.say(msg)} aria-label="もういちど きく"><Img name={'peta_' + face} fallback="🐱" /></button>
+          <div className="say" onClick={() => Speech.say(msg)}>{msg}</div>
+          {extra}
+        </div>
+      );
+      const fsBtn = <button className="fs" onClick={toggleFs} aria-label="ぜんがめん">⛶</button>;
+      const overlays = (
+        <React.Fragment>
+          {ask && <div className="ov"><div className="box"><p style={{ whiteSpace: 'pre-line' }}>{ask.text}</p><div className="bar" style={{ justifyContent: 'center' }}><button className="btn" onClick={() => setAsk(null)}>{ask.no || 'やめる'}</button><button className="btn go" onClick={() => { const f = ask.onYes; setAsk(null); f(); }}>{ask.yes || 'はい'}</button></div></div></div>}
+          {pinOpen && <div className="ov"><div className="box">
+            <p>せんせいの ばんごう（4けた）</p>
+            <div className="dots">{'●'.repeat(pin.length)}{'○'.repeat(4 - pin.length)}</div>
+            <div style={{ minHeight: '1.6rem', color: 'var(--red)', fontWeight: 700 }}>{busy || pinErr}</div>
+            <div className="pinpad">{['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => <button key={k} className={'btn' + (k === 'ok' ? ' go' : '')} onClick={() => pinKey(k)}>{k === 'del' ? 'けす' : k === 'ok' ? 'けってい' : k}</button>)}</div>
+            <button className="btn sm" style={{ marginTop: '1rem' }} onClick={() => { setPinOpen(false); setPin(''); setPinErr(''); }}>とじる</button>
+          </div></div>}
+          {err && <div className="ov"><div className="box"><p>{err}</p><button className="btn go" onClick={() => setErr('')}>わかった</button></div></div>}
+          {!HAS_GAS && scr !== 'teacher' && <div className="trial">おためし（きろくは この たんまつの 中 だけ）</div>}
+        </React.Fragment>
+      );
+      const gear = <button className="gear" onClick={() => { setPin(''); setPinErr(''); setPinOpen(true); }}>⚙ せんせい</button>;
+
+      if (scr === 'load') return <div className="loading"><div style={{ fontSize: '3rem' }}>📚</div>よみこみちゅう…{overlays}</div>;
+
+      if (scr === 'names') return (
+        <div className="scr">
+          <div className="bar">{gear}<div className="sp"></div></div>
+          <h1 style={{ textAlign: 'center', margin: '.2rem 0', fontSize: '1.7rem' }}>📚 ペータせんせいの おはなし えほんやさん</h1>
+          <div style={{ textAlign: 'center', fontSize: '1.4rem', fontWeight: 700 }}>{busy || 'じぶんの なまえを おしてね'}</div>
+          <div className="names scroll">
+            {students.map(n => <button key={n} className="btn" onClick={() => pickName(n)}>{n}</button>)}
+            {!students.length && <div style={{ fontSize: '1.2rem' }}>なまえが ありません。せんせいに「名簿」シートへ なまえを 入れて もらってね。</div>}
+          </div>
+          {fsBtn}{overlays}
+        </div>
+      );
+
+      if (scr === 'home') {
+        const all = DATA().stories, done = prog.done || {}, cnt = Object.keys(done).length;
+        const title = (TITLES.find(t => cnt >= t[0]) || [0, ''])[1];
+        const nextIdx = all.findIndex((s, i) => isOpen(s, i) && !done[s.id]);
+        return (
+          <div className="scr scroll" style={{ background: 'linear-gradient(#FCEFCF,#F6DDAA)' }}>
+            <div className="bar">{gear}<div className="sp"></div><b>{name} さん　📕 {cnt}さつ{title ? '　🏅 ' + title : ''}</b><button className="btn sm" onClick={() => { Speech.stop(); setName(''); setProg({}); setScr('names'); }}>なまえを かえる</button></div>
+            {Peta(prog.cur && <button className="btn go glow" onClick={resume}>▶ つづきから</button>)}
+            {[2, 3, 4].map(n => (
+              <div className="shelf" key={n}>
+                <h3>{n}まいの えの おはなし</h3>
+                <div className="books">
+                  {all.map((s, i) => s.n !== n ? null : (() => {
+                    const d = done[s.id], open = isOpen(s, i);
+                    return <button key={s.id} className={'book' + (d ? ' done' : open ? '' : ' lock') + (i === nextIdx && !prog.cur ? ' next' : '')} onClick={() => {
+                      if (!open) { say('この ほんは、まえの ほんが できたら ひらくよ。', 3); return; }
+                      if (d) { setBookId(s.id); setScr('book'); say('「' + s.title + '」の えほん だよ。よんで みよう。', 2); return; }
+                      if (prog.cur && prog.cur.id !== s.id) { setAsk({ text: 'とちゅうの おはなしが あるよ。\nあたらしい おはなしを はじめる？', yes: 'はじめる', no: 'やめる', onYes: () => startStory(s) }); return; }
+                      if (prog.cur && prog.cur.id === s.id) { resume(); return; }
+                      startStory(s);
+                    }}>
+                      {d && <span className="st">{d.s}</span>}
+                      <span className="cv">{d ? <Img name={s.id + '_1'} fallback={s.emoji} /> : open ? s.emoji : '🔒'}</span>
+                      <span className="tt">{s.title}</span>
+                    </button>;
+                  })())}
+                </div>
+              </div>
+            ))}
+            {fsBtn}{overlays}
+          </div>
+        );
+      }
+
+      if (scr === 'book') {
+        const s = DATA().stories.find(x => x.id === bookId), d = (prog.done || {})[bookId] || { tx: [] };
+        return (
+          <div className={'scr n' + s.n}>
+            {Peta(<React.Fragment><button className="btn" onClick={() => Speech.say((d.tx || []).join('　'))}>🔊 よんで もらう</button></React.Fragment>)}
+            <div className="cols">
+              {s.cards.map((c, i) => <div className="col" key={i}><div className="bar"><span className="num">{i + 1}</span></div><div className="pic"><Img name={s.id + '_' + (i + 1)} fallback={s.emoji} /></div><div className="wbox">{(d.tx || [])[i]}</div></div>)}
+            </div>
+            <div className="bar" style={{ paddingRight: '3.5rem' }}><button className="btn" onClick={() => goHome()}>◀ ほんだなへ</button><div className="sp"></div><button className="btn" onClick={() => setAsk({ text: 'この おはなしを、もういちど つくる？', yes: 'つくる', no: 'やめる', onYes: () => startStory(s) })}>✏️ もういちど つくる</button></div>
+            {fsBtn}{overlays}
+          </div>
+        );
+      }
+
+      if (scr === 'reward' && last) {
+        const s = DATA().stories.find(x => x.id === last.id);
+        return (
+          <div className="scr" style={{ background: 'linear-gradient(#FFF3C4,#FBD98A)' }}>
+            {Peta()}
+            <div className="reward">
+              <div className="cover"><span className="st">{last.st}</span><Img name={s.id + '_1'} fallback={s.emoji} /><h2>{s.title}</h2><div style={{ fontWeight: 700 }}>さく：{name}</div></div>
+              <button className="btn go" style={{ fontSize: '1.5rem' }} onClick={() => goHome()}>📚 ほんだなへ</button>
+            </div>
+            {fsBtn}{overlays}
+          </div>
+        );
+      }
+
+      if (scr === 'play' && ses && story) {
+        const n = story.n;
+        // --- ならべる ---
+        if (ses.phase === 'order') {
+          const full = ses.slots.indexOf(null) < 0, glow = ses.oMiss >= 2 && ses.oLv < 3;
+          return (
+            <div className={'scr n' + n}>
+              {Peta(<button className={'btn sm' + (glow ? ' glow' : '')} onClick={() => orderHint()}>💡 ヒント</button>)}
+              <div className="cols" style={{ flex: 'none' }}>
+                {ses.slots.map((ci, k) => (
+                  <div className="col" key={k}>
+                    <span className="num">{k + 1}</span>
+                    <button className={'pic big slot' + (ses.lock && ses.lock[k] && ci === k ? ' ok' : '') + (bad.indexOf(k) >= 0 ? ' bad' : '')} onClick={() => tapSlot(k)}>
+                      {ci == null ? <span>{k + 1}ばんめ</span> : <Img name={story.id + '_' + (ci + 1)} fallback={story.emoji} />}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div style={{ textAlign: 'center', fontWeight: 700 }}>← おはなしは、みぎから ひだりへ すすむよ</div>
+              <div className="tray">
+                {ses.tray.map(ci => <button key={ci} className={'pic big' + (ses.hl >= 0 && ci === ses.hl ? ' hl' : '')} onClick={() => tapTray(ci)}><Img name={story.id + '_' + (ci + 1)} fallback={story.emoji} /></button>)}
+                {!ses.tray.length && <button className="btn go glow" style={{ fontSize: '1.6rem' }} onClick={checkOrder}>これで できた！</button>}
+              </div>
+              <div className="bar" style={{ paddingRight: '3.5rem' }}><button className="btn sm" onClick={quit}>◀ ほんだなへ</button><div className="sp"></div>{!full && <span style={{ fontWeight: 700 }}>したの えを おすと、うえに ならぶよ</span>}</div>
+              {fsBtn}{overlays}
+            </div>
+          );
+        }
+        // --- かく・よみかえす ---
+        const reading = ses.phase === 'read', at = ses.at, useBoard = effInp === 1;
+        const renderBox = (ci) => {
+          const c = story.cards[ci], on = !reading && ci === at, tg = ses.tg[ci];
+          const tgEl = tg ? <span className="tgc">{tg} </span> : null;
+          if (!on) return <div className={'wbox' + (reading ? '' : ' off') + (warn === ci ? ' on' : '')} onClick={() => !reading && gotoCard(ci)}>{(reading || ci <= ses.far) && (cardDone(story, ses, ci) || reading || ci < at) ? <span>{tgEl}{sentenceOf(story, ses, ci, true)}</span> : ''}</div>;
+          if (ses.mode === 3) {
+            const v = ses.texts[ci][0] || '';
+            return <div className="wbox on">{tgEl}{useBoard ? <span>{v}<i className="caret"></i></span> : <textarea className="vin" value={v} autoFocus placeholder="ここに かく" onChange={e => setText(ci, 0, e.target.value)}></textarea>}</div>;
+          }
+          let bi = -1;
+          const parts = parseFr(c.fr).map(p => Object.assign({}, p));
+          parts.forEach((p, j) => { const nx = parts[j + 1]; if (p.b !== undefined && nx && nx.t !== undefined && '、。」'.indexOf(nx.t.slice(0, 1)) >= 0) { p.tail = nx.t.slice(0, 1); nx.t = nx.t.slice(1); } });
+          const wrap = (j, p, el) => p.tail ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{el}{p.tail}</span> : React.cloneElement(el, { key: j });
+          return <div className="wbox on">{tgEl}{parts.map((p, j) => {
+            if (p.t !== undefined) return <span key={j}>{p.t}</span>;
+            bi++; const b = bi, v = ses.texts[ci][b] || '', act = b === ses.ab;
+            if (ses.mode === 1) return wrap(j, p, <span className={'blank' + (v ? ' fill' : act ? ' on' : '')} onClick={() => !v && up({ ab: b, bMiss: 0, hintLv: 0 })}>{v || '　　'}</span>);
+            if (useBoard) return wrap(j, p, <span className={'blank' + (act ? ' on' : v ? ' fill' : '')} onClick={() => up({ ab: b })}>{v || (act ? '' : '　　')}{act && <i className="caret"></i>}</span>);
+            return wrap(j, p, <input className="vin" value={v} onFocus={() => up({ ab: b })} onChange={e => setText(ci, b, e.target.value)} />);
+          })}</div>;
+        };
+        const hintGlow = !reading && (ses.bMiss || 0) >= 2 && (ses.hintLv || 0) < 3;
+        const ansNow = !reading && ses.mode === 1 ? blanksOf(story.cards[at])[ses.ab] : null;
+        return (
+          <div className={'scr n' + n + (reading ? '' : ' writing') + (!reading && ses.mode !== 1 && useBoard ? ' kbmode' : '')}>
+            {Peta(reading
+              ? <button className="btn" onClick={readAll}>🔊 よんで もらう</button>
+              : <button className={'btn sm' + (hintGlow ? ' glow' : '')} onClick={() => writeHint()}>💡 ヒント</button>)}
+            <div className="cols">
+              {story.cards.map((c, ci) => (
+                <div className={"col" + (!reading && ci === at ? " act" : "")} key={ci}>
+                  <div className="bar"><span className="num">{ci + 1}</span>{reading && showRei && <span className="lab">じぶんの ぶん ／ <span style={{ color: 'var(--blue)' }}>れいの ぶん</span></span>}</div>
+                  <button className={'pic' + (!reading && ci === at ? ' hl' : '')} style={!reading && ci === at ? { animation: 'none' } : null} onClick={() => !reading && gotoCard(ci)}><Img name={story.id + '_' + (ci + 1)} fallback={story.emoji} /></button>
+                  {reading && showRei
+                    ? <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', flexDirection: 'row-reverse', gap: '.3rem' }}>{renderBox(ci)}<div className="wbox rei" onClick={() => Speech.say(reiFull(c))}>{reiFull(c)}</div></div>
+                    : renderBox(ci)}
+                </div>
+              ))}
+            </div>
+            {!reading && ses.hintTx && <div style={{ background: '#EAF4FB', border: '2px solid var(--blue)', borderRadius: '10px', padding: '.2rem .7rem', fontWeight: 700 }}>れい：{ses.hintTx}</div>}
+            {!reading && n === 4 && at > 0 && <div className="tgrow"><span>つなぎことば：</span>{DATA().tsunagi.map(w => <button key={w} className={'btn sm' + (ses.tg[at] === w ? ' sel' : '')} onClick={() => setTg(w)}>{w}</button>)}</div>}
+            {!reading && ses.mode === 1 && <div className="panel"><div className="bank">{ses.bank[at].map((w, i) => { const used = ses.dis[at + ':ok:' + w], x = ses.dis[at + ':' + w]; return <button key={i} className={'btn' + (used || x ? ' x' : '') + (ses.hintLv === 3 && w === ansNow && !used ? ' go glow' : '')} onClick={() => pickWord(w)}>{w}</button>; })}</div></div>}
+            {!reading && ses.mode !== 1 && useBoard && <div className="panel"><KanaBoard onKey={boardKey} /></div>}
+            {!reading
+              ? <div className="bar" style={{ paddingRight: '3.5rem' }}><button className="btn sm" onClick={quit}>◀ ほんだなへ</button><div className="sp"></div><button className="btn sm" onClick={() => Speech.say(sentenceOf(story, ses, at))}>🔊 よむ</button><button className="btn" disabled={at === 0} onClick={prevCard}>▶ まえの え</button><button className="btn go" onClick={nextCard}>{at + 1 < n ? '◀ つぎの え' : 'できた！'}</button></div>
+              : <div className="bar" style={{ paddingRight: '3.5rem' }}><button className="btn" onClick={() => { up({ phase: 'write' }); say('なおしたい えを おしてね。', 1); }}>✏️ なおす</button><div className="sp"></div>{!showRei && <button className="btn" onClick={() => { setShowRei(true); say('あおい ところが れいの ぶん だよ。じぶんの ぶんと くらべて みよう。どちらも すてきな おはなし だよ。', 1); }}>👀 れいの ぶんを 見る</button>}<button className="btn go" onClick={finish}>📕 えほんに する</button></div>}
+            {fsBtn}{overlays}
+          </div>
+        );
+      }
+
+      if (scr === 'teacher' && tch) return <Teacher tch={tch} setTch={setTch} onClose={closeTeacher} setAsk={setAsk} overlays={overlays} />;
+      return <div className="loading">よみこみちゅう…{overlays}</div>;
+    }
+
+    // ---------- せんせいの がめん ----------
+    function Teacher({ tch, setTch, onClose, setAsk, overlays }) {
+      const [note, setNote] = useState('');
+      const [form, setForm] = useState(Object.assign({ newPin: '' }, tch.data.settings));
+      const d = tch.data, pin = tch.pin;
+      const reload = () => call('getTeacherData', pin).then(x => { if (x.ok) setTch(t => Object.assign({}, t, { data: x })); });
+      const flag = (name, key, v) => { setNote('ほぞんちゅう…'); call('setFlag', pin, name, key, v).then(() => reload()).then(() => setNote('ほぞんしました')).catch(() => setNote('ほぞん できませんでした')); };
+      const pOf = (s) => { try { return JSON.parse(s.progress || '{}') || {}; } catch (e) { return {}; } };
+      const download = (fname, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); };
+      const csv = () => call('getLogRows', pin).then(r => { if (!r.ok) return; const q = '"'; download('ehonya_kiroku.csv', '﻿' + r.rows.map(row => row.map(v => q + String(v).split(q).join(q + q) + q).join(',')).join('\r\n'), 'text/csv'); });
+      const backup = () => call('getBackup', pin).then(r => { if (r.ok) download('ehonya_backup.json', JSON.stringify(r.data), 'application/json'); });
+      const restore = (e) => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { call('restoreBackup', pin, JSON.parse(rd.result)).then(r => { setNote(r.ok ? 'もどしました' : 'この ファイルは つかえません'); reload(); }); } catch (x) { setNote('この ファイルは つかえません'); } }; rd.readAsText(f); e.target.value = ''; };
+      const clear = (name) => setAsk({ text: (name ? name + ' さんの' : 'ぜんいんの') + ' きろくを けします。\nもとに もどせません。けしますか？', yes: 'けす', no: 'やめる', onYes: () => call('clearRecords', pin, name).then(() => { setNote('けしました'); reload(); }) });
+      const saveSet = () => { if (form.newPin && !/^\d{4}$/.test(form.newPin)) { setNote('あたらしい 暗証番号は 4けたの 数字に して ください'); return; } setNote('ほぞんちゅう…'); call('saveSettings', pin, { rate: Number(form.rate), font: Number(form.font), sup: Number(form.sup), inp: Number(form.inp), sound: !!form.sound, newPin: form.newPin }).then(() => { if (form.newPin) setTch(t => Object.assign({}, t, { pin: form.newPin })); setNote('ほぞんしました'); }).catch(() => setNote('ほぞん できませんでした')); };
+      const who = d.students.find(s => s.name === tch.who) || d.students[0];
+      const stories = window.EHON_DATA.stories;
+      const sel = (v, on, opts) => <select value={v} onChange={e => on(e.target.value)}>{opts.map(o => <option key={o[0]} value={o[0]}>{o[1]}</option>)}</select>;
+      return (
+        <div className="tch">
+          <div className="bar"><h2>先生用画面　<small style={{ fontSize: '.8rem', fontWeight: 400 }}>ペータせんせいの おはなし えほんやさん v{APP_VERSION}</small></h2><div className="sp"></div><span className="note">{note}</span><button className="btn sm go" onClick={onClose}>とじて 子どもの 画面へ</button></div>
+          {d.isDefaultPin && <p className="note warnc" style={{ padding: '.4rem' }}>暗証番号が はじめの「1234」の ままです。「設定」で 変えて ください。</p>}
+          <div className="tabs">{[['rec', '記録'], ['kid', '子どもごとの 設定'], ['set', '設定'], ['data', 'データ']].map(t => <button key={t[0]} className={'btn sm' + (tch.tab === t[0] ? ' sel' : '')} onClick={() => setTch(x => Object.assign({}, x, { tab: t[0] }))}>{t[1]}</button>)}</div>
+
+          {tch.tab === 'rec' && <div>
+            <div className="tabs">{d.students.map(s => <button key={s.name} className={'btn sm' + (who && who.name === s.name ? ' sel' : '')} onClick={() => setTch(x => Object.assign({}, x, { who: s.name }))}>{s.name}</button>)}</div>
+            {!who ? <p>名簿に 名前が ありません。</p> : <div>
+              <p className="note">色：絵を ならべる ときの まちがいが 2回 以上は 黄色、4回 以上は 赤です。「まちがえた ことば」は、ことばカードで えらんだ ちがう ことばです。</p>
+              <table><thead><tr><th>おはなし</th><th>回数</th><th>さいご</th><th>ならべ<br />まちがい</th><th>ならべ<br />ヒント</th><th>カード<br />まちがい</th><th>まちがえた ことば</th><th>しえん</th><th>さいごに 書いた 文</th></tr></thead><tbody>
+                {stories.map(s => { const g = who.stories[storyLabel(s)]; if (!g) return <tr key={s.id}><td>{storyLabel(s)}</td><td colSpan="8" className="note">まだ です</td></tr>;
+                  const per = g.n ? g.order[0] / g.n : 0;
+                  return <tr key={s.id}><td>{storyLabel(s)}</td><td>{g.n}</td><td>{g.last}</td><td className={per >= 4 ? 'warnc' : per >= 2 ? 'midc' : ''}>{g.order[0]}</td><td>{g.order[1]}</td><td>{g.card}</td><td>{Object.keys(g.words).map(w => w + '（' + g.words[w] + '）').join('・')}</td><td>{g.sup}</td><td>{Object.keys(g.texts).sort().map(k => <div key={k}>{k}　{g.texts[k]}</div>)}</td></tr>; })}
+              </tbody></table>
+            </div>}
+          </div>}
+
+          {tch.tab === 'kid' && <div>
+            <p className="note">ここで 変えると すぐ 保存されます。子どもが 次に 名前を おした ときから 変わります。</p>
+            <table><thead><tr><th>なまえ</th><th>書く ときの 支援</th><th>文字の 入れ方</th><th>開く 本</th><th>できた 本</th></tr></thead><tbody>
+              {d.students.map(s => { const p = pOf(s); return <tr key={s.name}><td>{s.name}</td>
+                <td>{sel(p.sup || 0, v => flag(s.name, 'sup', v), [[0, 'クラスと 同じ'], [1, '① ことばカードを えらぶ'], [2, '② 書き出しが ある'], [3, '③ ぜんぶ 自分で 書く']])}</td>
+                <td>{sel(p.inp || 0, v => flag(s.name, 'inp', v), [[0, 'クラスと 同じ'], [1, '画面の 50音ボード'], [2, 'キーボード']])}</td>
+                <td>{sel(p.openTo >= 4 ? 9 : (p.openTo || 0), v => flag(s.name, 'openTo', v), [[0, 'じゅんばんに 開く'], [3, '2まい・3まいを ぜんぶ 開く'], [9, 'ぜんぶ 開く']])}</td>
+                <td>{Object.keys(p.done || {}).length} / {stories.length}</td></tr>; })}
+            </tbody></table>
+          </div>}
+
+          {tch.tab === 'set' && <div>
+            <table><tbody>
+              <tr><th>読み上げの 速さ</th><td>{sel(form.rate, v => setForm(Object.assign({}, form, { rate: v })), [[0.6, 'とても ゆっくり'], [0.8, 'ゆっくり（おすすめ）'], [1, 'ふつう'], [1.2, 'はやい']])}</td></tr>
+              <tr><th>文字の 大きさ</th><td>{sel(form.font, v => setForm(Object.assign({}, form, { font: v })), [[0.9, '小さめ'], [1, 'ふつう'], [1.15, '大きめ'], [1.3, 'とても 大きい']])}</td></tr>
+              <tr><th>書く ときの 支援（クラス）</th><td>{sel(form.sup, v => setForm(Object.assign({}, form, { sup: v })), [[1, '① ことばカードを えらぶ'], [2, '② 書き出しが ある'], [3, '③ ぜんぶ 自分で 書く']])}</td></tr>
+              <tr><th>文字の 入れ方（クラス）</th><td>{sel(form.inp, v => setForm(Object.assign({}, form, { inp: v })), [[1, '画面の 50音ボード'], [2, 'キーボード']])}</td></tr>
+              <tr><th>効果音</th><td>{sel(form.sound ? 1 : 0, v => setForm(Object.assign({}, form, { sound: v === '1' })), [[1, 'ならす'], [0, 'ならさない']])}</td></tr>
+              <tr><th>あたらしい 暗証番号</th><td><input value={form.newPin} maxLength="4" inputMode="numeric" placeholder="変える ときだけ 4けた" onChange={e => setForm(Object.assign({}, form, { newPin: e.target.value }))} /></td></tr>
+            </tbody></table>
+            <p><button className="btn go" onClick={saveSet}>設定を 保存する</button></p>
+          </div>}
+
+          {tch.tab === 'data' && <div>
+            <h3>記録を 書き出す</h3>
+            <p className="note">記録は、スプレッドシートの「きろく」「まとめ」シートにも 入って います。</p>
+            <p className="bar"><button className="btn sm" onClick={csv}>CSVを 書き出す</button><button className="btn sm" onClick={backup}>バックアップを 保存する</button><label className="btn sm">バックアップから もどす<input type="file" accept=".json" style={{ display: 'none' }} onChange={restore} /></label></p>
+            <h3>記録を 消す</h3>
+            <p className="bar" style={{ flexWrap: 'wrap' }}>{d.students.map(s => <button key={s.name} className="btn sm" onClick={() => clear(s.name)}>{s.name} さんの 記録を 消す</button>)}<button className="btn sm" style={{ background: '#FECACA' }} onClick={() => clear('')}>全員の 記録を 消す</button></p>
+          </div>}
+          {overlays}
+        </div>
+      );
+    }
+
+    window.EHON_READY.then(() => ReactDOM.createRoot(document.getElementById('root')).render(<App />))
+      .catch(() => { document.getElementById('root').innerHTML = '<div class="loading">よみこめませんでした。<br>インターネットを たしかめて、もういちど ひらいて ください。</div>'; });
+  </script>
+</body>
+</html>
