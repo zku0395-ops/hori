@@ -77,26 +77,8 @@ sheets['名簿'].getRange(2, 1, 3, 1).setValues([['たろう'], ['はなこ'], [
 const s1 = ctx.getInitData().settings;
 ok(s1.count === 5 && s1.rate === 0.8 && s1.font === 1 && s1.ai === true && s1.sound === true && s1.hasKey === false, 'はじめの 設定（キーは まだ ない）');
 
-// 2. 写真を 読む
-ok(ctx.readPhoto({ name: 'たろう', image: IMG }).reason === 'no-ai', 'キーが ないときは 読まない（手で 入れる）');
-propStore.GEMINI_API_KEY = 'testkey';
-geminiAnswer = gem({ hito: false, items: [
-  { kanji: '保健室', yomi: 'ほけんしつ', imi: 'けがや びょうきの とき、やすむ へや。', wrong: ['ほけんへや', 'ほけんしつ', 'ほうけんしつ'] },
-  { kanji: 'ほけん', yomi: 'ほけん', imi: 'かんじが ない' },
-] });
-let r = ctx.readPhoto({ name: 'たろう', image: IMG });
-ok(r.ok && r.items.length === 1 && r.items[0].kanji === '保健室' && r.hito === false, '漢字の ある ことば だけを かえす');
-ok(r.items[0].wrong.join() === 'ほけんへや,ほうけんしつ', 'ちがう よみから 正しい よみを のぞく');
-ok(geminiCalls[0].opt.headers['x-goog-api-key'] === 'testkey' && geminiCalls[0].url.indexOf('testkey') < 0, 'キーは URL に 入れない');
-ok(JSON.parse(geminiCalls[0].opt.payload).contents[0].parts[0].inlineData.data === IMG.split(',')[1], '写真を わたす');
-ok(ctx.readPhoto({ name: 'だれか', image: IMG }).ok === false, '名簿に ない なまえは 読まない');
-ok(ctx.readPhoto({ name: 'たろう', image: '<script>' }).reason === 'bad-image', '写真で ない ものは うけとらない');
-geminiCalls = []; geminiAnswer = gem({}, 500);
-r = ctx.readPhoto({ name: 'たろう', image: IMG });
-ok(r.ok === false && r.reason === 'ai-error' && geminiCalls.length === 2, 'つながらない ときは つぎの モデルを ためして、だめなら 手で 入れる');
-geminiAnswer = gem({ hito: true, items: [] });
-r = ctx.readPhoto({ name: 'たろう', image: IMG });
-ok(r.ok && r.hito === true && r.items.length === 0, '人が うつって いる しるし');
+// 2. 子どもの 画面から 写真を AI に 読ませる 入口は ない
+ok(typeof ctx.readPhoto === 'undefined', '子どもが 呼べる 読み取り（readPhoto）は ない');
 
 // 3. たからを 保存する
 const tk = (id, o = {}) => Object.assign({ id, name: 'たろう', image: IMG, kanji: '保健室', yomi: 'ほけんしつ', imi: 'けがの とき やすむ へや。', wrong: ['ほけんへや', 'ほうけんしつ'], aiYomi: 'ほけんしつ', aiImi: 'けがの とき やすむ へや。', progress: JSON.stringify({ t: 100, coins: 10 }) }, o);
@@ -104,7 +86,7 @@ ok(ctx.saveTakara(tk('t1')).ok && sheets['たから'].getLastRow() === 2 && file
 ok(ctx.saveTakara(tk('t1')).ok && sheets['たから'].getLastRow() === 2 && fileNo === 1, 'おなじ ID は 二重に 書かない（写真も ふやさない）');
 ok(sheets['たから'].data[1][6] === 'かくにんまち' && sheets['たから'].data[1][5] === 'ほけんへや・ほうけんしつ', 'はじめは かくにんまち');
 ok(ctx.saveTakara(tk('t2', { kanji: '=1+1', yomi: '-3', name: 'はなこ' })).ok && sheets['たから'].data[2][2] === "'=1+1" && sheets['たから'].data[2][3] === "'-3", '式に ならないように する');
-ok(ctx.saveTakara(tk('t3', { name: 'だれか' })).ok === false && ctx.saveTakara(tk('t4', { yomi: '' })).ok === false && ctx.saveTakara(tk('t5', { image: '' })).ok === false, '名簿に ない・よみが ない・写真が ない ものは 書かない');
+ok(ctx.saveTakara(tk('t3', { name: 'だれか' })).ok === false && ctx.saveTakara(tk('t4', { id: '' })).ok === false && ctx.saveTakara(tk('t5', { image: '' })).ok === false, '名簿に ない・ID が ない・写真が ない ものは 書かない');
 ok(JSON.parse(ctx.getStudent('たろう').progress).coins === 10, 'しんちょくが 名簿に のこる');
 ctx.saveTakara(tk('t6', { kanji: '図書室', yomi: 'としょしつ', progress: JSON.stringify({ t: 50, coins: 999 }) }));
 ok(JSON.parse(ctx.getStudent('たろう').progress).coins === 10, '古い しんちょくでは 上書きしない');
@@ -127,6 +109,39 @@ sheets['せってい'].data = sheets['せってい'].data.filter(r => r[0] !== '
 ctx.getInitData();
 ok(sheets['たから'].data[0][11] === 'ばしょ' && sheets['たから'].data[1][10] === 't1' && sheets['たから'].data[1][2] === '保健室', '前の 版の シートに「ばしょ」の 見出しが 足される（今ある 記録は そのまま）');
 ok(sheets['せってい'].data.some(r => r[0] === 'ばしょの なまえ'), '前の 版の「せってい」に 行が 足される');
+
+// 3.7 子どもは 写真だけを 送り、先生が「よんで もらう」を 押した ときだけ AI が 読む
+geminiCalls = [];
+ok(ctx.saveTakara({ id: 'c1', name: 'けん', image: IMG, basho: 'ろうか', progress: '' }).ok, '写真と ばしょ だけで 保存できる');
+let crow = () => sheets['たから'].data.filter(r => r[10] === 'c1')[0];
+ok(crow()[2] === '' && crow()[3] === '' && crow()[6] === 'かくにんまち' && crow()[11] === 'ろうか' && geminiCalls.length === 0, 'かんじは 空の まま かくにんまち（AI は 動かない）');
+ok(ctx.checkTakara('1234', 'c1', {}, true).reason === 'empty' && crow()[6] === 'かくにんまち', 'かんじと よみかたが 空の ままでは OK に できない');
+ok(ctx.readTakara('0000', 'c1').ok === false && geminiCalls.length === 0, '暗証番号が ちがうと 読まない');
+ok(ctx.readTakara('1234', 'c1').reason === 'no-ai' && geminiCalls.length === 0, 'キーが ないときは 読まない');
+propStore.GEMINI_API_KEY = 'testkey';
+geminiAnswer = gem({ hito: false, items: [
+  { kanji: '保健室', yomi: 'ほけんしつ', imi: 'けがや びょうきの とき、やすむ へや。', wrong: ['ほけんへや', 'ほけんしつ', 'ほうけんしつ'] },
+  { kanji: 'ほけん', yomi: 'ほけん', imi: 'かんじが ない' },
+  { kanji: '=階段', yomi: 'かいだん', imi: 'だん。' },
+] });
+let r = ctx.readTakara('1234', 'c1');
+ok(r.ok && r.items.length === 2 && r.items[0].kanji === '保健室' && r.hito === false, '漢字の ある ことば だけを かえす');
+ok(r.items[0].wrong.join() === 'ほけんへや,ほうけんしつ', 'ちがう よみから 正しい よみを のぞく');
+ok(geminiCalls[0].opt.headers['x-goog-api-key'] === 'testkey' && geminiCalls[0].url.indexOf('testkey') < 0, 'キーは URL に 入れない');
+ok(JSON.parse(geminiCalls[0].opt.payload).contents[0].parts[0].inlineData.data === IMG.split(',')[1], 'ドライブの 写真を わたす');
+ok(crow()[2] === '保健室' && crow()[3] === 'ほけんしつ' && crow()[5] === 'ほけんへや・ほうけんしつ' && crow()[6] === 'かくにんまち' && crow()[7] === 'ほけんしつ' && crow()[8] === crow()[4], '1つめの こたえが 行に 入る（かくにんまちの まま）');
+ok(ctx.getStudent('はなこ').takara.every(t => t.id !== 'c1'), '先生が OK するまで、ほかの 子には 見えない');
+ok(ctx.readTakara('1234', 'nai').reason === 'no-takara', 'ない たからは 読まない');
+geminiCalls = []; geminiAnswer = gem({}, 500);
+r = ctx.readTakara('1234', 'c1');
+ok(r.ok === false && r.reason === 'ai-error' && r.detail.indexOf('HTTP 500') >= 0 && geminiCalls.length === 2 && crow()[2] === '保健室', 'つながらない ときは つぎの モデルを ためす。だめでも 行は そのまま');
+geminiAnswer = gem({ hito: true, items: [] });
+r = ctx.readTakara('1234', 'c1');
+ok(r.ok && r.hito === true && r.items.length === 0 && crow()[2] === '保健室', '人が うつって いる しるし（見つからない ときは 行を 変えない）');
+ok(ctx.checkTakara('1234', 'c1', {}, true).ok && crow()[6] === 'OK', '入った あとは OK に できる');
+geminiCalls = [];
+ok(ctx.readTakara('1234', 'c1').reason === 'already-ok' && geminiCalls.length === 0, 'OK に した ものは 読み直さない');
+ok(ctx.deleteTakara('1234', 'c1').ok, 'ためしの たからを 消す');
 
 // 4. 見える もの
 ok(ctx.getStudent('はなこ').takara.every(t => t.name === 'はなこ'), 'かくにんまちは じぶんの もの だけ 見える');
@@ -163,7 +178,7 @@ ok(ctx.saveSettings('1234', { rate: 0.7, font: 1.15, count: 3, ai: false, sound:
 ok(ctx.getInitData().settings.places.join('|') === 'きょうしつ|ひまわり|=1+1' && String(sheets['せってい'].data.filter(r => r[0] === 'ばしょの なまえ')[0][1]).indexOf('きょうしつ') === 0, 'ばしょの 名前を 変えられる（かさなり・そのほか は のぞく）');
 const s2 = ctx.getInitData().settings;
 ok(s2.rate === 0.7 && s2.font === 1.15 && s2.count === 3 && s2.ai === false && s2.sound === false && s2.hasKey === true, '設定が かわる');
-ok(ctx.readPhoto({ name: 'たろう', image: IMG }).reason === 'no-ai', '「つかわない」に すると 読まない');
+ok(ctx.readTakara('0421', 't2').reason === 'no-ai', '「つかわない」に すると 読まない');
 ok(ctx.getTeacherData('1234').ok === false && ctx.getTeacherData('0421').ok, '暗証番号が かわる（先頭の 0 も のこる）');
 ok(ctx.getCsvRows('0421', 'takara').rows.length === 10 && ctx.getCsvRows('0421', 'log').rows.length === 4, '書き出し');
 const b = ctx.getBackup('0421');
