@@ -6,6 +6,7 @@
  * 前の 版から 貼りかえた ときは、開いた ときに「たから」シートの 右に「ばしょ」の 列が 自動で 足されます。
  * 写真は、先生の Google ドライブの フォルダ「かんじの たからさがし（しゃしん）」に入ります（だれにも共有しません）。
  * 写真の読み取り（Gemini）の APIキーは「プロジェクトの設定 → スクリプト プロパティ」の GEMINI_API_KEY に入れます。
+ * 読み取りは、先生用画面の「よんで もらう」ボタンを 先生が 押した ときだけ 動きます（子どもの 操作では 動きません）。
  */
 
 const SHEET = { ROSTER: '名簿', TAKARA: 'たから', LOG: 'きろく', SUM: 'まとめ', SET: 'せってい' };
@@ -22,7 +23,7 @@ const SETTING_ROWS = [
   ['rate', 'よみあげの はやさ', '0.8', '1がふつう。小さいほどゆっくり（0.5〜1.2）'],
   ['font', 'もじの おおきさ', '1', '0.9（ちいさめ）・1（ふつう）・1.15（おおきめ）・1.3（とても おおきい）'],
   ['count', 'クイズ 1回の もんだいの かず', '5', '3・5・7'],
-  ['ai', 'しゃしんの よみとり（Gemini）', 'つかう', 'つかう／つかわない（つかわない ときは、すべて 手で 入れます）'],
+  ['ai', 'しゃしんの よみとり（Gemini）', 'つかう', 'つかう／つかわない（先生用画面の「よんで もらう」ボタンで 使います。子どもの 操作では 動きません。つかわない ときは、先生が 手で 入れます）'],
   ['sound', 'こうかおん', 'ならす', 'ならす／ならさない'],
   ['places', 'ばしょの なまえ', 'きょうしつ・ろうか・かいだん・げんかん・ほけんしつ・しょくいんしつ・としょしつ・たいいくかん', '見つけた 場所の ボタンに 出す 名前。「・」で くぎって 入れます（「そのほか」は いつも 出ます）'],
 ];
@@ -236,27 +237,6 @@ function takaraFor_(name) {
     .filter(function (t) { return t.ok || t.name === name; });
 }
 
-// 写真を Gemini で 読む（保存は しない）。こたえ：{ ok, items:[{kanji,yomi,imi,wrong:[..]}], hito }
-function readPhoto(payload) {
-  const name = text_(payload && payload.name, 40);
-  if (findRosterRow_(name) < 0) return { ok: false, reason: 'no-student' };
-  const img = cleanImage_(payload.image);
-  if (!img) return { ok: false, reason: 'bad-image' };
-  const s = appSettings_();
-  const key = props_().getProperty('GEMINI_API_KEY');
-  if (!s.ai || !key) return { ok: false, reason: 'no-ai' };
-  const custom = props_().getProperty('GEMINI_VISION_MODEL');
-  const models = (custom ? [custom] : []).concat(VISION_MODELS);
-  // うまく いかなかった わけ（detail）も 返す。先生が 画面で 原因を 見分けられる ように
-  let detail = '';
-  for (let i = 0; i < models.length; i++) {
-    const r = callVision_(key, models[i], img);
-    if (r && !r.err) return { ok: true, items: r.items, hito: r.hito };
-    detail = models[i] + '：' + (r && r.err ? r.err : 'エラー');
-  }
-  return { ok: false, reason: 'ai-error', detail: detail };
-}
-
 const VISION_PROMPT = [
   'これは 日本の 小学校の 校舎の中で 子どもが 撮った、表示物（教室の札・案内・掲示・注意書きなど）の写真です。',
   '写真に はっきり写っている 言葉のうち、漢字をふくむ言葉を、大きく写っている順に 最大4つ 取り出してください。',
@@ -313,12 +293,13 @@ function callVision_(key, model, img) {
 }
 
 // たからを 1つ 保存する（写真は ドライブへ）。同じ ID は 二重に 書かない
+// 子どもは 写真と ばしょ だけを 送る。かんじ・よみかた・いみは 空の まま「かくにんまち」で 入り、先生が 入れる
 function saveTakara(payload) {
   const name = text_(payload && payload.name, 40);
   const id = text_(payload.id, 60);
   const kanji = text_(payload.kanji, 20), yomi = text_(payload.yomi, 40), imi = text_(payload.imi, 80);
   const img = cleanImage_(payload.image);
-  if (!id || !kanji || !yomi || !img) return { ok: false, reason: 'empty' };
+  if (!id || !img) return { ok: false, reason: 'empty' };
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -464,6 +445,7 @@ function checkTakara(pin, id, fields, ok) {
     fields = fields || {};
     const kanji = text_(fields.kanji, 20) || String(f.values[T.KANJI]);
     const yomi = text_(fields.yomi, 40) || String(f.values[T.YOMI]);
+    if (ok && (!kanji || !yomi)) return { ok: false, reason: 'empty' }; // かんじと よみかたが ないと クイズに 出せない
     const imi = fields.imi === undefined ? String(f.values[T.IMI]) : text_(fields.imi, 80);
     const wrong = fields.wrong === undefined ? String(f.values[T.WRONG] || '')
       : (fields.wrong || []).map(function (w) { return text_(w, 40); }).filter(function (w) { return w && w !== yomi; }).slice(0, 2).join('・');
@@ -474,6 +456,47 @@ function checkTakara(pin, id, fields, ok) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// 先生が「よんで もらう」を 押した とき：その たからの 写真を Gemini で 読み、1つめの こたえを 行に 入れる（「かくにんまち」の まま）
+// こたえ：{ ok, items:[{kanji,yomi,imi,wrong:[..]}], hito }。子どもの 画面からは 呼べない（暗証番号が いる）
+function readTakara(pin, id) {
+  if (!checkPin_(pin)) return { ok: false };
+  const s = appSettings_();
+  const key = props_().getProperty('GEMINI_API_KEY');
+  if (!s.ai || !key) return { ok: false, reason: 'no-ai' };
+  id = text_(id, 60);
+  const f0 = findTakara_(id);
+  if (!f0) return { ok: false, reason: 'no-takara' };
+  if (String(f0.values[T.STATE]) === STATE.OK) return { ok: false, reason: 'already-ok' };
+  const photo = photoData_(String(f0.values[T.FILE]));
+  const img = photo.ok ? cleanImage_(photo.data) : '';
+  if (!img) return { ok: false, reason: 'bad-image' };
+  const custom = props_().getProperty('GEMINI_VISION_MODEL');
+  const models = (custom ? [custom] : []).concat(VISION_MODELS);
+  // うまく いかなかった わけ（detail）も 返す。先生が 画面で 原因を 見分けられる ように
+  let res = null, detail = '';
+  for (let i = 0; i < models.length && !res; i++) {
+    const r = callVision_(key, models[i], img);
+    if (r && !r.err) res = r; else detail = models[i] + '：' + (r && r.err ? r.err : 'エラー');
+  }
+  if (!res) return { ok: false, reason: 'ai-error', detail: detail };
+  if (res.items.length) {
+    const it = res.items[0];
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      // 読んで いる あいだに 行が 動いたり、OK に なったり して いないか 見直す
+      const f = findTakara_(id);
+      if (f && String(f.values[T.STATE]) !== STATE.OK) {
+        f.sheet.getRange(f.row, T.KANJI + 1, 1, 4).setNumberFormat('@').setValues([[it.kanji, it.yomi, it.imi, it.wrong.join('・')].map(safe_)]);
+        f.sheet.getRange(f.row, T.AIYOMI + 1, 1, 2).setNumberFormat('@').setValues([[it.yomi, it.imi].map(safe_)]);
+      }
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return { ok: true, items: res.items, hito: res.hito };
 }
 
 // たからを 消す（写真は ドライブの ゴミ箱へ。30日は もどせる）
