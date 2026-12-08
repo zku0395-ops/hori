@@ -87,6 +87,16 @@ ctx.saveResult({ name: 'たろう', progress: JSON.stringify({ t: Date.now() - 1
 tp = JSON.parse(ctx.getStudent('たろう'));
 ok(tp.sup === 2 && tp.inp === 2 && tp.openTo === 9, '古い たんまつの しんちょくでは、ひとりずつの 設定は 消えない');
 
+// 3.5 先生が えらんだ おはなし（クラス・ひとりずつ）
+ok(ctx.getInitData().settings.only === '', 'はじめは ぜんぶの おはなし');
+ok(ctx.saveSettings('1234', { only: 's41, s42,=x,s41' }).ok && ctx.getInitData().settings.only === 's41,s42', 'クラスの「つくる おはなし」（へんな 文字は すてる）');
+ok(ctx.setFlag('1234', 'はなこ', 'only', 's21,s31').ok && JSON.parse(ctx.getStudent('はなこ')).only === 's21,s31', 'ひとりずつの「つくる おはなし」');
+ctx.saveResult({ name: 'はなこ', progress: JSON.stringify({ t: Date.now() - 1000, done: {}, only: '' }), records: [] });
+ok(JSON.parse(ctx.getStudent('はなこ')).only === 's21,s31', '古い たんまつの しんちょくでは、えらんだ おはなしは 消えない');
+ctx.setFlag('1234', 'はなこ', 'only', '');
+ok(JSON.parse(ctx.getStudent('はなこ')).only === '', '空に すると クラスと同じに もどる');
+ctx.saveSettings('1234', { only: '' });
+
 // 4. 学級の 全員が つづけて 送る（7人 × 5ぎょう）
 const before = sheets['きろく'].getLastRow();
 ['たろう', 'はなこ', 'けん', 'みお', 'そら', 'ゆい', 'りく'].forEach((n, i) => {
