@@ -16,6 +16,7 @@ const SETTING_ROWS = [
   ['sup', 'かく ときの しえん', '1', '1（ことばカードを えらぶ）・2（かきだしが ある）・3（ぜんぶ じぶんで かく）。子どもごとの 設定が 先です'],
   ['inp', 'もじの 入れかた', '1', '1（がめんの 50音ボード）・2（キーボード）。子どもごとの 設定が 先です'],
   ['sound', 'こうかおん', 'ならす', 'ならす／ならさない'],
+  ['only', 'つくる おはなし', '', '先生用画面の「おはなしを えらぶ」で 決めます。空は ぜんぶ。s41,s42 のように 入ります（子どもごとの 設定が 先です）'],
 ];
 const ONOFF = { sound: ['ならす', 'ならさない'] };
 
@@ -123,7 +124,15 @@ function appSettings_() {
     inp: [1, 2].indexOf(inp) >= 0 ? inp : 1,
   };
   Object.keys(ONOFF).forEach(function (k) { s[k] = get(k) !== ONOFF[k][1]; });
+  s.only = cleanOnly_(get('only'));
   return s;
+}
+
+// 「つくる おはなし」：s41,s42 の 形だけを のこす（ほかの 文字は すてる）
+function cleanOnly_(v) {
+  const seen = {};
+  return String(v || '').split(',').map(function (x) { return x.trim(); })
+    .filter(function (x) { if (!/^s\d\d$/.test(x) || seen[x]) return false; seen[x] = true; return true; }).join(',');
 }
 
 function setSetting_(label, value) {
@@ -255,11 +264,13 @@ function updateProgress_(name, fn) {
 //   sup：かく ときの しえん（1・2・3。0 は クラスと同じ）
 //   inp：もじの 入れかた（1 ボード・2 キーボード。0 は クラスと同じ）
 //   openTo：ひらく たな（0 じゅんばんに・3 は 3まいの たな まで・4 は 4まいの たな まで・9 は ぜんぶ）
-const FLAGS = ['sup', 'inp', 'openTo'];
+//   only：つくる おはなし（s41,s42 の 形。空は クラスと同じ）
+const FLAGS = ['sup', 'inp', 'openTo', 'only'];
 function copyFlags_(to, from) {
   to.sup = Number(from.sup) || 0;
   to.inp = Number(from.inp) || 0;
   to.openTo = Number(from.openTo) || 0;
+  to.only = cleanOnly_(from.only);
   to.flagT = from.flagT;
   return to;
 }
@@ -270,7 +281,7 @@ function setFlag(pin, name, key, value) {
   const n = Number(value) || 0;
   const allowed = { sup: [0, 1, 2, 3], inp: [0, 1, 2], openTo: [0, 3, 4, 9] }[key];
   return updateProgress_(name, function (p) {
-    p[key] = allowed.indexOf(n) >= 0 ? n : 0;
+    p[key] = key === 'only' ? cleanOnly_(value) : allowed.indexOf(n) >= 0 ? n : 0;
     p.flagT = Date.now();
   });
 }
@@ -281,6 +292,7 @@ function saveSettings(pin, s) {
     if (s[r[0]] === undefined) return;
     let v = s[r[0]];
     if (ONOFF[r[0]]) v = v ? ONOFF[r[0]][0] : ONOFF[r[0]][1];
+    if (r[0] === 'only') v = cleanOnly_(v);
     setSetting_(r[1], v);
   });
   if (s.newPin && /^\d{4}$/.test(String(s.newPin))) setSetting_('暗証番号', String(s.newPin));
