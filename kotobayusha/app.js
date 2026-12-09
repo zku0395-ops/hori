@@ -174,19 +174,24 @@ function applyKey(text, k) {
   if (k === 'del') return text.slice(0, -1);
   if (k === 'clear') return '';
   if (k.startsWith('ch:')) return (text + k.slice(3)).slice(0, 40);
-  const last = text.slice(-1); if (!last) return text;
+  let last = text.slice(-1); if (!last) return text;
+  // カタカナ（てがきで 入れた字）は、ひらがなに して かえてから カタカナに もどす
+  const kata = /[ァ-ヶ]/.test(last);
+  if (kata) last = last === 'ヴ' ? 'ゔ' : String.fromCharCode(last.charCodeAt(0) - 0x60);
   const map = k === 'daku' ? DAKU : k === 'handaku' ? HANDAKU : SMALL;
   const base = BASE[last] || last;
-  const next = map[base] && map[base] !== last ? map[base] : base;
+  let next = map[base] && map[base] !== last ? map[base] : base;
+  if (kata) next = String.fromCharCode(next.charCodeAt(0) + 0x60);
   return text.slice(0, -1) + next;
 }
 // ---------- てがき（アプリの中の よみとり tegaki.js を つかう。書いた線は どこにも おくらない） ----------
-const TG = { lines: [], timer: null, cands: [] };
+const TG = { lines: [], timer: null, cands: [], kind: 'hira' }; // kind: 'hira'（ひらがな）/ 'kata'（カタカナ）
 function tegakiBox(text) {
   return `<div class="typed" id="typed">${esc(text)}<span class="caret"></span></div>
     <div class="tegaki">
       <div class="padwrap"><canvas id="pad"></canvas><span class="padhint">ここに 1もじ かこう</span></div>
       <div class="tside">
+        <div class="trow tkind"><button class="modebtn ${TG.kind === 'hira' ? 'on' : ''}" data-act="tgkind" data-kd="hira">あ ひらがな</button><button class="modebtn ${TG.kind === 'kata' ? 'on' : ''}" data-act="tgkind" data-kd="kata">ア カタカナ</button></div>
         <div class="cands" id="cands"></div>
         <div class="trow"><button class="modebtn" data-act="padclear">✋ かきなおす</button></div>
         <div class="trow tfn"><button data-k="daku">゛</button><button data-k="handaku">゜</button><button data-k="small">小</button><button class="del" data-k="del">⌫</button></div>
@@ -227,7 +232,7 @@ function predict() {
   let len = 0; TG.lines.forEach(l => { for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); });
   const cv = $('#pad'); const w = cv ? cv.getBoundingClientRect().width : 200;
   let list = [];
-  if (len >= w * 0.12) { try { list = window.TEGAKI.recognize(TG.lines, 4).map(r => r.ch); } catch (e) {} }
+  if (len >= w * 0.12) { try { list = window.TEGAKI.recognize(TG.lines, 4, TG.kind).map(r => r.ch); } catch (e) {} }
   TG.cands = list; TG.read = true;
   showCands();
 }
@@ -712,6 +717,11 @@ document.addEventListener('click', e => {
     case 'look': view.look = b.dataset.id; sTap(); say(lookOf(b.dataset.id).n); create(); break;
     case 'cand': pickCand(+b.dataset.i); break;
     case 'padclear': sTap(); padClear(); break;
+    case 'tgkind': { // ひらがな／カタカナの 切りかえ。書いた線は のこして、よみなおす
+      sTap(); TG.kind = b.dataset.kd === 'kata' ? 'kata' : 'hira';
+      document.querySelectorAll('[data-act=tgkind]').forEach(x => x.classList.toggle('on', x.dataset.kd === TG.kind));
+      if (TG.lines.length) predict();
+      break; }
     case 'mode': {
       const m = b.dataset.m;
       if (b.dataset.t === 'name') { view.mode = m; create(); }

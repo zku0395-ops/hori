@@ -1,6 +1,6 @@
 /* ことばの勇者：てがきの よみとり（アプリの中だけで うごく。書いた線は どこにも おくらない）
    しくみ：書いた線を 同じ大きさに そろえ、「どの場所に・どの向きの線が あるか」を数にして、
-   見本（tegaki-data.js。KanjiVG の ひらがな）と くらべ、にている じゅんに ならべる。
+   見本（tegaki-data.js。KanjiVG の ひらがなと カタカナ）と くらべ、にている じゅんに ならべる。
    書き順や 画数が ちがっても よめるように、線の向きと 場所だけを つかう。 */
 (function (root) {
   const BOX = 64, GRID = 10, DIRS = 4, BLUR = 0.5, DIM = GRID * GRID * DIRS;
@@ -76,17 +76,19 @@
     TEMPL = [];
     Object.keys(data).forEach(ch => {
       const st = data[ch];
-      VARIANTS.forEach(v => TEMPL.push({ ch, f: feature(st, v) }));
+      const kind = ch === 'ー' ? 'both' : /[ァ-ヺ]/.test(ch) ? 'kata' : 'hira';
+      VARIANTS.forEach(v => TEMPL.push({ ch, kind, f: feature(st, v) }));
     });
   }
 
   const DAKU = { か: 'が', き: 'ぎ', く: 'ぐ', け: 'げ', こ: 'ご', さ: 'ざ', し: 'じ', す: 'ず', せ: 'ぜ', そ: 'ぞ', た: 'だ', ち: 'ぢ', つ: 'づ', て: 'で', と: 'ど', は: 'ば', ひ: 'び', ふ: 'ぶ', へ: 'べ', ほ: 'ぼ' };
   const HANDAKU = { は: 'ぱ', ひ: 'ぴ', ふ: 'ぷ', へ: 'ぺ', ほ: 'ぽ' };
 
-  function rank(strokes) {
+  function rank(strokes, kind) {
     const f = feature(strokes);
     const best = {};
     TEMPL.forEach(t => {
+      if (t.kind !== kind && t.kind !== 'both') return;
       let s = 0; for (let i = 0; i < DIM; i++) s += f[i] * t.f[i];
       if (!(t.ch in best) || s > best[t.ch]) best[t.ch] = s;
     });
@@ -114,18 +116,20 @@
     return { type: 'daku', weak: true, rest: strokes.slice(0, n - 1) };
   }
 
-  // strokes: [[ [x,y], … ], …]（1画ごと）。にている じゅんに 文字を かえす
-  function recognize(strokes, max) {
+  // strokes: [[ [x,y], … ], …]（1画ごと）。kind: 'hira'（ひらがな）か 'kata'（カタカナ）。にている じゅんに 文字を かえす
+  function recognize(strokes, max, kind) {
     if (!TEMPL) init(root.TEGAKI_DATA);
-    max = max || 4;
+    max = max || 4; kind = kind === 'kata' ? 'kata' : 'hira';
     strokes = strokes.filter(s => s.length);
     if (!strokes.length) return [];
-    const plain = rank(strokes);
+    const plain = rank(strokes, kind);
     const mark = findMark(strokes);
     if (!mark) return plain.slice(0, max);
     // ゛゜ が あるとき：のこりの線で もとの字を よみ、゛゜を つけた字を 先に 出す
-    const map = mark.type === 'daku' ? DAKU : HANDAKU;
-    const marked = rank(mark.rest).filter(r => map[r.ch]).map(r => ({ ch: map[r.ch], score: r.score }));
+    const map0 = mark.type === 'daku' ? DAKU : HANDAKU;
+    const up = c => String.fromCharCode(c.charCodeAt(0) + 0x60), down = c => String.fromCharCode(c.charCodeAt(0) - 0x60);
+    const map = kind === 'kata' ? c => (c === 'ウ' && mark.type === 'daku' ? 'ヴ' : map0[down(c)] && up(map0[down(c)])) : c => map0[c];
+    const marked = rank(mark.rest, kind).filter(r => map(r.ch)).map(r => ({ ch: map(r.ch), score: r.score }));
     let out;
     if (mark.weak) { // どちらか わからないとき：にている じゅんに まぜる
       out = [plain[0]]; if (marked[0]) out.push(marked[0]);
