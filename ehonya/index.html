@@ -172,7 +172,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.3';
+    const APP_VERSION = '1.4';
     const BASE = window.EHON_BASE;
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
@@ -829,9 +829,18 @@
           </div>}
 
           {tch.tab === 'pick' && <div>
-            <p className="note">子どもの ほんだなに 出す おはなしを えらびます。えらぶと すぐ 保存されます。1つも えらばないと、ぜんぶの おはなしが じゅんばんに 開きます。</p>
+            <p className="note">子どもの ほんだなに 出す おはなしを えらびます。えらぶと すぐ 保存されます。1つも えらばないと、ぜんぶの おはなしが じゅんばんに 開きます。「はんいで えらぶ」で、ここから ここまでを まとめて えらべます（えらんだ あと、下の ボタンで 1つずつ 足したり へらしたり できます）。</p>
             <div className="tabs"><button className={'btn sm' + (!pwS ? ' sel' : '')} onClick={() => setTch(x => Object.assign({}, x, { pickWho: '' }))}>クラス ぜんいん</button>{d.students.map(s => <button key={s.name} className={'btn sm' + (pwS && pwS.name === s.name ? ' sel' : '')} onClick={() => setTch(x => Object.assign({}, x, { pickWho: s.name }))}>{s.name}{pOf(s).only ? ' ●' : ''}</button>)}</div>
             <p><b>{pwS ? pwS.name + ' さん' : 'クラス ぜんいん'}</b>：{onlyNow.length ? onlyNow.length + 'この おはなしだけ 出ます' : pwS ? 'クラスと 同じです（' + (d.settings.only ? String(d.settings.only).split(',').length + 'こ' : 'ぜんぶ') + '）' : 'ぜんぶの おはなしが 出ます'}　{onlyNow.length > 0 && <button className="btn sm" onClick={() => setOnly([])}>{pwS ? 'クラスと 同じに もどす' : 'ぜんぶに もどす'}</button>}</p>
+            {(() => {
+              const opts = stories.map(x => [x.id, storyLabel(x)]);
+              const rf = tch.rFrom || stories[0].id, rt = tch.rTo || stories[stories.length - 1].id;
+              return <p><b>はんいで えらぶ</b>：{sel(rf, v => setTch(x => Object.assign({}, x, { rFrom: v })), opts)} から {sel(rt, v => setTch(x => Object.assign({}, x, { rTo: v })), opts)} まで　<button className="btn sm go" onClick={() => {
+                let a = stories.findIndex(x => x.id === rf), b = stories.findIndex(x => x.id === rt);
+                if (a > b) { const t = a; a = b; b = t; }
+                setOnly(stories.slice(a, b + 1).map(x => x.id));
+              }}>この はんいに する</button></p>;
+            })()}
             {[2, 3, 4].map(n => <div key={n}><b>{n}まいの えの おはなし</b><div className="pick">{stories.filter(s => s.n === n).map(s => { const on = onlyNow.indexOf(s.id) >= 0; return <button key={s.id} className={'btn sm' + (on ? ' sel' : '')} onClick={() => setOnly(on ? onlyNow.filter(x => x !== s.id) : onlyNow.concat([s.id]))}>{on ? '✔ ' : ''}{storyLabel(s)}</button>; })}</div></div>)}
             <p className="note">名前の 横の ● は、その子だけの 設定が ある しるしです。子どもが 次に 名前を おした ときから 変わります。</p>
           </div>}
