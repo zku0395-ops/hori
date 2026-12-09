@@ -10,10 +10,10 @@ fs.mkdirSync(OUT, { recursive: true });
   const files = fs.readdirSync(SRC).filter(f => /^s\d\d_\d\.webp$/.test(f) || f === 'peta_1.webp');
   for (const f of files) {
     const name = f.replace('.webp', ''), buf = fs.readFileSync(path.join(SRC, f));
-    const size = name === 'peta_1' ? 240 : 520;
+    const size = name === 'peta_1' ? 200 : 400;
     const base = () => sharp(buf).resize(size, size, { fit: 'contain', background: '#ffffff' }).flatten({ background: '#ffffff' });
-    await base().jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(OUT, name + '.jpg'));
-    await base().grayscale().jpeg({ quality: 80, mozjpeg: true }).toFile(path.join(OUT, name + '_g.jpg'));
+    await base().jpeg({ quality: 72, mozjpeg: true }).toFile(path.join(OUT, name + '.jpg'));
+    await base().grayscale().jpeg({ quality: 72, mozjpeg: true }).toFile(path.join(OUT, name + '_g.jpg'));
   }
   console.log('できました：' + files.length + 'まい × 2');
 })();
