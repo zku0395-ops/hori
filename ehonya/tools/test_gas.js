@@ -97,6 +97,11 @@ ctx.setFlag('1234', 'はなこ', 'only', '');
 ok(JSON.parse(ctx.getStudent('はなこ')).only === '', '空に すると クラスと同じに もどる');
 ctx.saveSettings('1234', { only: '' });
 
+ok(ctx.setFlag('1234', 'はなこ', 'inp', 3).ok && JSON.parse(ctx.getStudent('はなこ')).inp === 3, 'ひとりずつ：もじの 入れかたを てがきに する');
+ctx.saveSettings('1234', { inp: 3 });
+ok(ctx.getInitData().settings.inp === 3, 'クラスの もじの 入れかたを てがきに する');
+ctx.saveSettings('1234', { inp: 1 }); ctx.setFlag('1234', 'はなこ', 'inp', 0);
+
 // 4. 学級の 全員が つづけて 送る（7人 × 5ぎょう）
 const before = sheets['きろく'].getLastRow();
 ['たろう', 'はなこ', 'けん', 'みお', 'そら', 'ゆい', 'りく'].forEach((n, i) => {

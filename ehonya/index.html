@@ -92,6 +92,17 @@
     .bank .btn.x { opacity: .3; pointer-events: none; }
     .tgrow { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: 1rem; font-weight: 700; }
     .tgrow .btn.sel { background: #CFE3F3; border-color: var(--blue); }
+    .tgk { display: flex; gap: .6rem; align-items: stretch; justify-content: center; direction: ltr; }
+    .tgk .pad { position: relative; height: 11.5rem; aspect-ratio: 1; flex: none; background: #fff; border: 4px solid var(--orange); border-radius: 14px; overflow: hidden;
+      background-image: linear-gradient(#EBDDBE, #EBDDBE), linear-gradient(#EBDDBE, #EBDDBE); background-size: 100% 2px, 2px 100%; background-position: center; background-repeat: no-repeat; }
+    .tgk canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .tgk .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #C9B88F; font-size: 1.1rem; font-weight: 700; pointer-events: none; }
+    .tgk .side { display: flex; flex-direction: column; gap: .35rem; flex: 1; max-width: 34rem; min-width: 0; }
+    .tgk .row { display: flex; gap: .35rem; }
+    .tgk .row .btn { flex: 1; padding: .25rem .2rem; font-size: 1.05rem; white-space: nowrap; }
+    .tgk .row .btn.sel { background: var(--orange); }
+    .tgk .cands { flex: 1; display: flex; gap: .4rem; align-items: center; background: rgba(255,255,255,.7); border-radius: 12px; padding: .2rem .4rem; min-height: 3.6rem; font-weight: 700; color: #9A8A66; overflow: hidden; }
+    .tgk .cands .btn { font-size: 1.9rem; min-width: 3.4rem; padding: .1rem .5rem; color: var(--brown); }
     .kb { display: grid; grid-template-columns: 1.4fr repeat(11, 1fr); gap: 4px; direction: ltr; }
     .kb button { font-family: inherit; font-size: 1.25rem; font-weight: 700; height: 2.05rem; background: #fff; border: 1.5px solid var(--line); border-bottom-width: 4px; border-radius: 8px; padding: 0; color: var(--brown); }
     .kb button:active { transform: translateY(2px); border-bottom-width: 2px; }
@@ -142,11 +153,20 @@
         s.onload = resolve; s.onerror = reject;
         document.head.appendChild(s);
       });
+      window.EHON_LOAD = function (name) {
+        return new Promise(function (resolve, reject) {
+          var t = document.createElement('script');
+          t.src = window.EHON_BASE + name + '?v=1';
+          t.onload = resolve; t.onerror = reject;
+          document.head.appendChild(t);
+        });
+      };
+      window.EHON_TEGAKI = window.EHON_LOAD('tegaki-data.js').then(function () { return window.EHON_LOAD('tegaki.js'); }).catch(function () {});
     })();
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.1';
+    const APP_VERSION = '1.2';
     const BASE = window.EHON_BASE;
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
@@ -268,6 +288,63 @@
         }
       }
       return <div className="kb">{cells}</div>;
+    }
+
+    // ---------- てがき（「ことばの勇者」と 同じ よみとり tegaki.js を つかう。書いた線は どこにも おくらない） ----------
+    //   ますに 1もじ かく → にている 字の こうほが 出る → えらぶと、たて書きの わくに 入る
+    function TegakiPad({ onKey }) {
+      const cvRef = useRef(null), st = useRef({ lines: [], timer: null, kind: 'hira' });
+      const [kind, setKind] = useState('hira');
+      const [cands, setCands] = useState([]);
+      const [stt, setStt] = useState('empty'); // empty（まだ）/ wait（よみとりちゅう）/ small（小さすぎる）/ ok / load（かんじを よみこみちゅう）/ ng（つかえない）
+      const predict = () => {
+        const s = st.current, cv = cvRef.current; if (!s.lines.length || !cv) return;
+        if (!window.TEGAKI) { setStt('ng'); return; }
+        let len = 0; s.lines.forEach(l => { for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); });
+        const w = cv.getBoundingClientRect().width;
+        let list = [];
+        if (len >= w * 0.12) { try { list = window.TEGAKI.recognize(s.lines, s.kind === 'kanji' ? 8 : 4, s.kind).map(r => r.ch); } catch (e) {} }
+        setCands(list); setStt(list.length ? 'ok' : 'small');
+      };
+      const clear = () => {
+        const s = st.current, cv = cvRef.current; clearTimeout(s.timer); s.lines = [];
+        if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+        setCands([]); setStt('empty');
+      };
+      useEffect(() => {
+        const cv = cvRef.current, s = st.current; if (!cv) return;
+        const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+        cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+        const g = cv.getContext('2d'); g.scale(dpr, dpr);
+        g.lineWidth = Math.max(5, r.width / 28); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#3B2A1A'; g.fillStyle = '#3B2A1A';
+        let line = null, last = null;
+        const pt = e => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+        const down = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} clearTimeout(s.timer);
+          const p = pt(e); last = p; line = [[p.x, p.y]]; g.beginPath(); g.arc(p.x, p.y, g.lineWidth / 2, 0, Math.PI * 2); g.fill(); setStt('wait'); };
+        const move = e => { if (!line) return; const p = pt(e); line.push([p.x, p.y]); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); last = p; };
+        const end = () => { if (!line) return; s.lines.push(line); line = null; clearTimeout(s.timer); s.timer = setTimeout(predict, 450); };
+        cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+        return () => { clearTimeout(s.timer); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); cv.removeEventListener('pointerup', end); cv.removeEventListener('pointercancel', end); };
+      }, []);
+      const pickKind = (k) => {
+        Sound.tap(); st.current.kind = k; setKind(k);
+        const go = () => { if (st.current.kind === k && st.current.lines.length) predict(); };
+        if (k === 'kanji' && !window.TEGAKI_KANJI) { setCands([]); setStt('load'); window.EHON_LOAD('tegaki-kanji.js').then(() => { if (st.current.kind !== k) return; if (st.current.lines.length) predict(); else setStt('empty'); }).catch(() => { if (st.current.kind === k) setStt('ng'); }); }
+        else go();
+      };
+      const pick = (c) => { onKey(c); clear(); };
+      const key = (k) => { onKey(k); };
+      const info = stt === 'empty' ? 'かいた もじが ここに でるよ。おして えらんでね' : stt === 'wait' ? 'よみとって います…' : stt === 'load' ? 'かんじを よみこみちゅう…' : stt === 'ng' ? 'いまは よみとれません。せんせいに しらせてね' : 'もう すこし 大きく かいてね';
+      return (
+        <div className="tgk">
+          <div className="pad"><canvas ref={cvRef}></canvas>{stt === 'empty' && <span className="ph">ここに 1もじ かこう</span>}</div>
+          <div className="side">
+            <div className="row">{[['hira', 'ひらがな'], ['kata', 'カタカナ'], ['kanji', 'かんじ']].map(k => <button key={k[0]} className={'btn sm' + (kind === k[0] ? ' sel' : '')} onClick={() => pickKind(k[0])}>{k[1]}</button>)}</div>
+            <div className="cands">{cands.length ? cands.map((c, i) => <button key={i} className="btn" onClick={() => pick(c)}>{c}</button>) : <span>{info}</span>}</div>
+            <div className="row"><button className="btn sm" onClick={() => { Sound.tap(); clear(); }}>✋ かきなおす</button><button className="btn sm" onClick={() => key('daku')}>゛゜</button><button className="btn sm" onClick={() => key('small')}>ちいさく</button><button className="btn sm" onClick={() => key(' ')}>あける</button><button className="btn sm" onClick={() => key('、')}>、</button><button className="btn sm" onClick={() => key('。')}>。</button><button className="btn sm" style={{ background: '#F6C3BF' }} onClick={() => key('del')}>けす</button></div>
+          </div>
+        </div>
+      );
     }
 
     // ---------- アプリ ----------
@@ -643,7 +720,7 @@
           );
         }
         // --- かく・よみかえす ---
-        const reading = ses.phase === 'read', at = ses.at, useBoard = effInp === 1;
+        const reading = ses.phase === 'read', at = ses.at, useTegaki = effInp === 3, useBoard = effInp === 1 || useTegaki;
         const renderBox = (ci) => {
           const c = story.cards[ci], on = !reading && ci === at, tg = ses.tg[ci];
           const tgEl = tg ? <span className="tgc">{tg} </span> : null;
@@ -686,7 +763,7 @@
             {!reading && ses.hintTx && <div style={{ background: '#EAF4FB', border: '2px solid var(--blue)', borderRadius: '10px', padding: '.2rem .7rem', fontWeight: 700 }}>れい：{ses.hintTx}</div>}
             {!reading && n === 4 && at > 0 && <div className="tgrow"><span>つなぎことば：</span>{DATA().tsunagi.map(w => <button key={w} className={'btn sm' + (ses.tg[at] === w ? ' sel' : '')} onClick={() => setTg(w)}>{w}</button>)}</div>}
             {!reading && ses.mode === 1 && <div className="panel"><div className="bank">{ses.bank[at].map((w, i) => { const used = ses.dis[at + ':ok:' + w], x = ses.dis[at + ':' + w]; return <button key={i} className={'btn' + (used || x ? ' x' : '') + (ses.hintLv === 3 && w === ansNow && !used ? ' go glow' : '')} onClick={() => pickWord(w)}>{w}</button>; })}</div></div>}
-            {!reading && ses.mode !== 1 && useBoard && <div className="panel"><KanaBoard onKey={boardKey} /></div>}
+            {!reading && ses.mode !== 1 && useBoard && <div className="panel">{useTegaki ? <TegakiPad key={at + ':' + ses.ab} onKey={boardKey} /> : <KanaBoard onKey={boardKey} />}</div>}
             {!reading
               ? <div className="bar" style={{ paddingRight: '3.5rem' }}><button className="btn sm" onClick={quit}>◀ ほんだなへ</button><div className="sp"></div><button className="btn sm" onClick={() => Speech.say(sentenceOf(story, ses, at))}>🔊 よむ</button><button className="btn" disabled={at === 0} onClick={prevCard}>▶ まえの え</button><button className="btn go" onClick={nextCard}>{at + 1 < n ? '◀ つぎの え' : 'できた！'}</button></div>
               : <div className="bar" style={{ paddingRight: '3.5rem' }}><button className="btn" onClick={() => { up({ phase: 'write' }); say('なおしたい えを おしてね。', 1); }}>✏️ なおす</button><div className="sp"></div>{!showRei && <button className="btn" onClick={() => { setShowRei(true); say('あおい ところが れいの ぶん だよ。じぶんの ぶんと くらべて みよう。どちらも すてきな おはなし だよ。', 1); }}>👀 れいの ぶんを 見る</button>}<button className="btn go" onClick={finish}>📕 えほんに する</button></div>}
@@ -756,7 +833,7 @@
             <table><thead><tr><th>なまえ</th><th>書く ときの 支援</th><th>文字の 入れ方</th><th>開く 本</th><th>できた 本</th></tr></thead><tbody>
               {d.students.map(s => { const p = pOf(s); return <tr key={s.name}><td>{s.name}</td>
                 <td>{sel(p.sup || 0, v => flag(s.name, 'sup', v), [[0, 'クラスと 同じ'], [1, '① ことばカードを えらぶ'], [2, '② 書き出しが ある'], [3, '③ ぜんぶ 自分で 書く']])}</td>
-                <td>{sel(p.inp || 0, v => flag(s.name, 'inp', v), [[0, 'クラスと 同じ'], [1, '画面の 50音ボード'], [2, 'キーボード']])}</td>
+                <td>{sel(p.inp || 0, v => flag(s.name, 'inp', v), [[0, 'クラスと 同じ'], [1, '画面の 50音ボード'], [2, 'キーボード'], [3, 'てがき']])}</td>
                 <td>{sel(p.openTo >= 4 ? 9 : (p.openTo || 0), v => flag(s.name, 'openTo', v), [[0, 'じゅんばんに 開く'], [3, '2まい・3まいを ぜんぶ 開く'], [9, 'ぜんぶ 開く']])}</td>
                 <td>{Object.keys(p.done || {}).length} / {stories.length}</td></tr>; })}
             </tbody></table>
@@ -767,7 +844,7 @@
               <tr><th>読み上げの 速さ</th><td>{sel(form.rate, v => setForm(Object.assign({}, form, { rate: v })), [[0.6, 'とても ゆっくり'], [0.8, 'ゆっくり（おすすめ）'], [1, 'ふつう'], [1.2, 'はやい']])}</td></tr>
               <tr><th>文字の 大きさ</th><td>{sel(form.font, v => setForm(Object.assign({}, form, { font: v })), [[0.9, '小さめ'], [1, 'ふつう'], [1.15, '大きめ'], [1.3, 'とても 大きい']])}</td></tr>
               <tr><th>書く ときの 支援（クラス）</th><td>{sel(form.sup, v => setForm(Object.assign({}, form, { sup: v })), [[1, '① ことばカードを えらぶ'], [2, '② 書き出しが ある'], [3, '③ ぜんぶ 自分で 書く']])}</td></tr>
-              <tr><th>文字の 入れ方（クラス）</th><td>{sel(form.inp, v => setForm(Object.assign({}, form, { inp: v })), [[1, '画面の 50音ボード'], [2, 'キーボード']])}</td></tr>
+              <tr><th>文字の 入れ方（クラス）</th><td>{sel(form.inp, v => setForm(Object.assign({}, form, { inp: v })), [[1, '画面の 50音ボード'], [2, 'キーボード'], [3, 'てがき']])}</td></tr>
               <tr><th>効果音</th><td>{sel(form.sound ? 1 : 0, v => setForm(Object.assign({}, form, { sound: v === '1' })), [[1, 'ならす'], [0, 'ならさない']])}</td></tr>
               <tr><th>あたらしい 暗証番号</th><td><input value={form.newPin} maxLength="4" inputMode="numeric" placeholder="変える ときだけ 4けた" onChange={e => setForm(Object.assign({}, form, { newPin: e.target.value }))} /></td></tr>
             </tbody></table>
