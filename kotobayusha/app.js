@@ -73,8 +73,29 @@ function confetti() {
 }
 
 // 答え合わせ用：ひらがなにそろえ、空白・句読点をとる
+// 漢字で 書いた ことばを ひらがなに なおす（答え合わせ用）。問題に 出る ことばの、1〜3年の 漢字の 書き方。
+// 長い ことばから 先に おきかえる。ここに ない 書き方は、先生が 判定を 直す。
+const KANJI_YOMI = [
+  ['男の子', 'おとこのこ'], ['女の子', 'おんなのこ'], ['先生', 'せんせい'], ['人魚', 'にんぎょ'], ['旅人', 'たびびと'], ['商人', 'しょうにん'],
+  ['学者', 'がくしゃ'], ['音楽家', 'おんがくか'], ['音楽室', 'おんがくしつ'], ['小鳥', 'ことり'], ['王様', 'おうさま'],
+  ['台所', 'だいどころ'], ['屋根', 'やね'], ['部屋', 'へや'], ['公園', 'こうえん'], ['広場', 'ひろば'], ['広間', 'ひろま'], ['すな場', 'すなば'],
+  ['教室', 'きょうしつ'], ['図書室', 'としょしつ'], ['図書館', 'としょかん'], ['図工室', 'ずこうしつ'], ['運動場', 'うんどうじょう'],
+  ['花だん', 'かだん'], ['八百屋', 'やおや'], ['市場', 'いちば'], ['工ぼう', 'こうぼう'], ['火山', 'かざん'], ['温せん', 'おんせん'],
+  ['山小屋', 'やまごや'], ['馬小屋', 'うまごや'], ['小屋', 'ごや'], ['夜空', 'よぞら'], ['神でん', 'しんでん'], ['天じょう', 'てんじょう'],
+  ['電車', 'でんしゃ'], ['新聞', 'しんぶん'], ['地図', 'ちず'], ['練習', 'れんしゅう'], ['きゅう食', 'きゅうしょく'], ['野さい', 'やさい'],
+  ['買い物', 'かいもの'], ['雪合せん', 'ゆきがっせん'], ['ね転', 'ねころ'], ['光っ', 'ひかっ'], ['光', 'ひかり'], ['書い', 'かい'],
+  ['男', 'おとこ'], ['女', 'おんな'], ['子', 'こ'], ['犬', 'いぬ'], ['父', 'とう'], ['母', 'かあ'], ['兄', 'にい'], ['赤', 'あか'], ['白', 'しろ'], ['馬', 'うま'], ['王', 'おう'], ['様', 'さま'],
+  ['魚', 'さかな'], ['屋', 'や'], ['使', 'つか'], ['虫', 'むし'],
+  ['道', 'みち'], ['家', 'いえ'], ['店', 'みせ'], ['庭', 'にわ'], ['駅', 'えき'], ['門', 'もん'], ['池', 'いけ'], ['木', 'き'], ['上', 'うえ'], ['中', 'なか'], ['下', 'した'],
+  ['森', 'もり'], ['花', 'はな'], ['畑', 'ばたけ'], ['川', 'かわ'], ['切', 'き'], ['湖', 'みずうみ'], ['船', 'ふね'], ['葉', 'は'], ['岩', 'いわ'], ['海', 'うみ'], ['橋', 'はし'],
+  ['山', 'やま'], ['氷', 'こおり'], ['雪', 'ゆき'], ['雲', 'くも'], ['島', 'しま'], ['空', 'そら'], ['外', 'そと'], ['原', 'はら'], ['草', 'くさ'], ['室', 'しつ'],
+  ['走', 'はし'], ['食', 'た'], ['水', 'みず'], ['作', 'つく'], ['昼', 'ひる'], ['待', 'ま'], ['見', 'み'], ['遊', 'あそ'], ['読', 'よ'], ['広', 'ひろ'], ['歌', 'うた'],
+  ['字', 'じ'], ['本', 'ほん'], ['泳', 'およ'], ['絵', 'え'], ['植', 'う'], ['薬', 'くすり'], ['売', 'う'], ['買', 'か'], ['取', 'と'], ['弓', 'ゆみ'], ['開', 'あ'], ['飲', 'の'],
+  ['投', 'な'], ['石', 'いし'], ['火', 'ひ'], ['引', 'ひ'], ['温', 'あたた'], ['羽', 'はね'], ['顔', 'かお'], ['持', 'も'], ['休', 'やす'], ['運', 'はこ'], ['物', 'もの'],
+].sort((a, b) => b[0].length - a[0].length);
+function kanjiToKana(s) { KANJI_YOMI.forEach(p => { if (s.includes(p[0])) s = s.split(p[0]).join(p[1]); }); return s; }
 function norm(s) {
-  return String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+  return kanjiToKana(String(s)).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/[\s　。、，．,.！!？?「」]/g, '');
 }
 function normEnd(s) { // 「〜ています」「〜てる」も「〜ている」とみなす
@@ -185,13 +206,13 @@ function applyKey(text, k) {
   return text.slice(0, -1) + next;
 }
 // ---------- てがき（アプリの中の よみとり tegaki.js を つかう。書いた線は どこにも おくらない） ----------
-const TG = { lines: [], timer: null, cands: [], kind: 'hira' }; // kind: 'hira'（ひらがな）/ 'kata'（カタカナ）
+const TG = { lines: [], timer: null, cands: [], kind: 'hira' }; // kind: 'hira'（ひらがな）/ 'kata'（カタカナ）/ 'kanji'（1〜3年の漢字）
 function tegakiBox(text) {
   return `<div class="typed" id="typed">${esc(text)}<span class="caret"></span></div>
     <div class="tegaki">
       <div class="padwrap"><canvas id="pad"></canvas><span class="padhint">ここに 1もじ かこう</span></div>
       <div class="tside">
-        <div class="trow tkind"><button class="modebtn ${TG.kind === 'hira' ? 'on' : ''}" data-act="tgkind" data-kd="hira">あ ひらがな</button><button class="modebtn ${TG.kind === 'kata' ? 'on' : ''}" data-act="tgkind" data-kd="kata">ア カタカナ</button></div>
+        <div class="trow tkind"><button class="modebtn ${TG.kind === 'hira' ? 'on' : ''}" data-act="tgkind" data-kd="hira">ひらがな</button><button class="modebtn ${TG.kind === 'kata' ? 'on' : ''}" data-act="tgkind" data-kd="kata">カタカナ</button><button class="modebtn ${TG.kind === 'kanji' ? 'on' : ''}" data-act="tgkind" data-kd="kanji">かんじ</button></div>
         <div class="cands" id="cands"></div>
         <div class="trow"><button class="modebtn" data-act="padclear">✋ かきなおす</button></div>
         <div class="trow tfn"><button data-k="daku">゛</button><button data-k="handaku">゜</button><button data-k="small">小</button><button class="del" data-k="del">⌫</button></div>
@@ -232,7 +253,7 @@ function predict() {
   let len = 0; TG.lines.forEach(l => { for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); });
   const cv = $('#pad'); const w = cv ? cv.getBoundingClientRect().width : 200;
   let list = [];
-  if (len >= w * 0.12) { try { list = window.TEGAKI.recognize(TG.lines, 4, TG.kind).map(r => r.ch); } catch (e) {} }
+  if (len >= w * 0.12) { try { list = window.TEGAKI.recognize(TG.lines, TG.kind === 'kanji' ? 8 : 4, TG.kind).map(r => r.ch); } catch (e) {} }
   TG.cands = list; TG.read = true;
   showCands();
 }
@@ -718,7 +739,7 @@ document.addEventListener('click', e => {
     case 'cand': pickCand(+b.dataset.i); break;
     case 'padclear': sTap(); padClear(); break;
     case 'tgkind': { // ひらがな／カタカナの 切りかえ。書いた線は のこして、よみなおす
-      sTap(); TG.kind = b.dataset.kd === 'kata' ? 'kata' : 'hira';
+      sTap(); TG.kind = ['kata', 'kanji'].includes(b.dataset.kd) ? b.dataset.kd : 'hira';
       document.querySelectorAll('[data-act=tgkind]').forEach(x => x.classList.toggle('on', x.dataset.kd === TG.kind));
       if (TG.lines.length) predict();
       break; }
