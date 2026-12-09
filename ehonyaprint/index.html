@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ペータせんせいの おはなし プリント</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* ペータせんせいの おはなし プリント：A4よこ・たて書き・右から左。1まいに 1つの おはなし */
+    @page { size: A4 landscape; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: 'BIZ UDPGothic', 'BIZ UDGothic', 'Yu Gothic', 'Meiryo', sans-serif; color: #2b1d10; background: #efe9dc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    :root { --line: #8a6a3c; --acc: #e58a1f; --soft: #fff6e0; --red: #d32626; --blue: #1c6fb5; }
+    .mono { --line: #333; --acc: #333; --soft: #fff; --blue: #333; }
+
+    /* ---- えらぶ ところ（印刷には 出ません） ---- */
+    .ctl { max-width: 1000px; margin: 0 auto; padding: 14px 16px 6px; }
+    .ctl h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    .ctl p { margin: 4px 0; line-height: 1.6; }
+    .ctl .box { background: #fff; border: 2px solid #d9c9a6; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+    .ctl h2 { font-size: 1.1rem; margin: 0 0 8px; }
+    .ctl .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+    .ctl label { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .ctl select { font: inherit; font-size: 1.05rem; padding: 6px 8px; border-radius: 8px; border: 2px solid #b9a67c; background: #fffdf6; }
+    .ctl .go { font: inherit; font-size: 1.25rem; font-weight: 700; padding: 10px 22px; border-radius: 14px; border: 2px solid #b9650c; border-bottom-width: 6px; background: #f6a23a; color: #2b1d10; cursor: pointer; }
+    .ctl .go:active { transform: translateY(3px); border-bottom-width: 3px; }
+    .ctl .pdfs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 6px 14px; }
+    .ctl .pdfs a { color: #0b5fa5; font-weight: 700; }
+    .ctl small { color: #6b5a3d; }
+    .loading { text-align: center; padding: 30px; font-size: 1.3rem; }
+
+    /* ---- プリント ---- */
+    .sheets { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px 0 30px; }
+    .sheet { width: 297mm; height: 210mm; background: #fff; padding: 7mm 9mm 6mm; display: flex; flex-direction: column; gap: 2mm; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.25); page-break-after: always; break-after: page; }
+    .head { display: flex; align-items: center; gap: 4mm; height: 19mm; flex: none; }
+    .head .peta { height: 19mm; width: 19mm; object-fit: contain; flex: none; }
+    .head .say { flex: 1; border: .6mm solid var(--line); border-radius: 4mm; padding: 1.2mm 4mm; font-size: 4.4mm; font-weight: 700; line-height: 1.35; background: var(--soft); }
+    .head .ttl { font-size: 3.6mm; font-weight: 400; display: block; }
+    .head .ttl b { font-size: 5.4mm; }
+    .head .date { font-size: 4.4mm; font-weight: 700; white-space: nowrap; }
+    .head .name { width: 62mm; height: 15mm; border: .6mm solid var(--line); border-radius: 2mm; position: relative; flex: none; }
+    .head .name span { position: absolute; left: 2mm; top: 1mm; font-size: 3.2mm; }
+    .ans-mark { position: absolute; right: 9mm; bottom: 1.5mm; color: var(--red); font-weight: 700; font-size: 3.6mm; }
+    .foot { position: absolute; left: 9mm; bottom: 1.5mm; font-size: 2.8mm; color: #777; }
+
+    .rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.5mm; }
+    .pics, .cols { display: flex; flex-direction: row-reverse; gap: 4mm; }
+    .pics { flex: none; }
+    .cols { flex: 1; min-height: 0; }
+    .pcol, .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+    .plab { font-size: 5mm; font-weight: 700; height: 8mm; display: flex; align-items: center; gap: 1mm; }
+    .num { display: inline-flex; width: 7.4mm; height: 7.4mm; border-radius: 50%; background: var(--acc); color: #fff; align-items: center; justify-content: center; font-size: 5mm; font-weight: 700; }
+    .paren { display: inline-flex; align-items: center; }
+    .paren i { display: inline-block; width: 11mm; height: 7.6mm; border-bottom: .5mm solid var(--line); font-style: normal; text-align: center; color: var(--red); font-weight: 700; font-size: 6mm; line-height: 7.4mm; }
+    .pic { border: .7mm solid var(--line); border-radius: 2.5mm; overflow: hidden; background: #fff; }
+    .pic img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .n2 .pic { width: 55mm; height: 55mm; } .n3 .pic { width: 53mm; height: 53mm; } .n4 .pic { width: 50mm; height: 50mm; }
+    .m1.n4 .pic, .m1.n3 .pic { width: 46mm; height: 46mm; } .m1.n2 .pic { width: 50mm; height: 50mm; }
+
+    .col { border: .6mm solid var(--line); border-radius: 2.5mm; padding: 1mm 1.5mm 1.5mm; align-items: stretch; gap: 1mm; }
+    .chead { display: flex; align-items: center; gap: 1.5mm; flex: none; min-height: 7.6mm; }
+    .hint { font-size: 3.5mm; font-weight: 700; color: #5c4a2c; line-height: 1.25; }
+    .hint b { display: inline-block; border: .3mm solid #c7a23a; background: #fff6cf; border-radius: 3mm; padding: 0 1.6mm; margin: .3mm .6mm .3mm 0; }
+    .mono .hint b { border-color: #777; background: #fff; }
+    .wr { flex: 1; min-height: 0; display: flex; justify-content: center; overflow: hidden; }
+
+    /* ①② 文の中の わく */
+    .sent { writing-mode: vertical-rl; font-size: 6.6mm; font-weight: 700; line-height: 1.9; height: 100%; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: .02em; }
+    .sent .tg { color: var(--blue); }
+    .sent .bl { display: inline-block; border: .55mm solid var(--acc); border-radius: 1.6mm; background: var(--soft); width: 10.5mm; vertical-align: middle; margin: 1mm 0; text-align: center; color: var(--red); font-size: 6.2mm; line-height: 9.6mm; overflow: hidden; }
+    .mono .sent .bl { background: #fff; border-width: .7mm; }
+    .sent .nw { white-space: nowrap; }
+    .bank { flex: none; display: flex; flex-wrap: wrap; gap: 1mm 1.4mm; justify-content: center; border-top: .3mm dashed var(--line); padding-top: 1.2mm; }
+    .bank span { border: .4mm solid var(--line); border-radius: 1.4mm; padding: .3mm 1.8mm; font-size: 4.1mm; font-weight: 700; white-space: nowrap; background: #fff; }
+    .bank em { font-style: normal; font-size: 3mm; width: 100%; text-align: center; color: #6b5a3d; }
+
+    /* ③ ます目（うすい 十字の 線つき） */
+    .grid { display: flex; flex-direction: row-reverse; align-self: flex-start; border-top: .5mm solid var(--line); border-right: .5mm solid var(--line); }
+    .gl { display: flex; flex-direction: column; }
+    .cell { width: var(--c); height: var(--c); border-left: .5mm solid var(--line); border-bottom: .5mm solid var(--line); position: relative; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; font-size: calc(var(--c) * .68); font-weight: 700; color: var(--red); line-height: 1; }
+    .cell::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: .22mm dashed #c4c4c4; }
+    .cell::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: .22mm dashed #c4c4c4; }
+    .cell.tgc { color: var(--blue); }
+
+    @media print {
+      body { background: #fff; }
+      .ctl { display: none; }
+      .sheets { gap: 0; padding: 0; display: block; }
+      .sheet { box-shadow: none; }
+      .sheet:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ctl" id="ctl"></div>
+  <div class="sheets" id="sheets"><div class="loading">よみこみちゅう…</div></div>
+  <script src="../ehonya/data.js"></script>
+  <script>
+    (function () {
+      var D = window.EHON_DATA;
+      var $ = function (id) { return document.getElementById(id); };
+      if (!D) { $('sheets').innerHTML = '<div class="loading">おはなしの データが よみこめませんでした。インターネットを たしかめて、もういちど ひらいて ください。</div>'; return; }
+      var IMG = 'img/'; // プリント用の 絵（tools/make-img.js で アプリの 絵から 作る。◯.jpg が カラー、◯_g.jpg が しろくろ）
+      var q = new URLSearchParams(location.search);
+      // s：おはなし（all か s41 など） o：ならべ方（1 じゅんばん・0 ばらばら） m：わく（1・2・3） c：いろ（1 カラー・0 しろくろ） ans：こたえ（1・0・only）
+      var st = { s: q.get('s') || 's41', o: q.get('o') === '0' ? '0' : '1', m: ['1', '2', '3'].indexOf(q.get('m')) >= 0 ? q.get('m') : '2', c: q.get('c') === '0' ? '0' : '1', ans: ['1', 'only'].indexOf(q.get('ans')) >= 0 ? q.get('ans') : '0' };
+      var esc = function (t) { return String(t).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); };
+      var label = function (s) { return s.n + '-' + s.id.slice(2) + ' ' + s.title; };
+      var MODE = { 1: 'ことばを えらんで かく', 2: 'かきだしが ある', 3: 'ぜんぶ じぶんで かく' };
+      var CIRC = ['①', '②', '③', '④'];
+
+      // ばらばらの ならび（おはなしごとに きまった ならび。右から 左へ ならぶ 絵の ばんごう）
+      var PERM = { 2: [[1, 0], [1, 0], [1, 0], [1, 0], [1, 0]], 3: [[1, 2, 0], [2, 0, 1], [1, 0, 2], [2, 1, 0], [0, 2, 1]], 4: [[2, 0, 3, 1], [1, 3, 0, 2], [3, 2, 1, 0], [2, 3, 0, 1], [1, 0, 3, 2]] };
+      var permOf = function (s) { return PERM[s.n][(Number(s.id.slice(2)) - 1) % 5]; };
+
+      // かきだしの 文を、文字と わく に 分ける
+      function parts(fr) {
+        var out = [], rest = fr;
+        while (rest.length) {
+          var a = rest.indexOf('{');
+          if (a < 0) { out.push({ t: rest }); break; }
+          if (a > 0) out.push({ t: rest.slice(0, a) });
+          var b = rest.indexOf('}', a);
+          out.push({ b: rest.slice(a + 1, b) });
+          rest = rest.slice(b + 1);
+        }
+        return out;
+      }
+      var plain = function (c) { return c.fr.split('{').join('').split('}').join(''); };
+      // ことばの ならび（こたえと、まちがいやすい ことば。いつも 同じ ならびに まぜる）
+      function bank(c, key) {
+        var w = parts(c.fr).filter(function (p) { return p.b !== undefined; }).map(function (p) { return p.b; }).concat(c.dm || []);
+        var h = function (x) { var v = 7; (key + x).split('').forEach(function (ch) { v = (v * 31 + ch.charCodeAt(0)) % 9973; }); return v; };
+        return w.map(function (x) { return [h(x), x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+      }
+
+      // ①② 文の 中の わく
+      function sentHtml(c, mode, ans, maxMm) {
+        var ps = parts(c.fr).map(function (p) { return { t: p.t, b: p.b }; });
+        // わくの すぐ あとの「、。」は、わくと はなれないように する
+        ps.forEach(function (p, i) { var nx = ps[i + 1]; if (p.b !== undefined && nx && nx.t !== undefined && '、。」'.indexOf(nx.t.charAt(0)) >= 0) { p.tail = nx.t.charAt(0); nx.t = nx.t.slice(1); } });
+        var h = c.tg ? '<span class="tg">' + esc(c.tg) + ' </span>' : '';
+        ps.forEach(function (p) {
+          if (p.t !== undefined) { h += esc(p.t); return; }
+          var len = Math.min(maxMm, Math.max(20, p.b.length * 8.6 + 4));
+          var fs = ans ? Math.min(6.2, (len - 2) / p.b.length) : 6.2;
+          var box = '<span class="bl" style="height:' + len.toFixed(1) + 'mm;font-size:' + fs.toFixed(2) + 'mm">' + (ans ? esc(p.b) : '') + '</span>';
+          h += p.tail ? '<span class="nw">' + box + p.tail + '</span>' : box;
+        });
+        return '<div class="sent">' + h + '</div>';
+      }
+
+      // ③ ます目。こたえは、ことばの とちゅうで 行が かわらないように 入れる
+      function layout(text, per, lines, tgLen) {
+        var cells = [], pos = 0;
+        var put = function (ch, tg) { cells.push({ ch: ch, tg: tg }); pos = (pos + 1) % per; };
+        var words = text.split(' ');
+        var run = function (keep) {
+          cells = []; pos = 0; var done = 0;
+          words.forEach(function (w, wi) {
+            if (!w) return;
+            if (wi > 0 && pos > 0) put('', false);
+            if (keep && pos > 0 && pos + w.length > per && w.length <= per) while (pos > 0) put('', false);
+            w.split('').forEach(function (ch) { put(ch, done < tgLen); done++; });
+          });
+          return cells.length <= per * lines;
+        };
+        if (!run(true)) run(false);
+        return cells;
+      }
+      function gridHtml(c, ans, per, lines, cmm) {
+        var text = (c.tg ? c.tg + ' ' : '') + plain(c);
+        var cells = ans ? layout(text, per, lines, c.tg ? c.tg.length : 0) : [];
+        var h = '<div class="grid" style="--c:' + cmm + 'mm">';
+        for (var l = 0; l < lines; l++) {
+          h += '<div class="gl">';
+          for (var i = 0; i < per; i++) { var x = cells[l * per + i]; h += '<div class="cell' + (x && x.tg ? ' tgc' : '') + '">' + (x && x.ch ? esc(x.ch) : '') + '</div>'; }
+          h += '</div>';
+        }
+        return h + '</div>';
+      }
+
+      function sheet(s, o, ans) {
+        var mode = Number(o.m), ordered = o.o === '1', perm = ordered ? s.cards.map(function (_, i) { return i; }) : permOf(s);
+        var guide = (ordered ? 'えを 見て、' : '（　）に じゅんばんを かいてから、') + (mode === 1 ? 'ことばを えらんで わくに かこう。' : mode === 2 ? 'わくに あう ことばを かこう。' : 'ますに ぶんを かこう。');
+        var ext = o.c === '0' ? '_g.jpg' : '.jpg';
+        var h = '<div class="sheet n' + s.n + ' m' + mode + (o.c === '0' ? ' mono' : '') + '">';
+        h += '<div class="head"><img class="peta" src="' + IMG + 'peta_1' + ext + '" alt=""><div class="say"><span class="ttl">えを 見て おはなしを つくろう　<b>「' + esc(s.title) + '」</b></span>' + guide + '</div>'
+          + '<div class="date">　　がつ　　にち</div><div class="name"><span>なまえ</span></div></div>';
+        h += '<div class="rows"><div class="pics">';
+        perm.forEach(function (ci) {
+          h += '<div class="pcol"><div class="plab">' + (ordered ? '<span class="num">' + (ci + 1) + '</span>' : '<span class="paren">（<i>' + (ans ? ci + 1 : '') + '</i>）ばんめ</span>') + '</div>'
+            + '<div class="pic"><img src="' + IMG + s.id + '_' + (ci + 1) + ext + '" alt=""></div></div>';
+        });
+        h += '</div><div class="cols">';
+        // 書く ところの 高さ（mm）：紙 210 − 上下 13 − 上の欄 19 − ばんごう 8 − 絵 − すきま
+        var pic = mode === 1 ? (s.n === 2 ? 50 : 46) : (s.n === 2 ? 55 : s.n === 3 ? 53 : 50);
+        var room = 210 - 13 - 19 - 8 - pic - 7 - 3.5;
+        s.cards.forEach(function (c, ci) {
+          var qs = (c.q && c.q.length ? c.q : ['だれが？', 'なにを して いる？']).map(function (x) { return '<b>' + esc(x) + '</b>'; }).join('');
+          h += '<div class="col"><div class="chead"><span class="num">' + (ci + 1) + '</span><span class="hint">' + qs + '</span></div><div class="wr">';
+          if (mode === 3) {
+            var per = 10, colW = (279 - 4 * (s.n - 1)) / s.n - 4.5, cmm = Math.min(9.4, (room - 10) / per), lines = Math.min(s.n === 2 ? 6 : 5, Math.floor(colW / cmm));
+            h += gridHtml(c, ans, per, lines, cmm.toFixed(2));
+          } else {
+            h += sentHtml(c, mode, ans, room - (mode === 1 ? 46 : 16));
+          }
+          h += '</div>';
+          if (mode === 1) h += '<div class="bank"><em>ことば</em>' + bank(c, s.id + ci).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</div>';
+          h += '</div>';
+        });
+        h += '</div></div>';
+        h += '<div class="foot">ペータせんせいの おはなし プリント　' + esc(label(s)) + '　' + (ordered ? 'じゅんばん' : 'ばらばら') + '・' + MODE[mode] + '</div>';
+        if (ans) h += '<div class="ans-mark">こたえ（れい）</div>';
+        return h + '</div>';
+      }
+
+      function render() {
+        var list = st.s === 'all' ? D.stories : D.stories.filter(function (s) { return s.id === st.s; });
+        if (!list.length) list = [D.stories[0]];
+        var h = '';
+        // ?kotae=1：こたえの PDF 用（じゅんばん どおり → ばらばら の じゅんに、こたえ だけ）
+        if (q.get('kotae') === '1') { ['1', '0'].forEach(function (o) { list.forEach(function (s) { h += sheet(s, { o: o, m: '2', c: '1' }, true); }); }); $('sheets').innerHTML = h; return; }
+        list.forEach(function (s) {
+          if (st.ans !== 'only') h += sheet(s, st, false);
+          if (st.ans !== '0') h += sheet(s, st, true);
+        });
+        $('sheets').innerHTML = h;
+      }
+
+      // ---- えらぶ ところ ----
+      var PDFS = [];
+      [['1', 'じゅんばん'], ['0', 'ばらばら']].forEach(function (o) {
+        [['1', 'ことばをえらぶ'], ['2', 'かきだしあり'], ['3', 'ぜんぶじぶんで']].forEach(function (m) {
+          [['1', 'カラー'], ['0', 'しろくろ']].forEach(function (c) { PDFS.push('おはなしプリント_' + o[1] + '_' + m[1] + '_' + c[1] + '.pdf'); });
+        });
+      });
+      PDFS.push('おはなしプリント_こたえ.pdf');
+      function controls() {
+        var sel = function (key, opts) { return '<select data-k="' + key + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (st[key] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>'; };
+        $('ctl').innerHTML = '<h1>📚 ペータせんせいの おはなし プリント</h1>'
+          + '<p>アプリ「ペータせんせいの おはなし えほんやさん」と 同じ 絵と お話の プリントです。用紙は <b>A4よこ</b>・たて書きです。</p>'
+          + '<div class="box"><h2>① えらぶ</h2><div class="row">'
+          + '<label>おはなし ' + sel('s', [['all', 'ぜんぶ（15まい）']].concat(D.stories.map(function (s) { return [s.id, label(s)]; }))) + '</label>'
+          + '<label>えの ならべ方 ' + sel('o', [['1', 'じゅんばん どおり'], ['0', 'ばらばら（ばんごうを かく）']]) + '</label>'
+          + '<label>かく わく ' + sel('m', [['1', '① ことばを えらんで かく'], ['2', '② かきだしが ある'], ['3', '③ ぜんぶ じぶんで かく（ます目）']]) + '</label>'
+          + '<label>いろ ' + sel('c', [['1', 'カラー'], ['0', 'しろくろ']]) + '</label>'
+          + '<label>こたえ ' + sel('ans', [['0', 'つけない'], ['1', 'つける（プリントの つぎの ページ）'], ['only', 'こたえ だけ']]) + '</label>'
+          + '</div></div>'
+          + '<div class="box"><h2>② いんさつ する</h2><div class="row"><button class="go" id="go">🖨 いんさつ・PDFに ほぞん</button>'
+          + '<small>出てきた 画面で、用紙「A4」、向き「横」、余白「なし」、「背景のグラフィック」に ✓ を 入れます。PDF に するときは、送信先で「PDF に保存」を えらびます。</small></div></div>'
+          + '<div class="box"><h2>③ できあがった PDF（15の おはなし ぜんぶ 入り）</h2><div class="pdfs">' + PDFS.map(function (f) { return '<a href="pdf/' + encodeURIComponent(f) + '" target="_blank" rel="noopener">📄 ' + esc(f.replace('おはなしプリント_', '').replace('.pdf', '').split('_').join('・')) + '</a>'; }).join('') + '</div></div>';
+        Array.prototype.forEach.call($('ctl').querySelectorAll('select'), function (el) {
+          el.addEventListener('change', function () { st[el.getAttribute('data-k')] = el.value; render(); });
+        });
+        $('go').addEventListener('click', function () { window.print(); });
+      }
+      controls(); render();
+    })();
+  </script>
+</body>
+</html>

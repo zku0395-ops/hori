@@ -231,6 +231,7 @@ window.SORA = {
     { id: 'p-kotobajima', emoji: '🧚', name: 'にた いみ・はんたいの いみの ことば プリント（モンスターじま）', url: 'https://zku0395-ops.github.io/hori/kotobajimaprint/' },
     { id: 'p-sukihaku', emoji: '🦴', name: 'すきな ほうと わけを かく プリント（すきすき はくぶつかん）', url: 'https://zku0395-ops.github.io/hori/sukihakuprint/' },
     { id: 'p-kotobayusha', emoji: '⚔️', name: 'ことばの ゆうしゃ ワークシート（絵を見て 文を書く）', url: 'https://zku0395-ops.github.io/hori/kotobayushaprint/' },
+    { id: 'p-ehonya', emoji: '📚', name: 'ペータせんせいの おはなし プリント（絵をならべて お話を書く）', url: 'https://zku0395-ops.github.io/hori/ehonyaprint/' },
     { id: 'p-monogatari', emoji: '🌸', name: '物語の読み取り（ものがたりの もり）文章プリント', url: 'https://zku0395-ops.github.io/hori/monogatari/print.html' },
     { id: 'p-katachi', emoji: '🏰', name: '三角形・四角形 ワークシート（サンカの かたち）', url: 'https://zku0395-ops.github.io/hori/katachiprint/' },
   ],
