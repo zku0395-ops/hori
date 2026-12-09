@@ -87,7 +87,7 @@ ehonya/
 ├── tegaki-data.js     てがきの見本の字（ひらがな・カタカナ）
 ├── tegaki-kanji.js    てがきの見本の字（1〜6年の漢字。「かんじ」を押したときだけ読みこみます）
 ├── e_chatgpt.md       ChatGPT で作った絵の注文書
-├── img/               ChatGPT で作った絵（GitHub Pages から読みこみます）
+├── img/               ChatGPT で作った絵（GitHub Pages から読みこみます）。`mise.webp` は なまえを えらぶ画面の背景（絵本屋の店内）です。`tana.webp` は 本を えらぶ画面の 本棚の1だんです
 └── tools/
     ├── kiriwake.js    ChatGPT の絵を1コマずつに切り分ける道具
     └── test_gas.js    コード.gs のテスト（node ehonya/tools/test_gas.js）

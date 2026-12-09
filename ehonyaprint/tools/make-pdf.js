@@ -1,6 +1,6 @@
 // ペータせんせいの おはなし プリントの PDF を 作ります（15の おはなし ぜんぶ 入り）。
 // つかいかた：node ehonyaprint/tools/make-pdf.js          … 13この PDF ぜんぶ
-//             node ehonyaprint/tools/make-pdf.js こたえ   … 名前に「こたえ」が 入る PDF だけ（ためしに 作るとき）
+//             node ehonyaprint/tools/make-pdf.js こたえ   … 「こたえ」の PDF だけ（リポジトリに 置くのは これ だけ。サイトが 大きく なりすぎない ように）
 // ・ブラウザは、Windows の Microsoft Edge（なければ Google Chrome）を そのまま 使います（BROWSER_EXE で かえられます）。
 //   ネットには つながって いる ことが いります（フォントを よみこむため）。
 // ・ページは、この フォルダを 見せる かんたんな サーバーを 自分で 立てて 開きます（絵を よみこむため）。
