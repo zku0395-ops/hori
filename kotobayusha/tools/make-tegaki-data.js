@@ -56,7 +56,7 @@ const head = '/* てがきの 見本データ：ひらがなと カタカナは 
 fs.writeFileSync(path.join(rootDir, 'kotobayusha', 'tegaki-data.js'), head + 'window.TEGAKI_DATA = ' + JSON.stringify(data) + ';\n');
 console.log('文字の数', Object.keys(data).length);
 
-// ---- 1〜4年の漢字（kanji1〜3/data/strokes.js と tools/kanji4-strokes.json）→ tegaki-kanji.js ----
+// ---- 1〜5年の漢字（kanji1〜3/data/strokes.js と tools/kanji4・5-strokes.json）→ tegaki-kanji.js ----
 // 点を へらして（まっすぐな ところの 点を とる）、ファイルを 小さく する
 function thin(pts, tol) {
   if (pts.length < 3) return pts;
@@ -73,9 +73,11 @@ const kanji = {};
     kanji[c] = window.KANJI_STROKES[c].map(d => thin(sample(d), 0.7).map(p => [Math.round(p[0]), Math.round(p[1])]));
   });
 });
-// 4年の漢字は tools/kanji4-strokes.json（get-kanji4.js で KanjiVG から とったもの）
-const k4 = JSON.parse(fs.readFileSync(path.join(__dirname, 'kanji4-strokes.json'), 'utf8'));
-Object.keys(k4).forEach(c => { kanji[c] = k4[c].map(d => thin(sample(d), 0.7).map(p => [Math.round(p[0]), Math.round(p[1])])); });
-const headK = '/* てがきの 見本データ：1〜4年の漢字。KanjiVG（CC BY-SA 3.0 / Ulrich Apel ほか, https://kanjivg.tagaini.net/）の 書き順データを 点の ならびに したもの。\n   kotobayusha/tools/make-tegaki-data.js で つくる。手で なおさない。 */\n';
+// 4・5年の漢字は tools/kanji4-strokes.json・kanji5-strokes.json（get-kanji.js で KanjiVG から とったもの）
+[4, 5].forEach(g => {
+  const kg = JSON.parse(fs.readFileSync(path.join(__dirname, 'kanji' + g + '-strokes.json'), 'utf8'));
+  Object.keys(kg).forEach(c => { if (kanji[c]) throw new Error('同じ字が 2回: ' + c); kanji[c] = kg[c].map(d => thin(sample(d), 0.7).map(p => [Math.round(p[0]), Math.round(p[1])])); });
+});
+const headK = '/* てがきの 見本データ：1〜5年の漢字。KanjiVG（CC BY-SA 3.0 / Ulrich Apel ほか, https://kanjivg.tagaini.net/）の 書き順データを 点の ならびに したもの。\n   kotobayusha/tools/make-tegaki-data.js で つくる。手で なおさない。 */\n';
 fs.writeFileSync(path.join(rootDir, 'kotobayusha', 'tegaki-kanji.js'), headK + 'window.TEGAKI_KANJI = ' + JSON.stringify(kanji) + ';\n');
 console.log('漢字の数', Object.keys(kanji).length);
