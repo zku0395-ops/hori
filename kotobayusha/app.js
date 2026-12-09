@@ -180,28 +180,9 @@ function applyKey(text, k) {
   const next = map[base] && map[base] !== last ? map[base] : base;
   return text.slice(0, -1) + next;
 }
-// ---------- てがき（Chromebook の 文字を よみとる しくみを つかう） ----------
-// TG.state: 'wait'（しらべちゅう）/ 'ok'（つかえる）/ 'no'（つかえない → 画面キーボードの てがき）
-const TG = { state: 'wait', rec: null, drawing: null, strokes: 0, t0: 0, timer: null, cands: [] };
-async function tegakiInit() {
-  if (TG.started) return; TG.started = true;
-  try {
-    const n = navigator;
-    if (!n.createHandwritingRecognizer) throw 0;
-    if (n.queryHandwritingRecognizer) { const q = await n.queryHandwritingRecognizer({ languages: ['ja'] }); if (!q) throw 0; }
-    else if (n.queryHandwritingRecognizerSupport) { const q = await n.queryHandwritingRecognizerSupport({ languages: ['ja'] }); if (!q || !q.languages) throw 0; }
-    TG.rec = await n.createHandwritingRecognizer({ languages: ['ja'] });
-    TG.state = 'ok';
-  } catch (e) { TG.state = 'no'; }
-  if (screen === 'quiz' && Q && me() && me().input === 'tegaki') quiz();
-  if (screen === 'create' && view.mode === 'tegaki') create();
-}
+// ---------- てがき（アプリの中の よみとり tegaki.js を つかう。書いた線は どこにも おくらない） ----------
+const TG = { lines: [], timer: null, cands: [] };
 function tegakiBox(text) {
-  if (TG.state === 'wait') { setTimeout(tegakiInit, 0); return `<div class="typed" id="typed">${esc(text)}<span class="caret"></span></div><div class="ghost">てがきの じゅんびを して います…</div>`; }
-  if (TG.state === 'no') {
-    return `<div class="tgnote">この Chromebook では、アプリの てがきが つかえません。<br>したの らんを タッチして、がめんの キーボードの ✍（てがき）で かいてね。</div>
-      <input id="romaji" class="typed-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(text)}" placeholder="ここを タッチして かこう">`;
-  }
   return `<div class="typed" id="typed">${esc(text)}<span class="caret"></span></div>
     <div class="tegaki">
       <div class="padwrap"><canvas id="pad"></canvas><span class="padhint">ここに 1もじ かこう</span></div>
@@ -214,59 +195,51 @@ function tegakiBox(text) {
     </div>`;
 }
 function bindTegaki(target) {
-  const cv = $('#pad'); if (!cv || TG.state !== 'ok') return;
+  const cv = $('#pad'); if (!cv) return;
   const dpr = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect();
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   g.lineWidth = Math.max(6, r.width / 28); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#2b2340';
-  TG.target = target; TG.cands = []; TG.strokes = 0;
-  try { if (TG.drawing) TG.drawing.clear(); } catch (e) {}
-  TG.drawing = TG.rec.startDrawing({ recognitionType: 'text', inputType: 'touch', alternatives: 8, textContext: getText(target) });
+  clearTimeout(TG.timer); TG.target = target; TG.cands = []; TG.lines = [];
   showCands();
-  let stroke = null, last = null;
+  let line = null, last = null;
   const pt = e => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
   cv.addEventListener('pointerdown', e => {
-    e.preventDefault(); cv.setPointerCapture(e.pointerId); clearTimeout(TG.timer);
-    if (!TG.t0) TG.t0 = Date.now();
-    const p = pt(e); last = p; stroke = new HandwritingStroke(); stroke.addPoint({ x: p.x, y: p.y, t: Date.now() - TG.t0 });
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} clearTimeout(TG.timer);
+    const p = pt(e); last = p; line = [[p.x, p.y]];
     g.beginPath(); g.arc(p.x, p.y, g.lineWidth / 2, 0, Math.PI * 2); g.fillStyle = g.strokeStyle; g.fill();
     $('.padhint') && $('.padhint').remove();
   });
   cv.addEventListener('pointermove', e => {
-    if (!stroke) return; const p = pt(e);
-    stroke.addPoint({ x: p.x, y: p.y, t: Date.now() - TG.t0 });
+    if (!line) return; const p = pt(e);
+    line.push([p.x, p.y]);
     g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); last = p;
   });
   const end = () => {
-    if (!stroke) return; TG.drawing.addStroke(stroke); stroke = null; TG.strokes++;
-    clearTimeout(TG.timer); TG.timer = setTimeout(predict, 450);
+    if (!line) return; TG.lines.push(line); line = null;
+    clearTimeout(TG.timer); TG.timer = setTimeout(predict, 450); showCands();
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 }
-const toHira = t => t.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-async function predict() {
-  if (!TG.drawing || !TG.strokes) return;
+function predict() {
+  if (!TG.lines.length) return;
+  // ちょんと さわっただけ（とても みじかい線だけ）の ときは よまない
+  let len = 0; TG.lines.forEach(l => { for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); });
+  const cv = $('#pad'); const w = cv ? cv.getBoundingClientRect().width : 200;
   let list = [];
-  try { list = (await TG.drawing.getPrediction()).map(p => p.text.trim()).filter(Boolean); } catch (e) {}
-  // ひらがなを さきに。カタカナは ひらがなにも して ならべる
-  const kana = t => /^[\u3041-\u309f\u30a1-\u30ff\u30fc]+$/.test(t);
-  const out = [];
-  const add = t => { if (t && !out.includes(t)) out.push(t); };
-  list.filter(kana).forEach(t => { add(toHira(t)); add(t); });
-  list.filter(t => !kana(t)).forEach(add);
-  TG.cands = out.slice(0, 4);
+  if (len >= w * 0.12) { try { list = window.TEGAKI.recognize(TG.lines, 4).map(r => r.ch); } catch (e) {} }
+  TG.cands = list; TG.read = true;
   showCands();
 }
 function showCands() {
   const el = $('#cands'); if (!el) return;
   el.innerHTML = TG.cands.length
     ? TG.cands.map((c, i) => `<button class="cand" data-act="cand" data-i="${i}">${esc(c)}</button>`).join('')
-    : `<span class="ghost" style="font-size:20px">${TG.strokes ? 'よみとって います…' : 'かいた もじが ここに でるよ。<br>タッチして えらんでね'}</span>`;
+    : `<span class="ghost" style="font-size:20px">${!TG.lines.length ? 'かいた もじが ここに でるよ。<br>タッチして えらんでね' : TG.read ? 'もう すこし 大きく かいてね' : 'よみとって います…'}</span>`;
 }
 function padClear() {
-  clearTimeout(TG.timer); TG.cands = []; TG.strokes = 0; TG.t0 = 0;
+  clearTimeout(TG.timer); TG.cands = []; TG.lines = []; TG.read = false;
   const cv = $('#pad'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
-  try { TG.drawing.clear(); } catch (e) {}
   showCands();
 }
 function pickCand(i) {
