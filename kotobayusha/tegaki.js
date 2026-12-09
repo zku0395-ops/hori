@@ -1,6 +1,6 @@
 /* ことばの勇者：てがきの よみとり（アプリの中だけで うごく。書いた線は どこにも おくらない）
    しくみ：書いた線を 同じ大きさに そろえ、「どの場所に・どの向きの線が あるか」を数にして、
-   見本（tegaki-data.js の ひらがな・カタカナ、tegaki-kanji.js の 1〜4年の漢字。どちらも KanjiVG）と くらべ、にている じゅんに ならべる。
+   見本（tegaki-data.js の ひらがな・カタカナ、tegaki-kanji.js の 1〜5年の漢字。どちらも KanjiVG）と くらべ、にている じゅんに ならべる。
    書き順や 画数が ちがっても よめるように、線の向きと 場所だけを つかう。 */
 (function (root) {
   const BOX = 64, DIRS = 4, BLUR = 0.5;
@@ -123,7 +123,7 @@
     return { type: 'daku', weak: true, rest: strokes.slice(0, n - 1) };
   }
 
-  // strokes: [[ [x,y], … ], …]（1画ごと）。kind: 'hira'（ひらがな）/ 'kata'（カタカナ）/ 'kanji'（1〜4年の漢字）。にている じゅんに 文字を かえす
+  // strokes: [[ [x,y], … ], …]（1画ごと）。kind: 'hira'（ひらがな）/ 'kata'（カタカナ）/ 'kanji'（1〜5年の漢字）。にている じゅんに 文字を かえす
   function recognize(strokes, max, kind) {
     max = max || 4; kind = kind === 'kata' || kind === 'kanji' ? kind : 'hira';
     strokes = strokes.filter(s => s.length);
