@@ -1,13 +1,18 @@
 // てがきの 見本データ（kotobayusha/tegaki-data.js）を つくる道具。
-// kanji1/data/strokes.js（KanjiVG の 書き順データ）から、ひらがなの線を 点の ならびに して 書き出す。
+// kanji1/data/strokes.js と katakana/index.html（KanjiVG の 書き順データ）から、ひらがなと カタカナの線を 点の ならびに して 書き出す。
 // つかいかた：node kotobayusha/tools/make-tegaki-data.js
 const fs = require('fs'), path = require('path');
 const rootDir = path.join(__dirname, '..', '..');
 global.window = {};
 require(path.join(rootDir, 'kanji1', 'data', 'strokes.js'));
 const S = window.KANJI_STROKES;
+// カタカナは katakana/index.html の 中の 書き順データ（これも KanjiVG）から とる
+const kHtml = fs.readFileSync(path.join(rootDir, 'katakana', 'index.html'), 'utf8');
+const kLine = kHtml.split(/\r?\n/).find(l => l.includes('const STROKES = {'));
+Object.assign(S, JSON.parse(kLine.slice(kLine.indexOf('{'), kLine.lastIndexOf('}') + 1)));
 
 const CHARS = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
+const KATA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
 // ゛゜の つく字は 見本に 入れない（tegaki.js が、右上の ゛゜ を 見つけて 付ける）
 
 // SVG の path（M L H V C S Q T、大文字・小文字）を 点の ならびに する
@@ -45,8 +50,8 @@ function build(chars) { const data = {};
 return data; }
 module.exports = { build };
 if (require.main !== module) return;
-const data = build(CHARS);
+const data = build(CHARS + KATA);
 data['ー'] = [[[14, 54], [40, 52], [70, 53], [96, 54]]]; // のばす音（オリジナル）
-const head = '/* てがきの 見本データ：ひらがなは KanjiVG（CC BY-SA 3.0 / Ulrich Apel ほか, https://kanjivg.tagaini.net/）の 書き順データを 点の ならびに したもの。\n   kotobayusha/tools/make-tegaki-data.js で つくる。手で なおさない。 */\n';
+const head = '/* てがきの 見本データ：ひらがなと カタカナは KanjiVG（CC BY-SA 3.0 / Ulrich Apel ほか, https://kanjivg.tagaini.net/）の 書き順データを 点の ならびに したもの。\n   kotobayusha/tools/make-tegaki-data.js で つくる。手で なおさない。 */\n';
 fs.writeFileSync(path.join(rootDir, 'kotobayusha', 'tegaki-data.js'), head + 'window.TEGAKI_DATA = ' + JSON.stringify(data) + ';\n');
 console.log('文字の数', Object.keys(data).length);
