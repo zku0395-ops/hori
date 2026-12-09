@@ -1,9 +1,10 @@
 /* ことばの勇者：てがきの よみとり（アプリの中だけで うごく。書いた線は どこにも おくらない）
    しくみ：書いた線を 同じ大きさに そろえ、「どの場所に・どの向きの線が あるか」を数にして、
-   見本（tegaki-data.js。KanjiVG の ひらがなと カタカナ）と くらべ、にている じゅんに ならべる。
+   見本（tegaki-data.js の ひらがな・カタカナ、tegaki-kanji.js の 1〜3年の漢字。どちらも KanjiVG）と くらべ、にている じゅんに ならべる。
    書き順や 画数が ちがっても よめるように、線の向きと 場所だけを つかう。 */
 (function (root) {
-  const BOX = 64, GRID = 10, DIRS = 4, BLUR = 0.5, DIM = GRID * GRID * DIRS;
+  const BOX = 64, DIRS = 4, BLUR = 0.5;
+  const GRID_KANA = 10, GRID_KANJI = 14; // 漢字は 線が 多いので、ますを こまかく する
 
   // 線を ます（64×64）の まん中に、たてよこの 比を たもったまま そろえる
   function normalize(strokes, o) {
@@ -22,8 +23,9 @@
     }));
   }
 
-  // 「場所 × 線の向き」の 数の ならび（10×10ます × 4つの向き）を つくる
-  function feature(strokes, o) {
+  // 「場所 × 線の向き」の 数の ならび（かなは 10×10ます、漢字は 14×14ます × 4つの向き）を つくる
+  function feature(strokes, o, GRID) {
+    GRID = GRID || GRID_KANA; const DIM = GRID * GRID * DIRS;
     const pts = normalize(strokes, o);
     const f = new Float32Array(DIM);
     const cell = BOX / GRID;
@@ -71,13 +73,18 @@
     {}, { slant: -0.18 }, { slant: 0.18 }, { ax: 0.8 }, { ay: 0.8 }, { rot: -0.14 }, { rot: 0.14 },
     { ax: 0.85, slant: -0.12 }, { ay: 0.85, rot: 0.1 },
   ];
-  let TEMPL = null;
-  function init(data) {
-    TEMPL = [];
+  const VARIANTS_KANJI = VARIANTS.slice(0, 7);
+  // 見本は、つかう 文字の しゅるいごとに、はじめて つかう ときに つくる（漢字は 数が 多いので）
+  const TEMPL = {};
+  const kindOf = ch => /[\u4e00-\u9fff]/.test(ch) ? 'kanji' : /[\u30a1-\u30fa]/.test(ch) ? 'kata' : ch === 'ー' ? 'both' : 'hira';
+  function init(kind) {
+    if (TEMPL[kind]) return;
+    const list = TEMPL[kind] = [];
+    const data = kind === 'kanji' ? root.TEGAKI_KANJI || {} : root.TEGAKI_DATA || {};
+    const G = kind === 'kanji' ? GRID_KANJI : GRID_KANA, vs = kind === 'kanji' ? VARIANTS_KANJI : VARIANTS;
     Object.keys(data).forEach(ch => {
-      const st = data[ch];
-      const kind = ch === 'ー' ? 'both' : /[ァ-ヺ]/.test(ch) ? 'kata' : 'hira';
-      VARIANTS.forEach(v => TEMPL.push({ ch, kind, f: feature(st, v) }));
+      const k = kindOf(ch); if (k !== kind && k !== 'both') return;
+      vs.forEach(v => list.push({ ch, f: feature(data[ch], v, G) }));
     });
   }
 
@@ -85,11 +92,11 @@
   const HANDAKU = { は: 'ぱ', ひ: 'ぴ', ふ: 'ぷ', へ: 'ぺ', ほ: 'ぽ' };
 
   function rank(strokes, kind) {
-    const f = feature(strokes);
+    init(kind);
+    const f = feature(strokes, null, kind === 'kanji' ? GRID_KANJI : GRID_KANA), n = f.length;
     const best = {};
-    TEMPL.forEach(t => {
-      if (t.kind !== kind && t.kind !== 'both') return;
-      let s = 0; for (let i = 0; i < DIM; i++) s += f[i] * t.f[i];
+    TEMPL[kind].forEach(t => {
+      const tf = t.f; let s = 0; for (let i = 0; i < n; i++) s += f[i] * tf[i];
       if (!(t.ch in best) || s > best[t.ch]) best[t.ch] = s;
     });
     return Object.keys(best).sort((a, b) => best[b] - best[a]).map(ch => ({ ch, score: best[ch] }));
@@ -116,13 +123,13 @@
     return { type: 'daku', weak: true, rest: strokes.slice(0, n - 1) };
   }
 
-  // strokes: [[ [x,y], … ], …]（1画ごと）。kind: 'hira'（ひらがな）か 'kata'（カタカナ）。にている じゅんに 文字を かえす
+  // strokes: [[ [x,y], … ], …]（1画ごと）。kind: 'hira'（ひらがな）/ 'kata'（カタカナ）/ 'kanji'（1〜3年の漢字）。にている じゅんに 文字を かえす
   function recognize(strokes, max, kind) {
-    if (!TEMPL) init(root.TEGAKI_DATA);
-    max = max || 4; kind = kind === 'kata' ? 'kata' : 'hira';
+    max = max || 4; kind = kind === 'kata' || kind === 'kanji' ? kind : 'hira';
     strokes = strokes.filter(s => s.length);
     if (!strokes.length) return [];
     const plain = rank(strokes, kind);
+    if (kind === 'kanji') return plain.slice(0, max);
     const mark = findMark(strokes);
     if (!mark) return plain.slice(0, max);
     // ゛゜ が あるとき：のこりの線で もとの字を よみ、゛゜を つけた字を 先に 出す

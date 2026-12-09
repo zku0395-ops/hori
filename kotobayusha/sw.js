@@ -1,6 +1,6 @@
-const CACHE = 'kotoba-202612092130';
+const CACHE = 'kotoba-202612092200';
 const FILES = [
-  './', 'index.html', 'app.js', 'data.js', 'tegaki.js', 'tegaki-data.js', 'manifest.json',
+  './', 'index.html', 'app.js', 'data.js', 'tegaki.js', 'tegaki-data.js', 'tegaki-kanji.js', 'manifest.json',
   'images/area/a01.jpg',
   'images/area/a02.jpg',
   'images/area/a03.jpg',
