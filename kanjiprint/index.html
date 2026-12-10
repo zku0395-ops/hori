@@ -627,16 +627,18 @@
     const clean = (t) => t.replace(/[①②・ 　]/g, (c) => ({ '①': '1', '②': '2' }[c] || ''));
     const PRE = G === 1 ? 'かんじプリント' : `かんじプリント${G}ねん`;
     const DIR = G === 1 ? 'pdf/' : `pdf/${G}nen/`;
+    // PDF は hori-print（べつの サイト）に おいて あります
+    const PDF_HOME = 'https://zku0395-ops.github.io/hori-print/kanjiprint/';
     const fileName = (st) => `${PRE}_ステージ${String(stageNo(st)).padStart(2, '0')}_${clean(st.name)}.pdf`;
     const rFileName = (r) => `${PRE}_まとめふくしゅう${RSTAGES.indexOf(r) + 1}.pdf`;
     window.KANJIPRINT_DIR = DIR;
     window.KANJIPRINT_ALL = `${PRE}_ぜんぶ.pdf`;
     window.KANJIPRINT_FILES = [...KSTAGES.map(st => ({ id: st.id, file: fileName(st) })), ...R2.map(r => ({ id: r.id, file: rFileName(r) })),
       ...(HAS_HATTEN ? [{ id: 'hatten', file: `${PRE}_はってん.pdf` }] : [])];
-    document.getElementById('dl').innerHTML = `<span>できあがった PDF：</span><a href="${DIR}${encodeURIComponent(window.KANJIPRINT_ALL)}" download>ぜんぶ</a>` +
-      KSTAGES.map(st => `<a href="${DIR}${encodeURIComponent(fileName(st))}" download>ステージ${stageNo(st)}</a>`).join('') +
-      R2.map((r, i) => `<a href="${DIR}${encodeURIComponent(rFileName(r))}" download>まとめふくしゅう${i + 1}</a>`).join('') +
-      (HAS_HATTEN ? `<a href="${DIR}${encodeURIComponent(`${PRE}_はってん.pdf`)}" download>はってん</a>` : '');
+    document.getElementById('dl').innerHTML = `<span>できあがった PDF：</span><a href="${PDF_HOME}${DIR}${encodeURIComponent(window.KANJIPRINT_ALL)}" download>ぜんぶ</a>` +
+      KSTAGES.map(st => `<a href="${PDF_HOME}${DIR}${encodeURIComponent(fileName(st))}" download>ステージ${stageNo(st)}</a>`).join('') +
+      R2.map((r, i) => `<a href="${PDF_HOME}${DIR}${encodeURIComponent(rFileName(r))}" download>まとめふくしゅう${i + 1}</a>`).join('') +
+      (HAS_HATTEN ? `<a href="${PDF_HOME}${DIR}${encodeURIComponent(`${PRE}_はってん.pdf`)}" download>はってん</a>` : '');
     // ぜんぶ：ステージ（4つごとに まとめ ふくしゅうテスト）→ はってん
     const allSheets = () => STAGES.map(st => st.type === 'kanji' ? stageSheets(st) : R2.includes(st) ? reviewTestSheets(st) : '').join('') + (HAS_HATTEN ? hattenSheets() : '');
     function render(id) {

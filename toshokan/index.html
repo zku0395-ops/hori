@@ -126,7 +126,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useMemo, useRef } = React;
-    const APP_VERSION = '1.2.10';
+    const APP_VERSION = '1.2.11';
 
     // =====================================================================
     //  1. リポジトリと 本の もくろく
@@ -136,6 +136,9 @@
     const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
     const BLOB = `https://github.com/${OWNER}/${REPO}/blob/${BRANCH}/`;
     const TREE_API = `https://api.github.com/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+    // プリントの PDF は べつの リポジトリ（hori-print）に おいて あります。フォルダの 名前は hori と 同じです。
+    const PRINT_PAGES = 'https://zku0395-ops.github.io/hori-print/';
+    const PRINT_TREE_API = `https://api.github.com/repos/${OWNER}/hori-print/git/trees/main?recursive=1`;
     const IMG = window.TOSHO_BASE + 'img/';
     // ショコの 表情：ふつう・よろこぶ・かんがえる・びっくり・ごあいさつ
     const MOODS = { normal: 'shoko.webp', happy: 'shoko_happy.webp', think: 'shoko_think.webp', surprise: 'shoko_surprise.webp', bow: 'shoko_bow.webp' };
@@ -236,7 +239,7 @@
     const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
     const rawUrl = (p) => RAW + enc(p);
     const blobUrl = (p) => BLOB + enc(p);
-    const pagesUrl = (p) => PAGES + enc(p);
+    const pagesUrl = (p) => (/\.pdf$/i.test(p) ? PRINT_PAGES : PAGES) + enc(p);
     const dirUrl = (dir) => PAGES + (dir ? enc(dir) + '/' : '');
 
     // 木（ファイルの一覧）から 本を つくる：README.md が ある フォルダが 1さつの 本
@@ -313,6 +316,30 @@
     // ③ Apps Script から 読む　④ まえに 読んだ もの　の じゅんに ためす。
     const MOKUROKU = 'toshokan/mokuroku.json';
     async function loadTree(force) {
+      const t = await loadMainTree(force);
+      const pp = await loadPrintPaths(force);
+      if (!pp.length) return t;
+      const seen = new Set(t.paths);
+      return Object.assign({}, t, { paths: t.paths.concat(pp.filter(p => !seen.has(p))) });
+    }
+    // hori-print の PDF の 一覧（GitHub の 窓口 → 目録の printPaths → まえに 読んだ もの）
+    async function loadPrintPaths(force) {
+      const cache = lsGet('ptree', null);
+      if (!force && cache && Date.now() - cache.at < 60 * 60 * 1000) return cache.paths;
+      const keep = paths => { lsSet('ptree', { paths, at: Date.now() }); return paths; };
+      try {
+        const r = await fetch(PRINT_TREE_API, { headers: { Accept: 'application/vnd.github+json' } });
+        if (!r.ok) throw new Error('GitHub ' + r.status);
+        const j = await r.json();
+        return keep(j.tree.filter(t => t.type === 'blob' && /\.pdf$/i.test(t.path)).map(t => t.path));
+      } catch (e) { /* つぎへ */ }
+      try {
+        const j = JSON.parse(await fetchText(MOKUROKU));
+        if (Array.isArray(j.printPaths) && j.printPaths.length) return keep(j.printPaths);
+      } catch (e) { /* つぎへ */ }
+      return cache ? cache.paths : [];
+    }
+    async function loadMainTree(force) {
       const cache = lsGet('tree', null);
       if (!force && cache && Date.now() - cache.at < 10 * 60 * 1000) return Object.assign({}, cache, { from: 'cache' });
       const done = (paths, from, etag, titles) => {
