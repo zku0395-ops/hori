@@ -274,7 +274,8 @@ function showCands() {
 }
 function padClear() {
   clearTimeout(TG.timer); TG.cands = []; TG.lines = []; TG.read = false;
-  const cv = $('#pad'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  // ますを ぜんぶ 消す。画面を 縮めて 表示していると（倍率が 1より 小さい）、右と下の はしが 消えのこるので、倍率を もどしてから 消す
+  const cv = $('#pad'); if (cv) { const g = cv.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.restore(); }
   showCands();
 }
 function pickCand(i) {
