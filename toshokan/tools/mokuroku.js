@@ -20,5 +20,15 @@ paths.filter(p => /(^|\/)README\.md$/.test(p)).forEach(p => {
   if (line) titles[p.replace(/\/?README\.md$/, '')] = line.trim();
 });
 
-fs.writeFileSync(OUT, JSON.stringify({ note: 'node toshokan/tools/mokuroku.js で 作ります。手で 書きかえないでください。', paths, titles }, null, 1) + '\n');
-console.log(`目録を 書きました：ファイル ${paths.length}こ、本 ${Object.keys(titles).length}さつ`);
+// プリントの PDF（べつの リポジトリ hori-print）の 一覧
+// hori-print が となりの フォルダに あれば そこから 作り、なければ 前の 目録の ものを のこす。
+let printPaths = [];
+const printDir = process.env.PRINT_DIR || path.join(root, '..', 'hori-print');
+if (fs.existsSync(path.join(printDir, '.git'))) {
+  printPaths = execSync('git ls-files -z', { cwd: printDir }).toString('utf8').split('\0').filter(p => /\.pdf$/i.test(p)).sort();
+} else {
+  try { printPaths = JSON.parse(fs.readFileSync(OUT, 'utf8')).printPaths || []; } catch (e) { printPaths = []; }
+}
+
+fs.writeFileSync(OUT, JSON.stringify({ note: 'node toshokan/tools/mokuroku.js で 作ります。手で 書きかえないでください。', paths, titles, printPaths }, null, 1) + '\n');
+console.log(`目録を 書きました：ファイル ${paths.length}こ、本 ${Object.keys(titles).length}さつ、プリントの PDF ${printPaths.length}こ（hori-print）`);

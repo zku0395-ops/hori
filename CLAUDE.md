@@ -93,6 +93,12 @@
 - 新しいアプリは、ルートに `新しいフォルダ/` を作って置きます。
 - ルートの `README.md` の冒頭にある「ほかのアプリ」一覧にも追加します。
 - ファイルを足したり消したりしたら、`node toshokan/tools/mokuroku.js` で としょかん の目録も作り直して、一緒にコミットします。新しいアプリは、先生が たなを選ぶので、`toshokan/index.html` の `CATALOG` には足しません（「あたらしい本」に出ます）。
+- **プリントの PDF は、べつのリポジトリ `hori-print` に置きます**（`https://zku0395-ops.github.io/hori-print/`）。hori の GitHub Pages が 1GB をこえたためです。
+  - フォルダの名前は hori と同じにします（hori の `kanjiprint/` の PDF は、hori-print の `kanjiprint/pdf/…`）。
+  - hori には PDF をコミットしません（`.gitignore` で外しています）。プリントのページ（`index.html`）とデータ・絵は、今までどおり hori に置きます。
+  - プリントのページの「PDF」のリンクは、`https://zku0395-ops.github.io/hori-print/フォルダ/pdf/…` と書きます。
+  - PDF を作り直したら、hori-print の同じフォルダにコピーしてコミットし、`node toshokan/tools/mokuroku.js` を動かします（hori-print を hori のとなりに置くか、`PRINT_DIR` で場所を教えます）。
+  - 古い URL（`…/hori/…/xxx.pdf`）は、ルートの `404.html` が hori-print へ自動で移します。`404.html` は消さないでください。
 - `index html.docx` は、ユーザーが前に作った「３年生 漢字学習アプリ」です。React と Tailwind で書かれ、Apps Script で動きます。
   - 「漢字アプリと同じ形で」と言われたら、このファイルを見ます。
   - 最初の `index.html` と同じく、ユーザーがアップロードした元の資料です。勝手に消さないでください。
