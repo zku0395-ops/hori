@@ -211,6 +211,7 @@ window.SORA = {
           { id: 'rikakengaku', emoji: '⭐', name: 'ホシまると いく りかけんがく', say: 'ホシまると いく りかけんがく', url: 'https://zku0395-ops.github.io/hori/rikakengaku/' },
           { id: 'kagakukan', emoji: '🔭', name: 'キラボと かがくかん たんけん', say: 'キラボと かがくかん たんけん', url: 'https://script.google.com/macros/s/AKfycbzjodmAgDCs-i9Sa-Fv4G3ivblfnB7d5MeKsM-l4wRqOY3ngB4cEkAuqZyGrLI5xg6L_A/exec' },
           { id: 'popuranki', emoji: '🥷', name: 'ポプランキー げきの けいこば', say: 'ポプランキー げきの けいこば', url: 'https://zku0395-ops.github.io/hori/popuranki/' },
+          { id: 'ikanoosushi', emoji: '🐶', name: 'マモルくんと まなぶ いかのおすし', say: 'マモルくんと まなぶ いかのおすし', url: 'https://zku0395-ops.github.io/hori/ikanoosushi/' },
         ] },
       ],
     },
