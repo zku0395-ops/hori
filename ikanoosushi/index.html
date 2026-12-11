@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マモルくんと まなぶ いかのおすし</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{ --u: min(1.9vw, 3.5vh); --ink:#1f2a44; --blue:#2563c9; --blue-d:#184a9b; --sky:#e8f3ff; --yellow:#ffd84d; --ok:#1e9e5a; --soft:#fff4d6; }
+html.fs-l{ --u: min(2.04vw, 3.72vh); }
+html.fs-s{ --u: min(1.65vw, 3.1vh); }
+*{ box-sizing:border-box; }
+html,body{ height:100%; margin:0; }
+body{ font-family:'BIZ UDPGothic','Hiragino Maru Gothic ProN','Meiryo',sans-serif; color:var(--ink); background:var(--sky); font-size:calc(var(--u)*1.25); display:flex; flex-direction:column; height:100dvh; overflow:hidden; -webkit-tap-highlight-color:transparent; user-select:none; }
+rt{ font-size:.5em; font-weight:400; }
+button{ font-family:inherit; color:inherit; cursor:pointer; }
+header{ flex:none; display:flex; align-items:center; gap:calc(var(--u)*.8); padding:calc(var(--u)*.5) calc(var(--u)*1); background:var(--blue); color:#fff; }
+header .ttl{ font-weight:700; font-size:calc(var(--u)*1.2); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+header .dots{ display:flex; gap:calc(var(--u)*.35); }
+header .dots i{ width:calc(var(--u)*.7); height:calc(var(--u)*.7); border-radius:50%; background:rgba(255,255,255,.35); }
+header .dots i.on{ background:var(--yellow); }
+.hbtn{ border:none; background:#fff; color:var(--blue-d); font-weight:700; font-size:calc(var(--u)*1); border-radius:calc(var(--u)*.6); padding:calc(var(--u)*.35) calc(var(--u)*.9); box-shadow:0 calc(var(--u)*.2) 0 rgba(0,0,0,.25); }
+.hbtn:active{ transform:translateY(calc(var(--u)*.15)); box-shadow:0 calc(var(--u)*.05) 0 rgba(0,0,0,.25); }
+main{ flex:1; min-height:0; padding:calc(var(--u)*.8) calc(var(--u)*1.2); display:flex; }
+footer{ flex:none; display:flex; align-items:center; gap:calc(var(--u)*.8); padding:calc(var(--u)*.5) calc(var(--u)*1.2) calc(var(--u)*.7); }
+footer .sp{ flex:1; }
+.btn{ border:none; border-radius:calc(var(--u)*.8); font-weight:700; font-size:calc(var(--u)*1.3); padding:calc(var(--u)*.55) calc(var(--u)*1.4); background:#fff; box-shadow:0 calc(var(--u)*.3) 0 #b9c6dc; }
+.btn:active{ transform:translateY(calc(var(--u)*.22)); box-shadow:0 calc(var(--u)*.08) 0 #b9c6dc; }
+.btn.next{ background:var(--yellow); box-shadow:0 calc(var(--u)*.3) 0 #c79a00; }
+.btn.next:active{ box-shadow:0 calc(var(--u)*.08) 0 #c79a00; }
+.btn.glow{ animation:glow 1s infinite alternate; }
+@keyframes glow{ from{ filter:brightness(1);} to{ filter:brightness(1.12); transform:scale(1.04);} }
+.btn[disabled]{ opacity:.35; pointer-events:none; }
+
+/* 2れつの がめん */
+.two{ flex:1; min-width:0; min-height:0; grid-template-rows:minmax(0,1fr); display:grid; grid-template-columns:1fr 1.2fr; gap:calc(var(--u)*1); }
+.pic{ background:#fff; border-radius:calc(var(--u)*1); display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:0; position:relative; border:calc(var(--u)*.2) solid #fff; box-shadow:0 calc(var(--u)*.2) calc(var(--u)*.6) rgba(30,60,120,.15); }
+.pic img{ width:100%; height:100%; object-fit:contain; }
+.pic .tag{ position:absolute; left:0; right:0; bottom:0; background:rgba(30,158,90,.95); color:#fff; font-weight:700; text-align:center; font-size:calc(var(--u)*1.5); padding:calc(var(--u)*.4); line-height:1.5; }
+.pic .tag b{ color:var(--yellow); font-size:1.3em; }
+.right{ display:flex; flex-direction:column; gap:calc(var(--u)*.6); min-height:0; }
+.q{ background:#fff; border-radius:calc(var(--u)*.8); padding:calc(var(--u)*.6) calc(var(--u)*.9); font-weight:700; font-size:calc(var(--u)*1.08); line-height:1.55; }
+.choices{ display:flex; flex-direction:column; gap:calc(var(--u)*.55); }
+.ch{ text-align:left; border:calc(var(--u)*.18) solid var(--blue); background:#fff; border-radius:calc(var(--u)*.8); padding:calc(var(--u)*.35) calc(var(--u)*.8); font-size:calc(var(--u)*1); font-weight:700; line-height:1.5; box-shadow:0 calc(var(--u)*.3) 0 var(--blue-d); }
+.ch:active{ transform:translateY(calc(var(--u)*.22)); box-shadow:0 calc(var(--u)*.08) 0 var(--blue-d); }
+.ch.ng{ opacity:.3; pointer-events:none; box-shadow:none; border-color:#99a; }
+.ch.ok{ background:#dff7e8; border-color:var(--ok); box-shadow:0 calc(var(--u)*.3) 0 #14713f; pointer-events:none; }
+.ch.lock{ pointer-events:none; }
+.fb{ display:flex; align-items:center; gap:calc(var(--u)*.6); background:var(--soft); border-radius:calc(var(--u)*.8); padding:calc(var(--u)*.4) calc(var(--u)*.8); font-size:calc(var(--u)*.92); line-height:1.55; font-weight:700; min-height:calc(var(--u)*3.6); }
+.fb img{ height:calc(var(--u)*3.2); width:auto; border-radius:calc(var(--u)*.5); flex:none; }
+.fb.good{ background:#dff7e8; }
+.fb:empty{ visibility:hidden; }
+
+/* おはなしの がめん */
+.say{ background:#fff; border-radius:calc(var(--u)*1); padding:calc(var(--u)*1) calc(var(--u)*1.2); font-size:calc(var(--u)*1.45); font-weight:700; line-height:1.75; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:calc(var(--u)*.6); }
+.say.sm{ font-size:calc(var(--u)*1.12); line-height:1.55; gap:calc(var(--u)*.25); padding:calc(var(--u)*.6) calc(var(--u)*1); }
+.say .big{ color:var(--blue-d); font-size:1.1em; display:block; margin-top:.3em; }
+.say ul{ margin:.2em 0 0; padding-left:1.2em; font-size:.85em; line-height:1.65; }
+.say mark{ background:var(--yellow); padding:0 .2em; border-radius:.2em; }
+
+/* 人を えらぶ */
+.people{ min-height:0; flex:1; display:flex; flex-direction:column; gap:calc(var(--u)*.6); min-width:0; }
+.prow{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(4,1fr); gap:calc(var(--u)*.8); }
+.pp{ border:calc(var(--u)*.18) solid var(--blue); background:#fff; border-radius:calc(var(--u)*.8); padding:calc(var(--u)*.3); box-shadow:0 calc(var(--u)*.3) 0 var(--blue-d); min-height:0; display:flex; }
+.pp img{ width:100%; height:100%; object-fit:contain; }
+.pp:active{ transform:translateY(calc(var(--u)*.22)); }
+.pp.ng{ opacity:.35; pointer-events:none; box-shadow:none; }
+.pp.lock{ pointer-events:none; }
+.wide{ text-align:center; }
+
+/* まとめ */
+.cards{ flex:1; min-height:0; grid-template-rows:minmax(0,1fr); display:grid; gap:calc(var(--u)*.7); min-width:0; }
+.cards.c5{ grid-template-columns:repeat(5,1fr); }
+.cards.c3{ grid-template-columns:repeat(3,1fr); }
+.wrapcol{ min-height:0; flex:1; display:flex; flex-direction:column; gap:calc(var(--u)*.6); min-width:0; }
+.card{ border:none; background:#fff; border-radius:calc(var(--u)*.9); display:flex; flex-direction:column; overflow:hidden; padding:0; min-height:0; box-shadow:0 calc(var(--u)*.3) 0 #b9c6dc; }
+.card:active{ transform:translateY(calc(var(--u)*.2)); }
+.card .k{ background:var(--blue); color:var(--yellow); font-weight:700; font-size:calc(var(--u)*2.4); text-align:center; padding:calc(var(--u)*.2); line-height:1.3; }
+.card .im{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:#f3f7ff; font-size:calc(var(--u)*4); color:#9bb3da; font-weight:700; }
+.card .im img{ width:100%; height:100%; object-fit:contain; }
+.card .t{ font-weight:700; font-size:calc(var(--u)*1.05); text-align:center; padding:calc(var(--u)*.3) calc(var(--u)*.2); line-height:1.5; min-height:calc(var(--u)*3.8); flex:none; display:flex; align-items:center; justify-content:center; }
+.card.hide .im img, .card.hide .t span{ visibility:hidden; }
+.card.hide .im::after{ content:'？'; position:absolute; }
+.card .im{ position:relative; }
+
+/* メニュー */
+.home{ flex:1; min-height:0; grid-template-rows:minmax(0,1fr); display:grid; grid-template-columns:1fr 1.5fr; gap:calc(var(--u)*1.2); min-width:0; }
+.hero{ background:#fff; border-radius:calc(var(--u)*1); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:calc(var(--u)*.8); min-height:0; text-align:center; }
+.hero img{ flex:1; min-height:0; max-width:100%; object-fit:contain; }
+.hero h1{ margin:0; font-size:calc(var(--u)*1.4); line-height:1.6; color:var(--blue-d); }
+.menu{ min-height:0; display:flex; flex-direction:column; gap:calc(var(--u)*.5); justify-content:center; }
+.mi{ display:flex; align-items:center; gap:calc(var(--u)*.8); text-align:left; border:none; background:#fff; border-radius:calc(var(--u)*.8); padding:calc(var(--u)*.4) calc(var(--u)*1); font-size:calc(var(--u)*1.2); font-weight:700; box-shadow:0 calc(var(--u)*.3) 0 #b9c6dc; line-height:1.6; }
+.mi:active{ transform:translateY(calc(var(--u)*.22)); box-shadow:0 calc(var(--u)*.08) 0 #b9c6dc; }
+.mi .n{ background:var(--blue); color:#fff; border-radius:50%; width:calc(var(--u)*2.2); height:calc(var(--u)*2.2); display:flex; align-items:center; justify-content:center; flex:none; }
+.opts{ display:flex; gap:calc(var(--u)*.6); margin-top:calc(var(--u)*.3); }
+.opts .btn{ font-size:calc(var(--u)*.95); padding:calc(var(--u)*.4) calc(var(--u)*.8); }
+
+/* どうが */
+.video{ flex:1; display:flex; flex-direction:column; gap:calc(var(--u)*.5); min-width:0; align-items:center; }
+.vframe{ flex:1; min-height:0; aspect-ratio:16/9; max-width:100%; background:#000; border-radius:calc(var(--u)*.8); overflow:hidden; }
+.vframe iframe{ width:100%; height:100%; border:0; display:block; }
+.vrow{ display:flex; gap:calc(var(--u)*.8); align-items:center; font-size:calc(var(--u)*.9); }
+.vrow a, .vrow button{ font-size:calc(var(--u)*.9); font-weight:700; color:var(--blue-d); background:#fff; border:none; border-radius:calc(var(--u)*.5); padding:calc(var(--u)*.3) calc(var(--u)*.8); text-decoration:none; }
+
+/* はこ */
+.modal{ position:fixed; inset:0; background:rgba(20,30,60,.55); display:flex; align-items:center; justify-content:center; z-index:10; }
+.box{ background:#fff; border-radius:calc(var(--u)*1); padding:calc(var(--u)*1.2); width:min(90vw, calc(var(--u)*36)); display:flex; flex-direction:column; gap:calc(var(--u)*.7); font-size:calc(var(--u)*1.05); line-height:1.7; }
+.box input{ font:inherit; padding:calc(var(--u)*.5); border:calc(var(--u)*.12) solid #99a; border-radius:calc(var(--u)*.5); width:100%; user-select:text; }
+.box .row{ display:flex; gap:calc(var(--u)*.6); flex-wrap:wrap; }
+.box .err{ color:#b3261e; font-weight:700; min-height:1.7em; }
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl" id="ttl"></div>
+  <div class="dots" id="dots"></div>
+  <button class="hbtn" id="homeBtn">🏠 メニュー</button>
+</header>
+<main id="main"></main>
+<footer>
+  <button class="btn" id="prevBtn">◀ もどる</button>
+  <button class="btn" id="speakBtn">🔊 よむ</button>
+  <span class="sp"></span>
+  <button class="btn next" id="nextBtn">つぎへ ▶</button>
+  <button class="btn" id="fsBtn" aria-label="がめんを おおきく する">⛶ おおきく</button>
+</footer>
+
+<script>
+'use strict';
+/* ===== どうが（警視庁公式チャンネル「いかのおすし編」）。かえる ときは、どうがの がめんの「どうがを かえる」から ===== */
+var DEFAULT_VIDEO = 'ZkdAqOcbOds';
+
+/* ===== なかみ ===== {漢字|よみ} は ふりがな */
+var SECTIONS = [
+  { name:'あやしい {人|ひと}って どんな {人|ひと}？', slides:[
+    { type:'say', img:'m_think', html:'わるい ことを する {人|ひと}は、<br>どんな {人|ひと}だと おもう？<span class="big">みんなで かんがえて みよう。</span>' },
+    { type:'people', q:'この {中|なか}で、あやしい {人|ひと}は だれかな？',
+      wrong:['やさしそうに {見|み}えるね。でも、{見|み}ただけでは、あやしいか どうか わからないよ。',
+             'きちんと した ふくだね。でも、{見|み}ただけでは、あやしいか どうか わからないよ。',
+             'マスクや ぼうしの {人|ひと}が、わるい {人|ひと}とは かぎらないよ。かぜを ひいて いるだけかも しれないね。',
+             'にこにこ して いるね。でも、{見|み}ただけでは、あやしいか どうか わからないよ。'],
+      okLabel:'{見|み}ただけでは わからない',
+      ok:'せいかい！ あやしい {人|ひと}は、{見|み}た{目|め}では わからないんだ。' },
+    { type:'say', img:'okashi', html:'やさしそうな {人|ひと}でも、<br>「おかしを あげるよ。おいで」と<br>こえを かけて くる ことが あるよ。' },
+    { type:'say', small:true, img:'m_teach', html:'{見|み}るのは <mark>{見|み}た{目|め}</mark>では なくて、<br><mark>なにを して くるか</mark>。<ul><li>「おいで」と さそう</li><li>ものを あげると いう</li><li>{車|くるま}に のせようと する</li><li>からだに さわろうと する</li></ul><span class="big">こんな ときは「いかのおすし」！</span>' }
+  ]},
+  { name:'どうがを {見|み}よう', slides:[ { type:'video' } ]},
+  { name:'いかのおすし', slides:[
+    { type:'quiz', key:'いか', img:'temaneki', okImg:'kotowaru', tag:'ついて <b>いか</b>ない',
+      q:'「おかあさんが けがを したよ。いっしょに いこう」と いわれたよ。どう する？',
+      ch:[ ['しんぱいだから、ついて いく', 'しんぱいに なるね。でも、ほんとうか どうか わからないよ。ついて いかないで、{家|いえ}の {人|ひと}や {先生|せんせい}に たしかめよう。'],
+           ['「いきません」と いって、ついて いかない', true],
+           ['だまって {立|た}って いる', 'だまって いると、つれて いかれるかも しれないよ。はっきり ことわろう。'] ],
+      ok:'そのとおり！ 「いか」は、ついて いかない。' },
+    { type:'quiz', key:'の', img:'kuruma', okImg:'hanareru', tag:'{車|くるま}に <b>の</b>らない',
+      q:'{車|くるま}の {中|なか}から「みちを おしえて。{車|くるま}に のって」と いわれたよ。どう する？',
+      ch:[ ['{車|くるま}に のって、おしえて あげる', 'しんせつに したい きもちは すてきだね。でも、{車|くるま}に のると、にげられなく なるよ。'],
+           ['{車|くるま}の そばで、はなしを きく', '{車|くるま}の そばに いると、ひっぱられるかも しれないよ。{車|くるま}から はなれよう。'],
+           ['{車|くるま}に のらないで、はなれる', true] ],
+      ok:'そのとおり！ 「の」は、{車|くるま}に のらない。' },
+    { type:'quiz', key:'お', img:'ude', okImg:'oogoe', tag:'<b>お</b>おごえを {出|だ}す',
+      q:'うでを つかまれそうに なったよ。どう する？',
+      ch:[ ['「たすけて！」と おおごえを {出|だ}す。ぼうはんブザーを ならす', true],
+           ['{小|ちい}さな こえで「やめて」と いう', '{小|ちい}さな こえでは、まわりの {人|ひと}に きこえないよ。おおごえで たすけを よぼう。'],
+           ['がまん する', 'がまん しなくて いいよ。おおごえで たすけを よぼう。'] ],
+      ok:'そのとおり！ 「お」は、おおごえを {出|だ}す。こえが {出|で}ない ときは、ぼうはんブザーを ならそう。' },
+    { type:'quiz', key:'す', img:'oogoe', okImg:'nigeru', tag:'<b>す</b>ぐ にげる',
+      q:'「こわい！」と おもったよ。どこへ にげる？',
+      ch:[ ['だれも いない ところ', '{人|ひと}が いない ところでは、たすけて もらえないよ。{人|ひと}が いる ところへ にげよう。'],
+           ['{人|ひと}が いる おみせや、「こども110ばんの いえ」', true],
+           ['その ばで しゃがむ', 'その ばに いると あぶないよ。すぐ にげよう。'] ],
+      ok:'そのとおり！ 「す」は、すぐ にげる。{人|ひと}が いる ところへ にげよう。' },
+    { type:'quiz', key:'し', img:'nigeru', okImg:'shiraseru', tag:'おとなに <b>し</b>らせる',
+      q:'にげる ことが できたよ。その あと、どう する？',
+      ch:[ ['だれにも いわない', 'いわないと、また おなじ ことが おきるかも しれないよ。おとなに しらせよう。'],
+           ['ともだちに だけ、ないしょで はなす', 'ともだちだけでは なく、おとなに しらせよう。'],
+           ['{家|いえ}の {人|ひと}や {先生|せんせい}に しらせる', true] ],
+      ok:'そのとおり！ 「し」は、おとなに しらせる。あった ことを そのまま はなそう。' },
+    { type:'cards', kind:'ika', hide:false, q:'これが「いかのおすし」。えを おすと、よんで くれるよ。' }
+  ]},
+  { name:'{学校|がっこう}の {中|なか}では', slides:[
+    { type:'say', img:'m_teach', html:'{学校|がっこう}に あやしい {人|ひと}が<br>{入|はい}って きたら、どう する？<span class="big">3つの ことを おぼえよう。</span>' },
+    { type:'quiz', key:'1', img:'kiku', okImg:'kiku', tag:'ほうそうや {先生|せんせい}の はなしを よく きく',
+      q:'ほうそうや {先生|せんせい}の はなしが きこえたよ。どう する？',
+      ch:[ ['ともだちと おしゃべりを する', 'おしゃべりを すると、ほうそうや {先生|せんせい}の はなしが きこえないよ。'],
+           ['ほうそうや {先生|せんせい}の はなしを よく きく', true],
+           ['ひとりで {教室|きょうしつ}の そとへ {出|で}る', 'ひとりで うごくと あぶないよ。ほうそうや {先生|せんせい}の はなしを よく きこう。'] ],
+      ok:'そのとおり！ ほうそうや {先生|せんせい}の はなしを よく きこう。' },
+    { type:'quiz', key:'2', img:'m_think', okImg:'fusegu', tag:'{出入|でい}り{口|ぐち}を ふせぐ',
+      q:'あやしい {人|ひと}が {教室|きょうしつ}に {入|はい}って こられないように するには？',
+      ch:[ ['つくえや いすで、{出入|でい}り{口|ぐち}を ふせぐ', true],
+           ['ドアを あけて おく', 'あいて いると、{入|はい}って こられて しまうよ。'],
+           ['ろうかを {見|み}に いく', 'ろうかに {出|で}ると あぶないよ。{教室|きょうしつ}の {中|なか}に いよう。'] ],
+      ok:'そのとおり！ {先生|せんせい}と いっしょに、つくえや いすで {出入|でい}り{口|ぐち}を ふせごう。' },
+    { type:'quiz', key:'3', img:'m_think', okImg:'kakureru', tag:'しずかに かくれる',
+      q:'{教室|きょうしつ}の {中|なか}では、どう する？',
+      ch:[ ['{大|おお}きな こえで さわぐ', 'こえが きこえると、{教室|きょうしつ}に いる ことが わかって しまうよ。'],
+           ['まどや ドアから そとを のぞく', 'のぞくと、{見|み}つかって しまうかも しれないよ。'],
+           ['わからないように、しずかに かくれる', true] ],
+      ok:'そのとおり！ {教室|きょうしつ}では、わからないように しずかに かくれよう。' },
+    { type:'cards', kind:'school', hide:false, q:'{学校|がっこう}の {中|なか}では、この 3つ。' }
+  ]},
+  { name:'まとめ', slides:[
+    { type:'cards', kind:'ika', hide:true, q:'「いかのおすし」を みんなで いって みよう。カードを おすと、こたえが {出|で}るよ。' },
+    { type:'cards', kind:'school', hide:true, q:'{学校|がっこう}の {中|なか}では？ カードを おすと、こたえが {出|で}るよ。' },
+    { type:'say', img:'m_joy', end:true, html:'よく がんばったね！<span class="big">「いかのおすし」で、<br>じぶんを まもろう。</span>こまった ときは、おとなに<br>たすけて もらおう。' }
+  ]}
+];
+var CARDS = {
+  ika:[ ['いか','kotowaru','ついて いかない'], ['の','hanareru','{車|くるま}に のらない'], ['お','oogoe','おおごえを {出|だ}す'], ['す','nigeru','すぐ にげる'], ['し','shiraseru','おとなに しらせる'] ],
+  school:[ ['1','kiku','ほうそうや {先生|せんせい}の はなしを よく きく'], ['2','fusegu','つくえや いすで {出入|でい}り{口|ぐち}を ふせぐ'], ['3','kakureru','わからないように しずかに かくれる'] ]
+};
+
+/* ===== どうぐ ===== */
+function R(s){ return s.replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>'); }
+function yomi(s){ return s.replace(/\{([^|}]+)\|([^}]+)\}/g, '$2').replace(/<[^>]+>/g, ' ').replace(/110/g, 'ひゃくとお'); }
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, html){ var e = document.createElement(tag); if(cls) e.className = cls; if(html != null) e.innerHTML = html; return e; }
+function img(name){ var i = new Image(); i.src = 'img/' + name + '.jpg'; i.alt = ''; i.draggable = false; return i; }
+function store(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){ return null; } }
+
+var actx = null;
+function tone(freqs, dur, vol){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach(function(f, i){
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * dur * .8;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
+    });
+  }catch(e){}
+}
+function sndOk(){ tone([660, 880, 1100], .22, .18); }
+function sndNg(){ tone([300], .18, .06); }
+
+var lastSay = '';
+function speak(text){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(yomi(text)); u.lang = 'ja-JP'; u.rate = .8;
+  var v = speechSynthesis.getVoices().filter(function(x){ return /^ja/i.test(x.lang); })[0]; if(v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function stopSpeak(){ if('speechSynthesis' in window) speechSynthesis.cancel(); }
+
+/* ===== すすみかた ===== */
+var FLAT = [];
+SECTIONS.forEach(function(sec, si){ sec.slides.forEach(function(s, i){ s.sec = si; s.idx = i; s.state = {}; FLAT.push(s); }); });
+var pos = -1;   /* -1 は メニュー */
+
+function go(p){
+  stopSpeak();
+  pos = Math.max(-1, Math.min(FLAT.length - 1, p));
+  render();
+}
+function render(){
+  var main = $('main'); main.innerHTML = '';
+  var s = FLAT[pos];
+  $('prevBtn').disabled = pos < 0; $('speakBtn').disabled = pos < 0;
+  $('homeBtn').style.visibility = pos < 0 ? 'hidden' : 'visible';
+  $('nextBtn').classList.remove('glow');
+  var dots = $('dots'); dots.innerHTML = '';
+  if(pos < 0){ $('ttl').textContent = 'マモルくんと まなぶ いかのおすし'; $('nextBtn').innerHTML = 'はじめる ▶'; $('nextBtn').disabled = false; lastSay = ''; main.appendChild(viewHome()); return; }
+  $('ttl').innerHTML = (s.sec + 1) + '　' + R(SECTIONS[s.sec].name);
+  SECTIONS[s.sec].slides.forEach(function(_, i){ var d = el('i'); if(i <= s.idx) d.className = 'on'; dots.appendChild(d); });
+  $('nextBtn').innerHTML = s.end ? 'メニューへ ▶' : 'つぎへ ▶';
+  $('nextBtn').disabled = false;
+  main.appendChild(({ say:viewSay, people:viewPeople, quiz:viewQuiz, cards:viewCards, video:viewVideo })[s.type](s));
+}
+
+function viewHome(){
+  var w = el('div', 'home');
+  var hero = el('div', 'hero'); hero.appendChild(img('m_hello'));
+  hero.appendChild(el('h1', '', 'マモルくんと まなぶ<br>いかのおすし'));
+  w.appendChild(hero);
+  var m = el('div', 'menu');
+  SECTIONS.forEach(function(sec, si){
+    var b = el('button', 'mi', '<span class="n">' + (si + 1) + '</span><span>' + R(sec.name) + '</span>');
+    b.onclick = function(){ go(FLAT.indexOf(sec.slides[0])); };
+    m.appendChild(b);
+  });
+  var o = el('div', 'opts');
+  var fs = store('ika_fs') || 'm', names = { s:'{小|しょう}', m:'{中|ちゅう}', l:'{大|だい}' };
+  var fb = el('button', 'btn', '🔠 もじ：' + R(names[fs]));
+  fb.onclick = function(){ var nx = { s:'m', m:'l', l:'s' }[store('ika_fs') || 'm']; store('ika_fs', nx); applyFs(); fb.innerHTML = '🔠 もじ：' + R(names[nx]); };
+  o.appendChild(fb); m.appendChild(o);
+  w.appendChild(m);
+  return w;
+}
+function applyFs(){ var f = store('ika_fs') || 'm'; document.documentElement.classList.toggle('fs-l', f === 'l'); document.documentElement.classList.toggle('fs-s', f === 's'); }
+
+function viewSay(s){
+  var w = el('div', 'two'), p = el('div', 'pic'); p.appendChild(img(s.img)); w.appendChild(p);
+  var r = el('div', 'right'); r.appendChild(el('div', 'say' + (s.small ? ' sm' : ''), '<div>' + R(s.html) + '</div>')); w.appendChild(r);
+  lastSay = s.html.replace(/<li>/g, '。');
+  return w;
+}
+
+function feedback(box, good, text, face){
+  box.className = 'fb' + (good ? ' good' : ''); box.innerHTML = '';
+  box.appendChild(img(face)); box.appendChild(el('span', '', R(text)));
+  lastSay = text;
+}
+
+function viewQuiz(s){
+  var st = s.state;
+  var w = el('div', 'two'), p = el('div', 'pic'); w.appendChild(p);
+  function pic(){ p.innerHTML = ''; p.appendChild(img(st.done ? s.okImg : s.img)); if(st.done) p.appendChild(el('div', 'tag', R(s.tag))); }
+  pic();
+  var r = el('div', 'right'); r.appendChild(el('div', 'q', R(s.q)));
+  var cs = el('div', 'choices'), fb = el('div', 'fb');
+  s.ch.forEach(function(c, i){
+    var b = el('button', 'ch', R(c[0]));
+    function paint(){ b.className = 'ch' + (st.ng && st.ng[i] ? ' ng' : '') + (st.done ? (c[1] === true ? ' ok' : ' lock') : ''); }
+    paint();
+    b.onclick = function(){
+      if(st.done) return;
+      if(c[1] === true){ st.done = true; sndOk(); pic(); feedback(fb, true, s.ok, 'm_joy'); $('nextBtn').classList.add('glow'); [].forEach.call(cs.children, function(x){ x.dispatchEvent(new Event('paint')); }); }
+      else { st.ng = st.ng || {}; st.ng[i] = true; sndNg(); feedback(fb, false, c[1], 'm_teach'); paint(); }
+    };
+    b.addEventListener('paint', paint);
+    cs.appendChild(b);
+  });
+  r.appendChild(cs); r.appendChild(fb); w.appendChild(r);
+  if(st.done){ feedback(fb, true, s.ok, 'm_joy'); } else { lastSay = s.q + '。' + s.ch.map(function(c, i){ return (i + 1) + 'ばん。' + c[0]; }).join('。'); }
+  return w;
+}
+
+function viewPeople(s){
+  var st = s.state;
+  var w = el('div', 'people'); w.appendChild(el('div', 'q wide', R(s.q)));
+  var row = el('div', 'prow'), fb = el('div', 'fb');
+  var okb = el('button', 'ch wide', R(s.okLabel));
+  ['p1', 'p2', 'p3', 'p4'].forEach(function(n, i){
+    var b = el('button', 'pp'); b.appendChild(img(n)); b.setAttribute('aria-label', (i + 1) + 'ばんめの ひと');
+    function paint(){ b.className = 'pp' + (st.ng && st.ng[i] ? ' ng' : '') + (st.done ? ' lock' : ''); }
+    paint(); b.addEventListener('paint', paint);
+    b.onclick = function(){ if(st.done) return; st.ng = st.ng || {}; st.ng[i] = true; sndNg(); feedback(fb, false, s.wrong[i], 'm_teach'); paint(); };
+    row.appendChild(b);
+  });
+  function fin(){ okb.className = 'ch wide' + (st.done ? ' ok' : ''); [].forEach.call(row.children, function(x){ x.classList.remove('ng'); if(st.done) x.classList.add('lock'); }); }
+  okb.onclick = function(){ if(st.done) return; st.done = true; sndOk(); fin(); feedback(fb, true, s.ok, 'm_joy'); $('nextBtn').classList.add('glow'); };
+  w.appendChild(row); w.appendChild(okb); w.appendChild(fb);
+  if(st.done){ fin(); feedback(fb, true, s.ok, 'm_joy'); } else { lastSay = s.q; }
+  return w;
+}
+
+function viewCards(s){
+  var list = CARDS[s.kind], st = s.state; st.open = st.open || {};
+  var w = el('div', 'wrapcol'); w.appendChild(el('div', 'q wide', R(s.q)));
+  var g = el('div', 'cards ' + (list.length === 5 ? 'c5' : 'c3'));
+  list.forEach(function(c, i){
+    var b = el('button', 'card'), im = el('div', 'im');
+    b.appendChild(el('div', 'k', c[0])); im.appendChild(img(c[1])); b.appendChild(im);
+    b.appendChild(el('div', 't', '<span>' + R(c[2]) + '</span>'));
+    if(s.hide && !st.open[i]) b.classList.add('hide');
+    b.onclick = function(){ if(s.hide && !st.open[i]){ st.open[i] = true; b.classList.remove('hide'); sndOk(); } speak(c[2]); };
+    g.appendChild(b);
+  });
+  w.appendChild(g);
+  lastSay = s.q;
+  return w;
+}
+
+/* ===== どうが ===== */
+function videoId(){ var v = store('ika_video'); return /^[\w-]{11}$/.test(v || '') ? v : DEFAULT_VIDEO; }
+function parseVideo(t){
+  t = (t || '').trim();
+  var m = t.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/) || t.match(/^([\w-]{11})$/);
+  return m ? m[1] : null;
+}
+function viewVideo(){
+  var id = videoId();
+  var w = el('div', 'video'), f = el('div', 'vframe');
+  var fr = document.createElement('iframe');
+  fr.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0';
+  fr.title = 'いかのおすしの どうが'; fr.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen'; fr.allowFullscreen = true;
+  f.appendChild(fr); w.appendChild(f);
+  var row = el('div', 'vrow');
+  var a = el('a', '', '↗ みられない ときは、べつの タブで ひらく'); a.href = 'https://www.youtube.com/watch?v=' + id; a.target = '_blank'; a.rel = 'noopener';
+  var c = el('button', '', '⚙ どうがを かえる（せんせい）'); c.onclick = openVideoBox;
+  row.appendChild(a); row.appendChild(c); w.appendChild(row);
+  lastSay = 'どうがを みよう';
+  return w;
+}
+function openVideoBox(){
+  var m = el('div', 'modal'), b = el('div', 'box');
+  b.appendChild(el('div', '', '<b>どうがを かえる（せんせいよう）</b><br>YouTube の どうがの URL を はりつけて、「きめる」を おします。'));
+  var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'https://youtu.be/…'; b.appendChild(inp);
+  var err = el('div', 'err'); b.appendChild(err);
+  var row = el('div', 'row');
+  var ok = el('button', 'btn next', 'きめる'), def = el('button', 'btn', 'はじめの どうがに もどす'), cancel = el('button', 'btn', 'やめる');
+  function close(){ m.remove(); if(FLAT[pos] && FLAT[pos].type === 'video') render(); }
+  ok.onclick = function(){ var id = parseVideo(inp.value); if(!id){ err.textContent = 'YouTube の URL を いれて ください。（れい：https://youtu.be/…）'; inp.focus(); return; } store('ika_video', id); close(); };
+  inp.oninput = function(){ err.textContent = ''; };
+  def.onclick = function(){ store('ika_video', null); close(); };
+  cancel.onclick = function(){ m.remove(); };
+  row.appendChild(ok); row.appendChild(def); row.appendChild(cancel); b.appendChild(row);
+  m.appendChild(b); document.body.appendChild(m); inp.focus();
+}
+
+/* ===== ボタン ===== */
+$('nextBtn').onclick = function(){ var s = FLAT[pos]; go(s && (s.end || pos === FLAT.length - 1) ? -1 : pos + 1); };
+$('prevBtn').onclick = function(){ go(pos - 1); };
+$('homeBtn').onclick = function(){ go(-1); };
+$('speakBtn').onclick = function(){ if(lastSay) speak(lastSay); };
+$('fsBtn').onclick = function(){
+  var d = document, e = d.documentElement;
+  if(d.fullscreenElement || d.webkitFullscreenElement){ (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+  else { var f = e.requestFullscreen || e.webkitRequestFullscreen; if(f){ var p = f.call(e); if(p && p.catch) p.catch(function(){}); } }
+};
+function fsLabel(){ $('fsBtn').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '⛶ もどす' : '⛶ おおきく'; }
+document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+document.addEventListener('keydown', function(e){
+  if(document.querySelector('.modal') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); $('nextBtn').click(); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); if(pos >= 0) go(pos - 1); }
+  else if(e.key === 'Home'){ e.preventDefault(); go(-1); }
+});
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+applyFs();
+render();
+</script>
+</body>
+</html>
