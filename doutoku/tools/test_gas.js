@@ -110,6 +110,7 @@ const td = ctx.getTeacherData(PIN);
 ok(td.ok && td.isDefaultPin && td.lessons.length === 1 && td.lessons[0].list.length === 23 && td.lessons[0].list[0].num === 1, '先生用：じゅぎょうごとに 番号の 順');
 ok(sheets['まとめ'].data[0][0] === 'じゅぎょう' && sheets['まとめ'].data[1][1] === '1' && sheets['まとめ'].data[1][3] === 'とめる', 'まとめシート：番号ごとに 1行');
 ok(ctx.saveSettings(PIN, { n: 8, font: 1.15, sound: false, newPin: '0420' }).ok && ctx.getTeacherData('0420').settings.n === 8 && ctx.getTeacherData('0420').settings.sound === false && ctx.getTeacherData(PIN).ok === false, '設定と 暗証番号を 変えられる（先頭の 0 も のこる）');
+ok(ctx.getTeacherData('0420').settings.kiku === true && ctx.saveSettings('0420', { kiku: false }).ok && ctx.getInitData().settings.kiku === false && ctx.saveSettings('0420', { kiku: true }).ok && ctx.getInitData().settings.kiku === true, '「おはなしを きく」ボタンを かくす・だす');
 ctx.saveSettings('0420', { n: 99, newPin: '12' });
 ok(ctx.getTeacherData('0420').settings.n === 8, 'にんずうは 1〜40 だけ／4けたで ない 暗証番号は 変えない');
 ok(ctx.getLogRows('0420').rows.length === sheets['きろく'].getLastRow(), 'CSV 用の 行');
