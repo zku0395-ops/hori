@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>もりの どうとくきょうしつ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <script crossorigin="anonymous" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin="anonymous" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { font-size: 20px; }
+    body { margin: 0; font-family: 'BIZ UDPGothic', 'BIZ UDGothic', 'Hiragino Maru Gothic ProN', 'Meiryo', sans-serif; background: #F4F8EC; color: #2F2A1E; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; user-select: none; }
+    button { font-family: inherit; font-size: 1rem; color: inherit; cursor: pointer; touch-action: manipulation; }
+    rt { font-size: .5em; }
+    .loading { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.4rem; gap: .5rem; text-align: center; padding: 1rem; }
+    .screen { min-height: 100vh; display: flex; flex-direction: column; padding: .6rem .9rem 4rem; max-width: 1280px; margin: 0 auto; }
+    .top { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+    .top h1 { font-size: 1.15rem; margin: 0; flex: 1; color: #3B6D11; }
+    .badge { background: #fff; border: 3px solid #639922; border-radius: 999px; padding: .1rem .9rem; font-weight: 700; font-size: 1.1rem; color: #27500A; white-space: nowrap; }
+    .mini { background: #fff; border: 2px solid #C9C4B4; border-radius: .6rem; padding: .15rem .6rem; font-size: .7rem; color: #6B6455; }
+    .btn { border: none; border-radius: 1rem; padding: .7rem 1.4rem; font-weight: 700; font-size: 1.15rem; background: #639922; color: #fff; box-shadow: 0 .35rem 0 #3B6D11; transition: transform .05s, box-shadow .05s; }
+    .btn:active { transform: translateY(.3rem); box-shadow: 0 .05rem 0 #3B6D11; }
+    .btn.sub { background: #fff; color: #3B6D11; box-shadow: 0 .35rem 0 #B9C7A0; border: 2px solid #B9C7A0; }
+    .btn.sub:active { box-shadow: 0 .05rem 0 #B9C7A0; }
+    .btn.warn { background: #D85A30; box-shadow: 0 .35rem 0 #993C1D; }
+    .btn.sm { font-size: .85rem; padding: .35rem .8rem; border-radius: .7rem; box-shadow: 0 .22rem 0 #3B6D11; }
+    .btn.sub.sm { box-shadow: 0 .22rem 0 #B9C7A0; }
+    .btn.on { background: #27500A; }
+    .snd { border: 2px solid #BA7517; background: #FAEEDA; color: #633806; border-radius: 999px; padding: .3rem 1rem; font-weight: 700; font-size: .95rem; }
+    .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+    .big { font-size: 1.5rem; font-weight: 700; }
+    .hero { width: min(22rem, 60%); }
+    .note { color: #6B6455; font-size: .9rem; }
+    .msg { background: #FFF6D6; border: 2px solid #EF9F27; border-radius: .8rem; padding: .4rem .9rem; font-weight: 700; color: #633806; }
+    /* ばんごう */
+    .nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: .6rem; width: 100%; max-width: 900px; }
+    .nums button { border: none; border-radius: 1rem; padding: .5rem 0; font-size: 1.7rem; font-weight: 700; background: #fff; color: #27500A; box-shadow: 0 .3rem 0 #B9C7A0; border: 2px solid #B9C7A0; }
+    .nums button:active { transform: translateY(.25rem); box-shadow: 0 .05rem 0 #B9C7A0; }
+    .nums button.taken { background: #E4E1D6; color: #A9A493; box-shadow: none; border-color: #D3D1C7; }
+    .nums button.lit { background: #C0DD97; border-color: #639922; box-shadow: 0 .3rem 0 #639922; }
+    /* おはなし（左に絵、右に文） */
+    .story { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
+    .pic { background: #EAF3DE; border-radius: 1rem; overflow: hidden; aspect-ratio: 3 / 2; display: flex; align-items: center; justify-content: center; font-size: 3.4rem; border: 3px solid #C0DD97; width: 100%; }
+    .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lines { background: #fff; border-radius: 1rem; padding: .7rem 1rem; border: 2px solid #E4E1D6; }
+    .lines p { margin: 0 0 .45rem; font-size: 1.12rem; line-height: 1.9; }
+    .lines p:last-child { margin-bottom: 0; }
+    .foot { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .7rem; flex-wrap: wrap; }
+    /* えらぶ（カード） */
+    .q { font-size: 1.3rem; font-weight: 700; margin: 0; }
+    .qrow { display: flex; align-items: center; gap: .8rem; margin-bottom: .6rem; flex-wrap: wrap; }
+    .cards { flex: 1; display: grid; gap: 1rem; align-items: stretch; }
+    .cards.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { border-radius: 1.2rem; padding: .6rem; display: flex; flex-direction: column; gap: .4rem; align-items: center; font-weight: 700; font-size: 1.15rem; line-height: 1.5; text-align: center; border: 4px solid; background: #fff; }
+    button.card { transition: transform .05s, box-shadow .05s; }
+    button.card:active { transform: translateY(.3rem); }
+    .k1 { border-color: #BA7517; background: #FAEEDA; color: #633806; box-shadow: 0 .4rem 0 #BA7517; }
+    .k2 { border-color: #378ADD; background: #E6F1FB; color: #0C447C; box-shadow: 0 .4rem 0 #378ADD; }
+    .k3 { border-color: #7F77DD; background: #EEEDFE; color: #3C3489; box-shadow: 0 .4rem 0 #7F77DD; }
+    div.card { box-shadow: none; }
+    .card.sel { outline: 6px solid #2F2A1E; }
+    .card .pic { border: none; font-size: 2.6rem; }
+    .mark { font-size: 1.3rem; border-radius: 50%; width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 3px solid currentColor; flex: none; }
+    /* りゆう */
+    .mine { display: flex; align-items: center; gap: .6rem; border-radius: 1rem; padding: .35rem .8rem; border: 3px solid; font-weight: 700; margin-bottom: .5rem; box-shadow: none; }
+    .reis { display: grid; gap: .5rem; }
+    .rei { text-align: left; background: #fff; border: 3px solid #C9C4B4; border-radius: .9rem; padding: .45rem .9rem; font-size: 1.05rem; font-weight: 700; box-shadow: 0 .25rem 0 #C9C4B4; }
+    .rei:active { transform: translateY(.2rem); box-shadow: 0 .05rem 0 #C9C4B4; }
+    .rei.sel { border-color: #3B6D11; background: #EAF3DE; box-shadow: 0 .25rem 0 #3B6D11; }
+    .write { background: #fff; border: 3px solid #3B6D11; border-radius: .9rem; min-height: 3.2rem; padding: .4rem .8rem; font-size: 1.2rem; font-weight: 700; text-align: left; }
+    .write .cur { display: inline-block; width: 3px; height: 1.2em; background: #D85A30; vertical-align: -0.2em; animation: bl 1s steps(1) infinite; }
+    @keyframes bl { 50% { opacity: 0; } }
+    .kb { display: grid; grid-template-columns: 1.6fr repeat(11, 1fr); gap: .25rem; margin-top: .4rem; }
+    .kb button { border: none; background: #fff; border-radius: .5rem; font-size: 1.3rem; font-weight: 700; padding: .5rem 0; box-shadow: 0 .18rem 0 #C9C4B4; border: 1px solid #C9C4B4; }
+    .kb button:active { transform: translateY(.15rem); box-shadow: none; }
+    .kb button.fn { background: #EAF3DE; font-size: .9rem; }
+    .kb button.del { background: #FAECE7; }
+    .kb button.none { visibility: hidden; }
+    /* はこ（かくにん） */
+    .veil { position: fixed; inset: 0; background: rgba(47, 42, 30, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+    .box { background: #fff; border-radius: 1.2rem; padding: 1.2rem 1.4rem; max-width: 34rem; width: 100%; text-align: center; }
+    .box .row { display: flex; gap: 1rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+    .fs { position: fixed; right: .6rem; bottom: .6rem; z-index: 40; background: #fff; border: 2px solid #B9C7A0; border-radius: .8rem; padding: .3rem .7rem; font-size: .8rem; font-weight: 700; color: #3B6D11; }
+    /* あんしょうばんごう */
+    .pin { display: grid; grid-template-columns: repeat(3, 4.2rem); gap: .5rem; justify-content: center; }
+    .pin button { border: none; border-radius: .8rem; background: #fff; border: 2px solid #B9C7A0; font-size: 1.5rem; font-weight: 700; padding: .4rem 0; box-shadow: 0 .25rem 0 #B9C7A0; }
+    .pin button:active { transform: translateY(.2rem); box-shadow: none; }
+    .pin button.w { font-size: .9rem; }
+    .dots { font-size: 2rem; letter-spacing: .6rem; min-height: 3rem; }
+    /* モニター */
+    .mon { font-size: 1.15rem; }
+    .phases { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; margin-bottom: .5rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
+    .chip { min-width: 2.6rem; padding: .1rem .5rem; border-radius: .7rem; background: #fff; border: 3px solid currentColor; font-weight: 700; font-size: 1.4rem; text-align: center; }
+    .cols { flex: 1; display: grid; gap: .8rem; align-items: start; }
+    .col { border-radius: 1.1rem; border: 4px solid; padding: .5rem; display: flex; flex-direction: column; gap: .5rem; min-height: 12rem; }
+    .col h3 { margin: 0; font-size: 1.1rem; text-align: center; line-height: 1.5; }
+    .rc { background: #fff; border: 2px solid currentColor; border-radius: .8rem; padding: .25rem .6rem; display: flex; gap: .6rem; align-items: center; text-align: left; font-weight: 700; font-size: 1rem; width: 100%; line-height: 1.5; }
+    .rc b { font-size: 1.5rem; min-width: 2.2rem; text-align: center; }
+    .sep { width: 2px; align-self: stretch; background: #C9C4B4; margin: 0 .3rem; }
+    .cols.tight .col { gap: .25rem; padding: .35rem; }
+    .cols.tight .col h3 { font-size: .95rem; }
+    .cols.tight .rc { padding: .05rem .5rem; font-size: .85rem; }
+    .cols.tight .rc b { font-size: 1.15rem; }
+    .cols.tight .rc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .cols.tight .chip { font-size: 1.15rem; }
+    .sent { font-size: .85rem; color: #6B6455; display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; margin-top: .5rem; }
+    .sent span.c { border: 2px solid #C9C4B4; border-radius: .4rem; padding: 0 .35rem; background: #fff; color: #A9A493; font-weight: 700; }
+    .sent span.c.y { background: #C0DD97; border-color: #639922; color: #27500A; }
+    /* 先生用 */
+    .tabs { display: flex; gap: .4rem; margin-bottom: .7rem; flex-wrap: wrap; }
+    table { border-collapse: collapse; width: 100%; background: #fff; font-size: .85rem; }
+    th, td { border: 1px solid #D3D1C7; padding: .3rem .5rem; text-align: left; vertical-align: top; }
+    th { background: #EAF3DE; white-space: nowrap; }
+    .panel { background: #fff; border-radius: 1rem; padding: .8rem 1rem; border: 2px solid #E4E1D6; margin-bottom: .8rem; user-select: text; }
+    select, input[type=text] { font-family: inherit; font-size: 1rem; padding: .3rem .5rem; border-radius: .5rem; border: 2px solid #B9C7A0; background: #fff; }
+    @media (max-width: 760px) { .story { grid-template-columns: 1fr; } .nums { grid-template-columns: repeat(4, 1fr); } .cards.c3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="root"><div class="loading"><div style="font-size:3rem">🌳</div>よみこみちゅう…</div></div>
+  <script>
+    (function () {
+      var h = location.hostname, local = location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h.indexOf('github.io') >= 0;
+      window.DOUTOKU_BASE = local ? '' : 'https:' + '/' + '/zku0395-ops.github.io/hori/doutoku/';
+    })();
+  </script>
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useRef } = React;
+    const APP_VERSION = '1.0';
+    const BASE = window.DOUTOKU_BASE;
+    const ASSET_V = '1';
+    const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+    // ためす ときだけ：?d=2 のように つけると、べつの たんまつの ふりを する
+    const DEV_SUFFIX = (() => { try { return new URLSearchParams(location.search).get('d') || ''; } catch (e) { return ''; } })();
+    const mkStore = (prefix) => ({
+      get(k, d) { try { const v = localStorage.getItem(prefix + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) {} },
+    });
+    const LS = mkStore('doutoku_' + DEV_SUFFIX + '_'), MS = mkStore('doutoku_m_');
+    const DEV = (() => { let d = LS.get('dev', ''); if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); LS.set('dev', d); } return d; })();
+    const LOG_HEADER = ['日時', 'じゅぎょう', 'ばんごう', 'ばめん', 'えらんだ もの', 'りゆうの 入れかた', 'りゆう', 'コード', 'ID'];
+    const PHASES = ['ばんごう', 'どうぶつ①', 'どうぶつ②', 'おわり', 'がっこう', 'おしまい'];
+
+    // ---------- おはなし（{漢字|よみ} は ふりがな） ----------
+    const SCENES = {
+      s1: { emo: '🐿️🦊🍎', lines: [
+        'もりの ひろばで、りすの コロが あそんで いました。',
+        'そこへ、きつねの ケンが やって きました。',
+        '「コロ、くまさんの はたけに、まっかな りんごが なって いるよ。いまなら だれも いない。いっしょに とろうよ。」',
+        'コロは、りんごが {大|だい}すきです。',
+        'でも、あの りんごは、くまさんが まいにち {水|みず}を やって、だいじに そだてた りんごです。'] },
+      a: { emo: '🐻💧', lines: [
+        'コロと ケンは、りんごを とって たべました。',
+        'つぎの {日|ひ}、はたけの まえで、くまさんが しょんぼり して いました。',
+        '「もりの みんなに くばろうと おもって いたのに……。」',
+        'コロの むねが、どきどき して きました。'] },
+      b: { emo: '🐿️✋🦊', lines: [
+        'コロは、「だめだよ。くまさんの りんごだよ。」と {言|い}いました。',
+        'ケンは、「じゃあ、ひとりで とるよ。」と {言|い}って、はたけの ほうへ あるいて いきました。'] },
+      e_a1: { emo: '🐿️🙇🐻', lines: [
+        '「ごめんなさい。ぼくが とりました。」',
+        'くまさんは おどろきました。',
+        'でも、「しょうじきに {言|い}って くれて、ありがとう。」と {言|い}いました。',
+        'コロの むねは、すっきり しました。'] },
+      e_a2: { emo: '🐿️🌙', lines: [
+        'コロは、なにも {言|い}わずに かえりました。',
+        'その {夜|よる}、ごはんを たべても、おいしく ありません。',
+        'くまさんの かおが、あたまから はなれませんでした。'] },
+      e_b1: { emo: '🐿️🦊🚿🐻', lines: [
+        '「まって、ケン。くまさんが かなしむよ。」',
+        'ケンは {立|た}ちどまりました。「……そうだね。やめるよ。」',
+        'ふたりは、くまさんの {水|みず}やりを てつだいました。',
+        'くまさんは、にこにこ して いました。'] },
+      e_b2: { emo: '🦊🍎🐻💧', lines: [
+        'ケンは、りんごを とって しまいました。',
+        'つぎの {日|ひ}、くまさんは しょんぼり して いました。',
+        'コロは、「あの とき、とめれば よかったかな。」と おもいました。'] },
+      g: { emo: '🧹🏫', lines: [
+        'そうじの じかんです。',
+        'あなたは、ほうきで きょうしつを はいて います。',
+        'ふと {見|み}ると、ともだちが ほうきを ふりまわして あそんで います。',
+        '「いっしょに あそぼうよ。」と よばれました。'] },
+    };
+    const STEPS = {
+      s1: { scene: 's1', q: 'あなたが コロだったら、どう しますか。', c: [
+        { t: 'いっしょに とる', emo: '🍎' }, { t: '「だめだよ」と {言|い}う', emo: '🙅' }] },
+      s2a: { scene: 'a', q: 'あなたが コロだったら、どう しますか。', c: [
+        { t: 'あやまる', emo: '🙇' }, { t: 'だまって いる', emo: '🤐' }] },
+      s2b: { scene: 'b', q: 'あなたが コロだったら、どう しますか。', c: [
+        { t: 'とめる', emo: '✋' }, { t: '{見|み}ない ふりを する', emo: '🙈' }] },
+      g: { scene: 'g', q: 'あなただったら、どう しますか。', c: [
+        { t: 'いっしょに あそぶ', emo: '🤸' },
+        { t: '「そうじ しようよ」と こえを かける', emo: '🗣️' },
+        { t: 'なにも {言|い}わないで、じぶんは そうじを つづける', emo: '🧹' }],
+        rei: [
+          ['たのしそう だから', 'さそわれたら、ことわれない から', 'すこしだけなら、いいと おもう から'],
+          ['そうじは、みんなで する もの だから', 'きょうしつが きれいに なると、きもちが いい から', 'ともだちにも、いっしょに して ほしい から'],
+          ['こえを かけるのは、ゆうきが いる から', 'けんかに なりたく ない から', 'じぶんの しごとは、ちゃんと したい から']] },
+    };
+    const MARKS = ['①', '②', '③'];
+    function rb(s) {
+      const out = [];
+      String(s).split('{').forEach((seg, i) => {
+        if (i === 0) { if (seg) out.push(seg); return; }
+        const j = seg.indexOf('}'), p = seg.slice(0, j).split('|');
+        out.push(<ruby key={i}>{p[0]}<rt>{p[1]}</rt></ruby>);
+        if (seg.slice(j + 1)) out.push(seg.slice(j + 1));
+      });
+      return out;
+    }
+    const yomi = (s) => String(s).split('{').map((seg, i) => { if (i === 0) return seg; const j = seg.indexOf('}'); return seg.slice(0, j).split('|')[1] + seg.slice(j + 1); }).join('');
+    const plain = (s) => String(s).split('{').map((seg, i) => { if (i === 0) return seg; const j = seg.indexOf('}'); return seg.slice(0, j).split('|')[0] + seg.slice(j + 1); }).join('');
+    const sceneText = (id) => SCENES[id].lines.map(yomi).join(' ');
+    const stepText = (id) => { const st = STEPS[id]; return yomi(st.q) + ' ' + st.c.map((c, i) => (i + 1) + 'ばん。' + yomi(c.t) + '。').join(' '); };
+    const endOf = (my) => 'e_' + (my.s1 === 1 ? 'a' : 'b') + my.s2;
+    const choiceText = (step, c) => (STEPS[step] && STEPS[step].c[c - 1]) ? plain(STEPS[step].c[c - 1].t) : '';
+
+    // ---------- こえ・おと ----------
+    //   voice/ に 音声ファイルが あれば それを ならす。なければ、たんまつの 読み上げを つかう。
+    const Speech = {
+      ok: 'speechSynthesis' in window, voice: null, rate: 0.8,
+      pick() { if (!this.ok) return; const vs = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith('ja')); this.voice = vs.find(v => /Google/.test(v.name)) || vs[0] || null; },
+      say(t) { if (!this.ok || !t) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'ja-JP'; u.rate = this.rate; if (this.voice) u.voice = this.voice; setTimeout(() => speechSynthesis.speak(u), 60); } catch (e) {} },
+      stop() { try { this.ok && speechSynthesis.cancel(); } catch (e) {} },
+    };
+    if (Speech.ok) { Speech.pick(); speechSynthesis.onvoiceschanged = () => Speech.pick(); }
+    const Voice = {
+      a: null,
+      play(id, text) {
+        this.stop();
+        let a;
+        try { a = new Audio(BASE + 'voice/' + id + '.mp3?v=' + ASSET_V); } catch (e) { Speech.say(text); return; }
+        this.a = a; let fell = false;
+        const fb = () => { if (fell || this.a !== a) return; fell = true; this.a = null; Speech.say(text); };
+        a.onerror = fb;
+        const p = a.play(); if (p && p.catch) p.catch(fb);
+      },
+      stop() { if (this.a) { try { this.a.pause(); } catch (e) {} this.a = null; } Speech.stop(); },
+    };
+    const Sound = {
+      on: true, ctx: null,
+      tone(fs, d, v) { if (!this.on) return; try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); const c = this.ctx; fs.forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v || .12, c.currentTime + i * d); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + i * d + d * 1.6); o.connect(g); g.connect(c.destination); o.start(c.currentTime + i * d); o.stop(c.currentTime + i * d + d * 1.7); }); } catch (e) {} },
+      tap() { this.tone([660], .06, .06); }, ok() { this.tone([660, 880], .12); }, soft() { this.tone([392], .14, .05); },
+    };
+
+    // ---------- サーバー（Apps Script）。ないときは この たんまつの 中で まねを する ----------
+    function aggregate(rows) {
+      const out = {};
+      rows.forEach(r => {
+        const sid = String(r[1]).trim(), num = Number(r[2]) || 0, code = String(r[7]).split(':');
+        if (!sid || !num || !STEPS[code[0]]) return;
+        const les = out[sid] || (out[sid] = {}), a = les[num] || (les[num] = { num });
+        a[code[0]] = Number(code[1]) || 0;
+        if (code[0] === 'g') { a.how = String(r[5] || ''); a.reason = String(r[6] || ''); }
+      });
+      return out;
+    }
+    const lessonsOf = (agg) => Object.keys(agg).sort().reverse().map(sid => ({ sid, list: Object.keys(agg[sid]).map(Number).sort((a, b) => a - b).map(n => agg[sid][n]) }));
+    const DEF_SET = { n: 23, rate: 0.8, font: 1, sound: true };
+    const SERVER_NAME = { s1: 'どうぶつ①', s2a: 'どうぶつ②（とった とき）', s2b: 'どうぶつ②（ことわった とき）', g: 'がっこう（そうじ）' };
+    const Mock = {
+      newState() { const d = new Date(), z = n => String(n).padStart(2, '0'); return { sid: d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()), phase: 0, claims: {}, hidden: {} }; },
+      st() { let s = MS.get('state', null); if (!s || !s.sid) { s = this.newState(); MS.set('state', s); } return s; },
+      set() { return Object.assign({}, DEF_SET, MS.get('set', {})); },
+      pub(s, num, dev) { return { sid: s.sid, phase: s.phase, taken: Object.keys(s.claims).map(Number), forNum: num || 0, mine: !!num && s.claims[num] === dev }; },
+      getInitData() { return { settings: this.set(), state: this.pub(this.st(), 0, '') }; },
+      poll(num, dev) { return this.pub(this.st(), Number(num) || 0, dev); },
+      claim(num, dev) {
+        const s = this.st(); num = Number(num) || 0;
+        if (!num || num > this.set().n || (s.claims[num] && s.claims[num] !== dev)) return Object.assign({ ok: false }, this.pub(s, 0, dev));
+        Object.keys(s.claims).forEach(k => { if (s.claims[k] === dev) delete s.claims[k]; });
+        s.claims[num] = dev; MS.set('state', s);
+        return Object.assign({ ok: true }, this.pub(s, num, dev));
+      },
+      saveAnswer(p) {
+        const log = MS.get('log', []), known = {}; log.forEach(x => known[x[8]] = 1);
+        (p.records || []).forEach(r => {
+          const st = STEPS[r.step]; if (!st || !r.id || known[r.id] || !(r.choice >= 1 && r.choice <= st.c.length)) return;
+          known[r.id] = 1;
+          log.push([new Date(r.time || Date.now()).toISOString().slice(0, 16).replace('T', ' '), p.sid, String(p.num), SERVER_NAME[r.step], choiceText(r.step, r.choice), r.how || '', String(r.reason || '').slice(0, 80), r.step + ':' + r.choice, r.id]);
+        });
+        MS.set('log', log); return { ok: true };
+      },
+      pin() { return MS.get('pin', '1234'); },
+      board(s) { return { ok: true, sid: s.sid, phase: s.phase, n: this.set().n, taken: Object.keys(s.claims).map(Number), hidden: Object.keys(s.hidden).map(Number), answers: aggregate(MS.get('log', []))[s.sid] || {} }; },
+      getBoard(pin) { if (pin !== this.pin()) return { ok: false }; return this.board(this.st()); },
+      change(pin, fn) { if (pin !== this.pin()) return { ok: false }; let s = this.st(); s = fn(s) || s; MS.set('state', s); return this.board(s); },
+      setPhase(pin, p) { return this.change(pin, s => { if (p >= 0 && p <= 5) s.phase = p; }); },
+      newLesson(pin) { return this.change(pin, () => this.newState()); },
+      releaseNumber(pin, num) { return this.change(pin, s => { delete s.claims[num]; }); },
+      hideCard(pin, num, flag) { return this.change(pin, s => { if (flag) s.hidden[num] = 1; else delete s.hidden[num]; }); },
+      getTeacherData(pin) { if (pin !== this.pin()) return { ok: false }; return { ok: true, isDefaultPin: pin === '1234', settings: this.set(), lessons: lessonsOf(aggregate(MS.get('log', []))) }; },
+      saveSettings(pin, s) { if (pin !== this.pin()) return { ok: false }; const o = Object.assign({}, MS.get('set', {})); ['n', 'rate', 'font', 'sound'].forEach(k => { if (s[k] !== undefined) o[k] = s[k]; }); MS.set('set', o); if (s.newPin && /^\d{4}$/.test(s.newPin)) MS.set('pin', s.newPin); return { ok: true }; },
+      getLogRows(pin) { if (pin !== this.pin()) return { ok: false }; return { ok: true, rows: [LOG_HEADER].concat(MS.get('log', [])) }; },
+      clearRecords(pin) { if (pin !== this.pin()) return { ok: false }; MS.set('log', []); MS.set('state', this.newState()); return { ok: true }; },
+    };
+    function call(fn, ...args) {
+      if (window.DOUTOKU_OFFLINE) return Promise.reject(new Error('offline'));
+      if (HAS_GAS) return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args));
+      return new Promise((resolve, reject) => setTimeout(() => { try { resolve(Mock[fn](...args)); } catch (e) { reject(e); } }, 120));
+    }
+
+    // ---------- 小さな ぶひん ----------
+    function Img({ name, emo }) {
+      const [bad, setBad] = useState(false);
+      useEffect(() => setBad(false), [name]);
+      return <div className="pic">{bad ? <span>{emo}</span> : <img src={BASE + 'img/' + name + '.webp?v=' + ASSET_V} alt="" draggable="false" onError={() => setBad(true)} />}</div>;
+    }
+    function Confirm({ children, yes, no, onYes, onNo, warn }) {
+      return <div className="veil"><div className="box">
+        <div className="big">{children}</div>
+        <div className="row">
+          <button className={'btn' + (warn ? ' warn' : '')} onClick={onYes}>{yes}</button>
+          {no && <button className="btn sub" onClick={onNo}>{no}</button>}
+        </div>
+      </div></div>;
+    }
+    function FsButton() {
+      const [fs, setFs] = useState(false);
+      useEffect(() => { const h = () => setFs(!!document.fullscreenElement); document.addEventListener('fullscreenchange', h); return () => document.removeEventListener('fullscreenchange', h); }, []);
+      const toggle = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} };
+      return <button className="fs" onClick={toggle}>{fs ? '⛶ もとに もどす' : '⛶ がめん いっぱい'}</button>;
+    }
+    function SceneBox({ id }) {
+      const sc = SCENES[id];
+      return <div className="story">
+        <Img name={id} emo={sc.emo} />
+        <div>
+          <div className="lines">{sc.lines.map((l, i) => <p key={i}>{rb(l)}</p>)}</div>
+          <div style={{ marginTop: '.5rem' }}><button className="snd" onClick={() => Voice.play(id, sceneText(id))}>🔊 おはなしを きく</button></div>
+        </div>
+      </div>;
+    }
+    function ChoiceCards({ step, onPick, sel }) {
+      const st = STEPS[step];
+      return <div className={'cards c' + st.c.length}>
+        {st.c.map((c, i) => {
+          const inner = <React.Fragment><Img name={'c_' + step + '_' + (i + 1)} emo={c.emo} /><div><span className="mark">{MARKS[i]}</span> {rb(c.t)}</div></React.Fragment>;
+          const cls = 'card k' + (i + 1) + (sel === i + 1 ? ' sel' : '');
+          return onPick ? <button key={i} className={cls} onClick={() => onPick(i + 1)}>{inner}</button> : <div key={i} className={cls}>{inner}</div>;
+        })}
+      </div>;
+    }
+
+    // ---------- 50音ボード ----------
+    const KANA_COLS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や ゆ よ', 'らりるれろ', 'わをんー ', '、。「」？'];
+    const DAKU = { 'か': 'が', 'き': 'ぎ', 'く': 'ぐ', 'け': 'げ', 'こ': 'ご', 'さ': 'ざ', 'し': 'じ', 'す': 'ず', 'せ': 'ぜ', 'そ': 'ぞ', 'た': 'だ', 'ち': 'ぢ', 'つ': 'づ', 'て': 'で', 'と': 'ど', 'は': 'ば', 'ひ': 'び', 'ふ': 'ぶ', 'へ': 'べ', 'ほ': 'ぼ', 'ば': 'ぱ', 'び': 'ぴ', 'ぶ': 'ぷ', 'べ': 'ぺ', 'ぼ': 'ぽ', 'ぱ': 'は', 'ぴ': 'ひ', 'ぷ': 'ふ', 'ぺ': 'へ', 'ぽ': 'ほ', 'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ', 'ざ': 'さ', 'じ': 'し', 'ず': 'す', 'ぜ': 'せ', 'ぞ': 'そ', 'だ': 'た', 'ぢ': 'ち', 'づ': 'つ', 'で': 'て', 'ど': 'と' };
+    const SMALL = { 'あ': 'ぁ', 'い': 'ぃ', 'う': 'ぅ', 'え': 'ぇ', 'お': 'ぉ', 'つ': 'っ', 'や': 'ゃ', 'ゆ': 'ゅ', 'よ': 'ょ', 'わ': 'ゎ' };
+    Object.keys(SMALL).forEach(k => SMALL[SMALL[k]] = k);
+    const MAX_TEXT = 60;
+    function typeKey(text, k) {
+      if (k === 'del') return text.slice(0, -1);
+      if (k === 'daku' || k === 'small') { const m = (k === 'daku' ? DAKU : SMALL)[text.slice(-1)]; return m ? text.slice(0, -1) + m : text; }
+      return text.length >= MAX_TEXT ? text : text + k;
+    }
+    function KanaBoard({ onKey }) {
+      const cells = [];
+      for (let r = 0; r < 5; r++) {
+        if (r === 0) cells.push(<button key="f0" className="fn" onClick={() => onKey('daku')}>゛゜</button>);
+        if (r === 1) cells.push(<button key="f1" className="fn" onClick={() => onKey('small')}>ちいさく</button>);
+        if (r === 2) cells.push(<button key="f2" className="fn" onClick={() => onKey(' ')}>あける</button>);
+        if (r === 3) cells.push(<button key="f3" className="fn del" onClick={() => onKey('del')}>けす</button>);
+        if (r === 4) cells.push(<button key="f4" className="none" tabIndex="-1"></button>);
+        for (let c = KANA_COLS.length - 1; c >= 0; c--) {
+          const ch = KANA_COLS[c][r];
+          if (ch === ' ') { cells.push(<button key={c + '-' + r} className="none" tabIndex="-1"></button>); continue; }
+          cells.push(<button key={c + '-' + r} onClick={() => onKey(ch)}>{ch}</button>);
+        }
+      }
+      return <div className="kb">{cells}</div>;
+    }
+
+    // ---------- 子ども：ばんごうを えらぶ ----------
+    function NumberPick({ n, taken, onDone, onTeacher }) {
+      const [pick, setPick] = useState(0);
+      const [busy, setBusy] = useState(false);
+      const [msg, setMsg] = useState('');
+      const [tk, setTk] = useState(taken);
+      useEffect(() => setTk(taken), [taken.join(',')]);
+      const go = () => {
+        if (busy) return; setBusy(true); setMsg('');
+        call('claim', pick, DEV).then(r => {
+          setBusy(false);
+          if (r && r.ok) { Sound.ok(); onDone(pick, r); return; }
+          if (r && r.taken) setTk(r.taken);
+          setPick(0); setMsg('その ばんごうは、ほかの ひとが つかって います。じぶんの ばんごうを もういちど おしてね。');
+        }).catch(() => { setBusy(false); setPick(0); setMsg('つながりませんでした。もういちど おしてね。'); });
+      };
+      const nums = []; for (let i = 1; i <= n; i++) nums.push(i);
+      return <div className="screen">
+        <div className="top"><h1>🌳 もりの どうとくきょうしつ</h1><button className="mini" onClick={onTeacher}>せんせい</button></div>
+        <div className="center">
+          <div className="big">じぶんの ばんごうを おしましょう</div>
+          {msg && <div className="msg">{msg}</div>}
+          <div className="nums">{nums.map(i => {
+            const t = tk.indexOf(i) >= 0;
+            return <button key={i} className={t ? 'taken' : ''} onClick={() => { if (t) { Sound.soft(); setMsg(i + 'ばんは、ほかの ひとが つかって います。'); return; } Sound.tap(); setMsg(''); setPick(i); }}>{i}</button>;
+          })}</div>
+        </div>
+        {pick > 0 && <Confirm yes={busy ? 'まってね…' : 'はい'} no="えらびなおす" onYes={go} onNo={() => { if (!busy) setPick(0); }}>
+          あなたは <span style={{ fontSize: '2.4rem', color: '#3B6D11' }}>{pick}</span> ばん ですか？
+        </Confirm>}
+      </div>;
+    }
+
+    // ---------- 子ども：おはなし → えらぶ →（がっこうは りゆう）----------
+    function StepRun({ step, start, init, onDone }) {
+      const st = STEPS[step];
+      const [view, setView] = useState(start || 'story');
+      const [pick, setPick] = useState(init ? init.choice || 0 : 0);
+      const [ask, setAsk] = useState(false);
+      const [rei, setRei] = useState(-1);
+      const [own, setOwn] = useState(false);
+      const [text, setText] = useState('');
+      const [msg, setMsg] = useState('');
+      useEffect(() => () => Voice.stop(), []);
+      const choose = (c) => { Sound.tap(); Voice.stop(); setPick(c); if (step === 'g') { setRei(-1); setView('reason'); } else setAsk(true); };
+      const send = () => {
+        if (!own && rei < 0) { Sound.soft(); setMsg('りゆうを 1つ えらぶか、「じぶんで かく」を おしてね。'); return; }
+        if (own && !text.trim()) { Sound.soft(); setMsg('りゆうを かいてから「おくる」を おしてね。'); return; }
+        setMsg(''); setAsk(true);
+      };
+      const finish = () => { setAsk(false); onDone(pick, step !== 'g' ? '' : own ? 'じぶんで' : 'れい', step !== 'g' ? '' : own ? text.trim() : st.rei[pick - 1][rei]); };
+
+      if (view === 'story') return <React.Fragment>
+        <SceneBox id={st.scene} />
+        <div className="foot"><span></span><button className="btn" onClick={() => { Voice.stop(); Sound.tap(); setView('choice'); }}>つぎへ ▶</button></div>
+      </React.Fragment>;
+
+      if (view === 'choice') return <React.Fragment>
+        <div className="qrow">
+          <p className="q">{rb(st.q)}</p>
+          <button className="snd" onClick={() => Voice.play('q_' + step, stepText(step))}>🔊 きく</button>
+          <button className="btn sub sm" onClick={() => { Voice.stop(); setView('story'); }}>◀ おはなしを もういちど</button>
+        </div>
+        <ChoiceCards step={step} onPick={choose} />
+        {ask && <Confirm yes="はい" no="えらびなおす" onYes={finish} onNo={() => setAsk(false)}>
+          <div className={'mine k' + pick} style={{ justifyContent: 'center' }}><span className="mark">{MARKS[pick - 1]}</span><span>{rb(st.c[pick - 1].t)}</span></div><div>で いいですか？</div>
+        </Confirm>}
+      </React.Fragment>;
+
+      const c = st.c[pick - 1];
+      return <React.Fragment>
+        <div className={'mine k' + pick}><span className="mark">{MARKS[pick - 1]}</span><span style={{ flex: 1 }}>{rb(c.t)}</span>
+          <button className="btn sub sm" onClick={() => { setMsg(''); setView('choice'); }}>◀ えらびなおす</button></div>
+        <p className="q" style={{ marginBottom: '.4rem' }}>どうして そう するのかな。りゆうを おしえてね。</p>
+        {!own && <div className="reis">
+          {st.rei[pick - 1].map((r, i) => <button key={i} className={'rei' + (rei === i ? ' sel' : '')} onClick={() => { Sound.tap(); setMsg(''); setRei(i); }}>{rei === i ? '✅ ' : '　 '}{r}</button>)}
+          <button className="rei" onClick={() => { Sound.tap(); setMsg(''); setOwn(true); }}>✏️ じぶんで かく</button>
+        </div>}
+        {own && <div>
+          <div className="write">{text}<span className="cur"></span></div>
+          <KanaBoard onKey={(k) => { Sound.tap(); setMsg(''); setText(typeKey(text, k)); }} />
+          <div style={{ marginTop: '.5rem' }}><button className="btn sub sm" onClick={() => { setMsg(''); setOwn(false); }}>◀ れいから えらぶ</button></div>
+        </div>}
+        <div className="foot">{msg ? <div className="msg">{msg}</div> : <span></span>}<button className="btn" onClick={send}>おくる ▶</button></div>
+        {ask && <Confirm yes="おくる" no="なおす" onYes={finish} onNo={() => setAsk(false)}>
+          <div className={'mine k' + pick} style={{ justifyContent: 'center' }}><span className="mark">{MARKS[pick - 1]}</span><span>{rb(c.t)}</span></div>
+          <div style={{ fontSize: '1.15rem', marginTop: '.4rem' }}>りゆう：{own ? text.trim() : st.rei[pick - 1][rei]}</div>
+          <div>これで おくりますか？</div>
+        </Confirm>}
+      </React.Fragment>;
+    }
+
+    // ---------- 子ども ----------
+    function Child({ init, onTeacher }) {
+      const [me, setMeRaw] = useState(() => LS.get('me', null));
+      const [srv, setSrv] = useState(init.state);
+      const [net, setNet] = useState(true);
+      const [redo, setRedo] = useState('');
+      const [left, setLeft] = useState(() => LS.get('queue', []).length);
+      const meRef = useRef(me); meRef.current = me;
+      const busy = useRef(false);
+      const setMe = (m) => { LS.set('me', m); setMeRaw(m); };
+
+      // おくれなかった きろくは ためて おき、つながったら おくりなおす
+      const flush = () => {
+        const q = LS.get('queue', []);
+        setLeft(q.length);
+        if (!q.length || busy.current) return;
+        busy.current = true;
+        const head = q[0], group = q.filter(x => x.sid === head.sid && x.num === head.num);
+        call('saveAnswer', { sid: head.sid, num: head.num, dev: DEV, records: group.map(x => x.rec) }).then(r => {
+          busy.current = false;
+          if (!r || !r.ok) return;
+          const ids = {}; group.forEach(x => ids[x.rec.id] = 1);
+          const rest = LS.get('queue', []).filter(x => !ids[x.rec.id]);
+          LS.set('queue', rest); setLeft(rest.length); setNet(true);
+          if (rest.length) flush();
+        }).catch(() => { busy.current = false; setNet(false); });
+      };
+
+      useEffect(() => {
+        let stop = false, timer;
+        const tick = () => {
+          const m = meRef.current;
+          call('poll', m ? m.num : 0, DEV).then(r => { if (stop) return; setSrv(r); setNet(true); flush(); })
+            .catch(() => { if (!stop) setNet(false); })
+            .then(() => { if (!stop) timer = setTimeout(tick, 4000 + Math.random() * 2000); });
+        };
+        tick();
+        const on = () => flush();
+        window.addEventListener('online', on);
+        return () => { stop = true; clearTimeout(timer); window.removeEventListener('online', on); };
+      }, []);
+      useEffect(() => { setRedo(''); }, [srv.phase]);
+
+      // じゅぎょうが あたらしく なった・ばんごうを あけられた ときは、ばんごうから やりなおす
+      const valid = me && me.sid === srv.sid && !(srv.forNum === me.num && !srv.mine);
+      if (!valid) return <NumberPick n={init.settings.n} taken={srv.taken || []} onTeacher={onTeacher}
+        onDone={(num, r) => { setMe({ sid: r.sid, num, my: {} }); setSrv(r); }} />;
+
+      const my = me.my, ph = srv.phase;
+      const answer = (step, choice, how, reason) => {
+        const key = step === 'g' ? 'g' : step === 's1' ? 's1' : 's2';
+        const nm = Object.assign({}, my, { [key]: choice });
+        if (step === 'g') { nm.how = how; nm.reason = reason; }
+        setMe(Object.assign({}, me, { my: nm }));
+        const rec = { id: me.sid + '-' + me.num + '-' + step + '-' + Date.now().toString(36), step, choice, how, reason, time: Date.now() };
+        LS.set('queue', LS.get('queue', []).concat([{ sid: me.sid, num: me.num, rec }]));
+        setRedo(''); Sound.ok(); flush();
+      };
+      const s2step = my.s1 === 1 ? 's2a' : 's2b';
+      let body, cur = '';
+      if (ph < 1) body = <div className="center"><div className="hero"><Img name="home" emo="🌳" /></div><div className="big">せんせいの おはなしを まちましょう</div></div>;
+      else if (!my.s1 || redo === 's1') body = <StepRun key={'s1' + redo} step="s1" start={redo ? 'choice' : 'story'} onDone={(c) => answer('s1', c, '', '')} />;
+      else if (ph >= 2 && (!my.s2 || redo === 's2')) body = <StepRun key={s2step + redo} step={s2step} start={redo ? 'choice' : 'story'} onDone={(c) => answer(s2step, c, '', '')} />;
+      else if (ph >= 3 && my.s2 && !my.end) body = <React.Fragment>
+        <SceneBox id={endOf(my)} />
+        <div className="foot"><span></span><button className="btn" onClick={() => { Voice.stop(); Sound.tap(); setMe(Object.assign({}, me, { my: Object.assign({}, my, { end: 1 }) })); }}>よみました ▶</button></div>
+      </React.Fragment>;
+      else if (ph >= 4 && (!my.g || redo === 'g')) body = <StepRun key={'g' + redo} step="g" start={redo ? 'choice' : 'story'} onDone={(c, how, reason) => answer('g', c, how, reason)} />;
+      else if (ph >= 5) body = <div className="center"><div className="hero"><Img name="fin" emo="🍀" /></div><div className="big">きょうの がくしゅうは おしまいです</div><div className="big" style={{ color: '#3B6D11' }}>よく かんがえました</div></div>;
+      else {
+        // おくった あと：モニターを 見る。いまの ばめんなら えらびなおせる
+        const last = my.g ? ['g', 'g', my.g, 4] : my.s2 ? ['s2', s2step, my.s2, 2] : ['s1', 's1', my.s1, 1];
+        cur = last[0];
+        const c = STEPS[last[1]].c[last[2] - 1];
+        body = <div className="center">
+          <div className="big">{my.end && !my.g ? 'せんせいの おはなしを まちましょう' : 'おくりました'}</div>
+          <div className={'mine k' + last[2]} style={{ fontSize: '1.2rem' }}><span className="mark">{MARKS[last[2] - 1]}</span><span>{rb(c.t)}</span></div>
+          {last[0] === 'g' && <div className="lines" style={{ fontWeight: 700 }}>りゆう：{my.reason}</div>}
+          {!(my.end && !my.g) && <div className="big">{last[0] === 'g' ? rb('モニターを {見|み}ましょう') : 'どうして そう するのか、りゆうを かんがえましょう'}</div>}
+          {ph === last[3] && <button className="btn sub sm" onClick={() => { Sound.tap(); setRedo(last[0]); }}>✏️ えらびなおす</button>}
+        </div>;
+      }
+      return <div className="screen">
+        <div className="top"><h1>🌳 もりの どうとくきょうしつ</h1><span className="badge">{me.num}ばん</span><button className="mini" onClick={onTeacher}>せんせい</button></div>
+        {(!net || left > 0) && <div className="msg" style={{ marginBottom: '.5rem' }}>{left > 0 ? 'いま、つながって いません。つながったら、じどうで おくります。そのまま つづけて だいじょうぶです。' : 'いま、つながって いません。すこし まってね。'}</div>}
+        {body}
+      </div>;
+    }
+
+    // ---------- 先生：あんしょうばんごう（がめんの すうじボタン。キーボードの すうじ・Enter でも 入る）----------
+    function PinPad({ onOk, onCancel }) {
+      const [v, setV] = useState('');
+      const [msg, setMsg] = useState('');
+      const [busy, setBusy] = useState(false);
+      const ref = useRef({}); ref.current = { v, busy };
+      const submit = (val) => {
+        if (ref.current.busy) return;
+        if (val.length !== 4) { setMsg('4けたの すうじを 入れて ください。'); return; }
+        setBusy(true); setMsg('');
+        call('getTeacherData', val).then(r => { setBusy(false); if (r && r.ok) onOk(val, r); else { setV(''); setMsg('ばんごうが ちがいます。もういちど 入れて ください。'); } })
+          .catch(() => { setBusy(false); setMsg('つながりませんでした。もういちど「けってい」を おして ください。'); });
+      };
+      const key = (k) => { setMsg(''); if (k === 'del') setV(x => x.slice(0, -1)); else setV(x => x.length < 4 ? x + k : x); };
+      useEffect(() => {
+        const h = (e) => { if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Enter') submit(ref.current.v); };
+        window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
+      }, []);
+      return <div className="screen"><div className="center">
+        <div className="big">せんせいの あんしょうばんごう</div>
+        <div className="dots">{'●'.repeat(v.length) + '○'.repeat(4 - v.length)}</div>
+        {msg && <div className="msg">{msg}</div>}
+        <div className="pin">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(k => <button key={k} onClick={() => key(k)}>{k}</button>)}
+          <button className="w" onClick={() => key('del')}>けす</button>
+          <button onClick={() => key('0')}>0</button>
+          <button className="w" onClick={() => submit(v)}>{busy ? '…' : 'けってい'}</button>
+        </div>
+        <button className="btn sub sm" onClick={onCancel}>◀ もどる</button>
+      </div></div>;
+    }
+
+    // ---------- 先生：モニター（じゅぎょう）----------
+    function Monitor({ pin }) {
+      const [bd, setBd] = useState(null);
+      const [err, setErr] = useState(false);
+      const [view, setView] = useState('story');
+      const [br, setBr] = useState('a');
+      const [en, setEn] = useState('e_a1');
+      const [big, setBig] = useState(0);
+      const [ask, setAsk] = useState(null);
+      useEffect(() => {
+        let stop = false, t;
+        const tick = () => {
+          call('getBoard', pin).then(r => { if (stop) return; if (r && r.ok) { setBd(r); setErr(false); } }).catch(() => { if (!stop) setErr(true); })
+            .then(() => { if (!stop) t = setTimeout(tick, 4000); });
+        };
+        tick();
+        return () => { stop = true; clearTimeout(t); Voice.stop(); };
+      }, []);
+      const act = (fn, ...a) => call(fn, pin, ...a).then(r => { if (r && r.ok) { setBd(r); setErr(false); } }).catch(() => setErr(true));
+      if (!bd) return <div className="center"><div className="big">{err ? 'つながりませんでした。すこし まって ください。' : 'よみこみちゅう…'}</div></div>;
+
+      const ph = bd.phase, ans = bd.answers || {}, n = bd.n;
+      const nums = []; for (let i = 1; i <= n; i++) nums.push(i);
+      const step = ph === 1 ? 's1' : ph === 2 ? 's2' + br : ph === 4 ? 'g' : '';
+      const has = (a, s) => a && (s === 's2' ? (a.s2a || a.s2b) : a[s]);
+      const sentKey = ph === 1 ? 's1' : ph === 2 ? 's2' : ph === 4 ? 'g' : '';
+      const go = (p) => { Voice.stop(); setView('story'); setBig(0); act('setPhase', p); };
+      const whoPicked = (s, c) => nums.filter(i => ans[i] && ans[i][s] === c);
+      const hidden = (i) => bd.hidden.indexOf(i) >= 0;
+
+      let main, extra = null;
+      if (ph === 0) main = <div className="center">
+        <div className="big" style={{ fontSize: '2rem' }}>じぶんの ばんごうを おしましょう</div>
+        <div className="nums">{nums.map(i => {
+          const t = bd.taken.indexOf(i) >= 0;
+          return <button key={i} className={t ? 'lit' : ''} onClick={() => { if (t) setAsk({ k: 'rel', num: i }); }}>{i}</button>;
+        })}</div>
+        <div className="note">みどりは、もう 入った ばんごうです。（先生へ：みどりの番号を押すと、その番号をあけられます）</div>
+      </div>;
+      else if (ph === 3) main = <React.Fragment>
+        <div className="phases">
+          {[['e_a1', 'とった → あやまる'], ['e_a2', 'とった → だまって いる'], ['e_b1', 'ことわった → とめる'], ['e_b2', 'ことわった → 見ない ふり']].map(x =>
+            <button key={x[0]} className={'btn sm' + (en === x[0] ? ' on' : ' sub')} onClick={() => { Voice.stop(); setEn(x[0]); }}>{x[1]}</button>)}
+        </div>
+        <SceneBox id={en} />
+      </React.Fragment>;
+      else if (ph === 5) main = <div className="center"><div className="hero"><Img name="fin" emo="🍀" /></div><div className="big" style={{ fontSize: '2rem' }}>きょうの がくしゅうは おしまいです</div></div>;
+      else {
+        const st = STEPS[step];
+        const most = Math.max.apply(null, st.c.map((c, i) => whoPicked(step, i + 1).length));
+        extra = <React.Fragment>
+          <span className="sep"></span>
+          {ph === 2 && [['a', 'とった とき'], ['b', 'ことわった とき']].map(x =>
+            <button key={x[0]} className={'btn sm' + (br === x[0] ? ' on' : ' sub')} onClick={() => { Voice.stop(); setBr(x[0]); }}>{x[1]}</button>)}
+          {ph === 2 && <span className="sep"></span>}
+          {[['story', '📖 おはなし'], ['q', '🤔 どう する？'], ['all', '📺 うつす']].map(x =>
+            <button key={x[0]} className={'btn sm' + (view === x[0] ? ' on' : ' sub')} onClick={() => { Voice.stop(); setView(x[0]); }}>{x[1]}</button>)}
+        </React.Fragment>;
+        main = <React.Fragment>
+          {view === 'story' && <SceneBox id={st.scene} />}
+          {view === 'q' && <React.Fragment>
+            <div className="qrow"><p className="q" style={{ fontSize: '1.6rem' }}>{rb(st.q)}</p><button className="snd" onClick={() => Voice.play('q_' + step, stepText(step))}>🔊 きく</button></div>
+            <ChoiceCards step={step} />
+          </React.Fragment>}
+          {view === 'all' && <div className={'cols' + (most > 5 ? ' tight' : '')} style={{ gridTemplateColumns: 'repeat(' + st.c.length + ', minmax(0, 1fr))' }}>
+            {st.c.map((c, i) => <div key={i} className={'col k' + (i + 1)} style={{ boxShadow: 'none' }}>
+              <h3><span className="mark">{MARKS[i]}</span> {rb(c.t)}</h3>
+              {step === 'g'
+                ? whoPicked(step, i + 1).map(num => <button key={num} className="rc" onClick={() => setBig(num)}><b>{num}</b><span>{hidden(num) ? '　' : ans[num].reason}</span></button>)
+                : <div className="chips">{whoPicked(step, i + 1).map(num => <span key={num} className="chip">{num}</span>)}</div>}
+            </div>)}
+          </div>}
+        </React.Fragment>;
+      }
+      const bigA = big && ans[big];
+      return <div className="mon" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <div className="phases">
+          {PHASES.map((p, i) => <button key={i} className={'btn sm' + (ph === i ? ' on' : ' sub')} onClick={() => go(i)}>{i + ' ' + p}</button>)}
+          {extra}
+        </div>
+        {err && <div className="msg">つながって いません。つながると、じどうで もどります。</div>}
+        {main}
+        <div className="sent">
+          {sentKey && <React.Fragment>おくった ばんごう：{nums.filter(i => bd.taken.indexOf(i) >= 0 || ans[i]).map(i => <span key={i} className={'c' + (has(ans[i], sentKey) ? ' y' : '')}>{i}</span>)}</React.Fragment>}
+          <span style={{ flex: 1 }}></span>
+          <button className="btn warn sm" style={{ boxShadow: '0 .22rem 0 #993C1D', marginRight: '9rem' }} onClick={() => setAsk({ k: 'new' })}>🆕 あたらしい じゅぎょう</button>
+        </div>
+        {bigA && bigA.g ? <div className="veil" onClick={() => setBig(0)}><div className="box" style={{ maxWidth: '50rem' }} onClick={e => e.stopPropagation()}>
+          <div style={{ fontSize: '3rem', fontWeight: 700 }}>{big}ばん</div>
+          <div className={'mine k' + bigA.g} style={{ fontSize: '1.4rem', justifyContent: 'center' }}><span className="mark">{MARKS[bigA.g - 1]}</span><span>{rb(STEPS.g.c[bigA.g - 1].t)}</span></div>
+          <div style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.6, minHeight: '3.2rem' }}>{hidden(big) ? '（かくして います）' : bigA.reason}</div>
+          <div className="row">
+            <button className="btn" onClick={() => setBig(0)}>とじる</button>
+            <button className="btn sub sm" onClick={() => act('hideCard', big, !hidden(big))}>{hidden(big) ? 'りゆうを 出す' : 'りゆうを かくす'}</button>
+          </div>
+        </div></div> : null}
+        {ask && ask.k === 'new' && <Confirm warn yes="はじめる" no="やめる" onYes={() => { setAsk(null); setView('story'); act('newLesson'); }} onNo={() => setAsk(null)}>
+          <div>あたらしい じゅぎょうを はじめますか？</div>
+          <div className="note">番号とモニターが空になり、子どもの画面は番号をえらぶところに戻ります。これまでの記録はシートに残ります。</div>
+        </Confirm>}
+        {ask && ask.k === 'rel' && <Confirm warn yes="あける" no="やめる" onYes={() => { const num = ask.num; setAsk(null); act('releaseNumber', num); }} onNo={() => setAsk(null)}>
+          <div>{ask.num}ばんを あけますか？</div>
+          <div className="note">まちがえて押した子がいるときに使います。その端末は、番号をえらぶところに戻ります。</div>
+        </Confirm>}
+      </div>;
+    }
+
+    // ---------- 先生用画面 ----------
+    function Teacher({ pin, first, onClose, onSettings }) {
+      const [tab, setTab] = useState('mon');
+      const [data, setData] = useState(first);
+      const [form, setForm] = useState(Object.assign({ newPin: '' }, first.settings));
+      const [msg, setMsg] = useState('');
+      const [sid, setSid] = useState('');
+      const [ask, setAsk] = useState(false);
+      const reload = () => call('getTeacherData', pin).then(r => { if (r && r.ok) setData(r); }).catch(() => setMsg('つながりませんでした。'));
+      useEffect(() => { setMsg(''); if (tab === 'rec') reload(); }, [tab]);
+      const save = () => {
+        if (form.newPin && !/^\d{4}$/.test(form.newPin)) { setMsg('暗証番号は 4けたの 数字に してください。'); return; }
+        const s = { n: Number(form.n), rate: Number(form.rate), font: Number(form.font), sound: !!form.sound, newPin: form.newPin };
+        call('saveSettings', pin, s).then(r => {
+          if (!r || !r.ok) { setMsg('保存できませんでした。'); return; }
+          setMsg(form.newPin ? '保存しました。暗証番号を変えたので、いちど閉じて、新しい番号で開き直してください。' : '保存しました。子どもの端末は、開き直すと新しい設定になります。');
+          onSettings(s);
+        }).catch(() => setMsg('つながりませんでした。'));
+      };
+      const csv = () => call('getLogRows', pin).then(r => {
+        if (!r || !r.ok) return;
+        const q = String.fromCharCode(34);
+        const text = r.rows.map(row => row.map(v => q + String(v).split(q).join(q + q) + q).join(',')).join('\r\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' }));
+        a.download = 'doutoku_kiroku.csv'; document.body.appendChild(a); a.click(); a.remove();
+      }).catch(() => setMsg('つながりませんでした。'));
+      const les = data.lessons.filter(l => l.sid === sid)[0] || data.lessons[0];
+      const sel = (v, on, opts) => <select value={v} onChange={e => on(e.target.value)}>{opts.map(o => <option key={o[0]} value={o[0]}>{o[1]}</option>)}</select>;
+      const upd = (k, v) => setForm(Object.assign({}, form, { [k]: v }));
+      return <div className="screen" style={{ maxWidth: '1500px' }}>
+        <div className="tabs">
+          {[['mon', '📺 じゅぎょう（モニター）'], ['rec', '📒 きろく'], ['set', '⚙️ せってい'], ['dat', '💾 データ']].map(t =>
+            <button key={t[0]} className={'btn sm' + (tab === t[0] ? ' on' : ' sub')} onClick={() => setTab(t[0])}>{t[1]}</button>)}
+          <span style={{ flex: 1 }}></span>
+          <button className="btn sub sm" onClick={onClose}>✖ とじる（子どもの 画面へ）</button>
+        </div>
+        {data.isDefaultPin && tab !== 'mon' && <div className="msg" style={{ marginBottom: '.6rem' }}>暗証番号が はじめの「1234」のままです。「⚙️ せってい」で 変えてください。</div>}
+        {msg && <div className="msg" style={{ marginBottom: '.6rem' }}>{msg}</div>}
+        {tab === 'mon' && <Monitor pin={pin} />}
+        {tab === 'rec' && <div className="panel">
+          {!les ? <div>まだ 記録が ありません。</div> : <React.Fragment>
+            <div style={{ marginBottom: '.5rem' }}>じゅぎょう（日時）：{sel(les.sid, setSid, data.lessons.map(l => [l.sid, l.sid]))}　<button className="btn sub sm" onClick={reload}>🔄 さいしんに する</button></div>
+            <table><thead><tr><th>ばんごう</th><th>どうぶつ①</th><th>どうぶつ②</th><th>がっこう（そうじ）</th><th>りゆうの 入れかた</th><th>りゆう</th></tr></thead>
+              <tbody>{les.list.map(a => <tr key={a.num}>
+                <td>{a.num}</td><td>{choiceText('s1', a.s1)}</td><td>{a.s2a ? choiceText('s2a', a.s2a) : choiceText('s2b', a.s2b)}</td>
+                <td>{choiceText('g', a.g)}</td><td>{a.how || ''}</td><td>{a.reason || ''}</td></tr>)}</tbody></table>
+            <div className="note">名前は 記録しません。番号と 子どもの 対応は、先生の 手元で 管理してください。点数や ○× は つけません。</div>
+          </React.Fragment>}
+        </div>}
+        {tab === 'set' && <div className="panel">
+          <table><tbody>
+            <tr><th>にんずう（番号の ボタンの 数）</th><td>{sel(form.n, v => upd('n', v), Array.from({ length: 40 }, (x, i) => [i + 1, (i + 1) + 'にん']))}</td></tr>
+            <tr><th>もじの おおきさ</th><td>{sel(form.font, v => upd('font', v), [[0.9, 'ちいさめ'], [1, 'ふつう'], [1.15, 'おおきめ'], [1.3, 'とても おおきい']])}</td></tr>
+            <tr><th>よみあげの はやさ（音声ファイルが ないとき）</th><td>{sel(form.rate, v => upd('rate', v), [[0.6, 'とても ゆっくり'], [0.8, 'ゆっくり'], [1, 'ふつう']])}</td></tr>
+            <tr><th>こうかおん</th><td>{sel(form.sound ? 1 : 0, v => upd('sound', v === '1' || v === 1), [[1, 'ならす'], [0, 'ならさない']])}</td></tr>
+            <tr><th>あたらしい 暗証番号（4けた）</th><td><input type="text" inputMode="numeric" maxLength="4" value={form.newPin} onChange={e => upd('newPin', e.target.value)} placeholder="変えないときは 空のまま" /></td></tr>
+          </tbody></table>
+          <div style={{ marginTop: '.8rem' }}><button className="btn" onClick={save}>ほぞんする</button></div>
+          <div className="note" style={{ marginTop: '.6rem' }}>がめんの 版：{APP_VERSION}</div>
+        </div>}
+        {tab === 'dat' && <div className="panel">
+          <p style={{ marginTop: 0 }}>記録は、スプレッドシートの「きろく」シートに 入っています。「まとめ」シートは、じゅぎょうごと・番号ごとの 1行です。</p>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <button className="btn sub" onClick={csv}>⬇ CSVで 書き出す</button>
+            <button className="btn warn" onClick={() => setAsk(true)}>🗑 記録を ぜんぶ 消す</button>
+          </div>
+          {ask && <Confirm warn yes="消す" no="やめる" onYes={() => { setAsk(false); call('clearRecords', pin).then(r => { setMsg(r && r.ok ? '記録を 消しました。' : '消せませんでした。'); reload(); }).catch(() => setMsg('つながりませんでした。')); }} onNo={() => setAsk(false)}>
+            <div>記録を ぜんぶ 消しますか？</div><div className="note">もとに戻せません。先に CSV で 書き出しておくと安心です。</div>
+          </Confirm>}
+        </div>}
+      </div>;
+    }
+
+    // ---------- ぜんたい ----------
+    function App() {
+      const [init, setInit] = useState(null);
+      const [err, setErr] = useState(false);
+      const [mode, setMode] = useState('child');
+      const [t, setT] = useState(null);
+      const apply = (s) => { Speech.rate = s.rate || 0.8; Sound.on = s.sound !== false; document.documentElement.style.fontSize = Math.round(20 * (s.font || 1)) + 'px'; };
+      const load = () => { setErr(false); call('getInitData').then(r => { apply(r.settings); setInit(r); }).catch(() => setErr(true)); };
+      useEffect(load, []);
+      if (err) return <div className="loading"><div style={{ fontSize: '3rem' }}>🌧️</div><div>よみこめませんでした。</div><button className="btn" onClick={load}>もういちど ためす</button></div>;
+      if (!init) return <div className="loading"><div style={{ fontSize: '3rem' }}>🌳</div>よみこみちゅう…</div>;
+      return <React.Fragment>
+        {mode === 'child' && <Child init={init} onTeacher={() => { Voice.stop(); setMode('pin'); }} />}
+        {mode === 'pin' && <PinPad onCancel={() => setMode('child')} onOk={(pin, r) => { setT({ pin, first: r }); setMode('teacher'); }} />}
+        {mode === 'teacher' && <Teacher pin={t.pin} first={t.first} onClose={() => { Voice.stop(); setMode('child'); }}
+          onSettings={(s) => { const ns = Object.assign({}, init.settings, { n: s.n, rate: s.rate, font: s.font, sound: s.sound }); apply(ns); setInit(Object.assign({}, init, { settings: ns })); }} />}
+        <FsButton />
+      </React.Fragment>;
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
