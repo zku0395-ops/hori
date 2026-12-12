@@ -8,7 +8,7 @@ window.SORA = {
     {
       id: 'kokugo', name: 'こくごの へや', emoji: '📚', color: '#ef4444', img: 'img/kokugo.webp',
       // 学校の 絵の 上で おす ところ（％）
-      spot: { x: 9.5, y: 16.5, w: 22, h: 21 },
+      spot: { x: 15.5, y: 8, w: 18, h: 22 },
       shelves: [
         { id: 'hiragana', name: 'ひらがな', emoji: 'あ', apps: [
           { id: 'hiranarabe', emoji: '🐘', name: 'ひらがなを ならべよう', url: 'https://sites.google.com/view/hiraganawonarabeyou-doubutu/%E3%83%9B%E3%83%BC%E3%83%A0' },
@@ -96,7 +96,7 @@ window.SORA = {
     },
     {
       id: 'sansu', name: 'さんすうの へや', emoji: '🔢', color: '#f59e0b', img: 'img/sansu.webp',
-      spot: { x: 36, y: 4, w: 29, h: 34 },
+      spot: { x: 40, y: 5, w: 21, h: 26 },
       shelves: [
         { id: 'kazu', name: 'かず', emoji: '🔢', apps: [
           { id: 'gousei', emoji: '🧮', name: 'かずの ごうせい・ぶんかい', url: 'https://sites.google.com/view/kazunogousebunkai/%E3%83%9B%E3%83%BC%E3%83%A0' },
@@ -160,7 +160,7 @@ window.SORA = {
     },
     {
       id: 'pasokon', name: 'パソコンの へや', emoji: '💻', color: '#3b82f6', img: 'img/pasokon.webp',
-      spot: { x: 4.5, y: 38, w: 27.5, h: 24 },
+      spot: { x: 21, y: 29, w: 21, h: 22 },
       shelves: [
         { id: 'pasokon', name: 'パソコン', emoji: '💻', apps: [
           { id: 'romajimaster', emoji: '🔠', name: 'ローマ{字|じ}マスター', url: 'https://sites.google.com/view/romajinyuuryoku/%E3%83%9B%E3%83%BC%E3%83%A0' },
@@ -175,7 +175,7 @@ window.SORA = {
     },
     {
       id: 'shiraberu', name: 'しらべる へや', emoji: '🔭', color: '#0ea5e9', img: 'img/shiraberu.webp',
-      spot: { x: 70, y: 3, w: 16, h: 31 },
+      spot: { x: 67.5, y: 4, w: 17, h: 25 },
       shelves: [
         { id: 'shiraberu', name: 'しらべる', emoji: '🔭', apps: [
           { id: 'todofuken', emoji: '🗾', name: 'とどうふけん しらべ', url: 'https://sites.google.com/view/todouhukensirabe/%E3%83%9B%E3%83%BC%E3%83%A0' },
@@ -184,7 +184,7 @@ window.SORA = {
     },
     {
       id: 'tsukuru', name: 'つくる へや', emoji: '🎨', color: '#eab308', img: 'img/tsukuru.webp',
-      spot: { x: 24, y: 52, w: 26, h: 25 },
+      spot: { x: 9, y: 46, w: 23, h: 23 },
       shelves: [
         { id: 'tsukuru', name: 'つくる', emoji: '🎨', apps: [
           { id: 'beads', emoji: '🌈', name: 'アイロンビーズ（ネームプレート）', url: 'https://zku0395-ops.github.io/hori/beads/' },
@@ -193,7 +193,7 @@ window.SORA = {
     },
     {
       id: 'asobu', name: 'あそぶ へや', emoji: '⚽', color: '#22c55e', img: 'img/asobu.webp',
-      spot: { x: 61.5, y: 36, w: 25.5, h: 24 },
+      spot: { x: 59, y: 28, w: 21, h: 22 },
       shelves: [
         { id: 'game', name: 'ゲーム', emoji: '🎲', apps: [
           { id: 'goblet', emoji: '🥤', name: 'ゴブレットゴブラーズ', url: 'https://sites.google.com/view/gobletgoblers/%E3%83%9B%E3%83%BC%E3%83%A0' },
@@ -204,8 +204,17 @@ window.SORA = {
       ],
     },
     {
+      id: 'doutoku', name: 'どうとくの へや', emoji: '💗', color: '#ec4899', img: 'img/doutoku.webp',
+      spot: { x: 38, y: 49, w: 25, h: 33 },
+      shelves: [
+        { id: 'doutoku', name: 'どうとく', emoji: '💗', apps: [
+          { id: 'doutoku', emoji: '🌳', name: 'もりの どうとくきょうしつ', say: 'もりの どうとくきょうしつ', url: 'https://script.google.com/macros/s/AKfycbzWApNsMXHeKhAym3GjkTXsFbOGSAWuXXbNcRvMLdShRDD6cHQZdzT5F7EuPGzigUa5/exec' },
+        ] },
+      ],
+    },
+    {
       id: 'gyoji', name: 'ぎょうじの へや', emoji: '🎪', color: '#a855f7', img: 'img/gyoji.webp',
-      spot: { x: 71.5, y: 53, w: 26, h: 27 },
+      spot: { x: 70, y: 47, w: 24, h: 32 },
       shelves: [
         { id: 'gyoji', name: 'ぎょうじ', emoji: '🎪', apps: [
           { id: 'rikakengaku', emoji: '⭐', name: 'ホシまると いく りかけんがく', say: 'ホシまると いく りかけんがく', url: 'https://zku0395-ops.github.io/hori/rikakengaku/' },
