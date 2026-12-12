@@ -92,6 +92,16 @@ ok(bd.ok && bd.n === 23 && bd.taken.length === 23 && Object.keys(bd.answers).len
 ok(bd.answers[1].s1 === 2 && bd.answers[1].s2b === 1 && bd.answers[1].g === 2 && bd.answers[1].reason === "'=1+1", '1ばんの えらんだ もの');
 ok(bd.answers[2].g === 3 && bd.answers[2].reason === 'けんかに なりたく ない から', 'えらびなおすと、あとの ものに なる');
 ok(ctx.setPhase(PIN, 4).phase === 4 && ctx.poll(1, 'dev1').phase === 4 && ctx.setPhase(PIN, 9).phase === 4 && ctx.setPhase(PIN, -1).phase === 4, 'だんかいを 進めると 子どもに つたわる（はんいの そとは 変えない）');
+{
+  const b1 = ctx.setPhase(PIN, 2, 'b', 0);
+  ok(b1.phase === 2 && b1.br === 'b' && ctx.poll(1, 'dev1').br === 'b', 'みんなで 進む 話（br）が 子どもに つたわる');
+  const b2 = ctx.setPhase(PIN, 3, '', 2);
+  ok(b2.phase === 3 && b2.br === 'b' && b2.en === 2 && ctx.poll(1, 'dev1').en === 2, 'おわり（en）が つたわる。br は 空なら 今の まま');
+  const b3 = ctx.setPhase(PIN, 3, 'x', 7);
+  ok(b3.br === 'b' && b3.en === 2, 'おかしな br・en は 変えない');
+  ok(ctx.setPhase(PIN, 6).phase === 6 && ctx.setPhase(PIN, 7).phase === 6, 'だんかいは 6（おしまい）まで');
+  ctx.setPhase(PIN, 4);
+}
 ok(ctx.hideCard(PIN, 2, true).hidden.join() === '2' && ctx.hideCard(PIN, 2, false).hidden.length === 0, '理由を かくす・出す');
 ok(ctx.releaseNumber(PIN, 5).taken.indexOf(5) < 0 && ctx.poll(5, 'dev5').mine === false && ctx.claim(5, 'devNew').ok === true, '番号を あけると、ほかの 端末が とれる');
 
