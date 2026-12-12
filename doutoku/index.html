@@ -93,12 +93,16 @@
     .dots { font-size: 2rem; letter-spacing: .6rem; min-height: 3rem; }
     /* モニター */
     .mon { font-size: 1.15rem; }
-    .phases { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; margin-bottom: .5rem; }
+    .phases { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; margin-bottom: .5rem; }
+    .phases .btn.sm { padding-left: .55rem; padding-right: .55rem; }
     .chips { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
     .chip { min-width: 2.6rem; padding: .1rem .5rem; border-radius: .7rem; background: #fff; border: 3px solid currentColor; font-weight: 700; font-size: 1.4rem; text-align: center; }
     .cols { flex: 1; display: grid; gap: .8rem; align-items: start; }
     .col { border-radius: 1.1rem; border: 4px solid; padding: .5rem; display: flex; flex-direction: column; gap: .5rem; min-height: 12rem; }
     .col h3 { margin: 0; font-size: 1.1rem; text-align: center; line-height: 1.5; }
+    .col h3 .cnt { display: inline-block; margin-left: .5rem; padding: 0 .5rem; border-radius: 999px; background: #fff; font-size: .9em; white-space: nowrap; }
+    .col .next { align-self: center; margin-top: .3rem; }
+    .toi { font-size: 2.4rem; font-weight: 700; color: #27500A; text-align: center; line-height: 1.5; }
     .rc { background: #fff; border: 2px solid currentColor; border-radius: .8rem; padding: .25rem .6rem; display: flex; gap: .6rem; align-items: center; text-align: left; font-weight: 700; font-size: 1rem; width: 100%; line-height: 1.5; }
     .rc b { font-size: 1.5rem; min-width: 2.2rem; text-align: center; }
     .sep { width: 2px; align-self: stretch; background: #C9C4B4; margin: 0 .3rem; }
@@ -131,7 +135,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.0';
+    const APP_VERSION = '1.1';
     const BASE = window.DOUTOKU_BASE;
     const ASSET_V = '1';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
@@ -144,7 +148,9 @@
     const LS = mkStore('doutoku_' + DEV_SUFFIX + '_'), MS = mkStore('doutoku_m_');
     const DEV = (() => { let d = LS.get('dev', ''); if (!d) { d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); LS.set('dev', d); } return d; })();
     const LOG_HEADER = ['日時', 'じゅぎょう', 'ばんごう', 'ばめん', 'えらんだ もの', 'りゆうの 入れかた', 'りゆう', 'コード', 'ID'];
-    const PHASES = ['ばんごう', 'どうぶつ①', 'どうぶつ②', 'おわり', 'がっこう', 'おしまい'];
+    const PHASES = ['ばんごう', 'どうぶつ①', 'どうぶつ②', 'おわり', 'こんな とき', 'がっこう', 'おしまい'];
+    const BR_NAME = { a: 'とった とき', b: 'ことわった とき' };
+    const TOI = 'こんな とき、どう する？';
 
     // ---------- おはなし（{漢字|よみ} は ふりがな） ----------
     const SCENES = {
@@ -217,7 +223,6 @@
     const plain = (s) => String(s).split('{').map((seg, i) => { if (i === 0) return seg; const j = seg.indexOf('}'); return seg.slice(0, j).split('|')[0] + seg.slice(j + 1); }).join('');
     const sceneText = (id) => SCENES[id].lines.map(yomi).join(' ');
     const stepText = (id) => { const st = STEPS[id]; return yomi(st.q) + ' ' + st.c.map((c, i) => (i + 1) + 'ばん。' + yomi(c.t) + '。').join(' '); };
-    const endOf = (my) => 'e_' + (my.s1 === 1 ? 'a' : 'b') + my.s2;
     const choiceText = (step, c) => (STEPS[step] && STEPS[step].c[c - 1]) ? plain(STEPS[step].c[c - 1].t) : '';
 
     // ---------- こえ・おと ----------
@@ -264,10 +269,10 @@
     const DEF_SET = { n: 23, rate: 0.8, font: 1, sound: true };
     const SERVER_NAME = { s1: 'どうぶつ①', s2a: 'どうぶつ②（とった とき）', s2b: 'どうぶつ②（ことわった とき）', g: 'がっこう（そうじ）' };
     const Mock = {
-      newState() { const d = new Date(), z = n => String(n).padStart(2, '0'); return { sid: d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()), phase: 0, claims: {}, hidden: {} }; },
+      newState() { const d = new Date(), z = n => String(n).padStart(2, '0'); return { sid: d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()), phase: 0, br: '', en: 0, claims: {}, hidden: {} }; },
       st() { let s = MS.get('state', null); if (!s || !s.sid) { s = this.newState(); MS.set('state', s); } return s; },
       set() { return Object.assign({}, DEF_SET, MS.get('set', {})); },
-      pub(s, num, dev) { return { sid: s.sid, phase: s.phase, taken: Object.keys(s.claims).map(Number), forNum: num || 0, mine: !!num && s.claims[num] === dev }; },
+      pub(s, num, dev) { return { sid: s.sid, phase: s.phase, br: s.br || '', en: s.en || 0, taken: Object.keys(s.claims).map(Number), forNum: num || 0, mine: !!num && s.claims[num] === dev }; },
       getInitData() { return { settings: this.set(), state: this.pub(this.st(), 0, '') }; },
       poll(num, dev) { return this.pub(this.st(), Number(num) || 0, dev); },
       claim(num, dev) {
@@ -287,10 +292,10 @@
         MS.set('log', log); return { ok: true };
       },
       pin() { return MS.get('pin', '1234'); },
-      board(s) { return { ok: true, sid: s.sid, phase: s.phase, n: this.set().n, taken: Object.keys(s.claims).map(Number), hidden: Object.keys(s.hidden).map(Number), answers: aggregate(MS.get('log', []))[s.sid] || {} }; },
+      board(s) { return { ok: true, sid: s.sid, phase: s.phase, br: s.br || '', en: s.en || 0, n: this.set().n, taken: Object.keys(s.claims).map(Number), hidden: Object.keys(s.hidden).map(Number), answers: aggregate(MS.get('log', []))[s.sid] || {} }; },
       getBoard(pin) { if (pin !== this.pin()) return { ok: false }; return this.board(this.st()); },
       change(pin, fn) { if (pin !== this.pin()) return { ok: false }; let s = this.st(); s = fn(s) || s; MS.set('state', s); return this.board(s); },
-      setPhase(pin, p) { return this.change(pin, s => { if (p >= 0 && p <= 5) s.phase = p; }); },
+      setPhase(pin, p, br, en) { return this.change(pin, s => { if (p >= 0 && p <= 6) s.phase = p; if (br === 'a' || br === 'b') s.br = br; if (en === 1 || en === 2) s.en = en; }); },
       newLesson(pin) { return this.change(pin, () => this.newState()); },
       releaseNumber(pin, num) { return this.change(pin, s => { delete s.claims[num]; }); },
       hideCard(pin, num, flag) { return this.change(pin, s => { if (flag) s.hidden[num] = 1; else delete s.hidden[num]; }); },
@@ -508,7 +513,7 @@
         window.addEventListener('online', on);
         return () => { stop = true; clearTimeout(timer); window.removeEventListener('online', on); };
       }, []);
-      useEffect(() => { setRedo(''); }, [srv.phase]);
+      useEffect(() => { setRedo(''); }, [srv.phase, srv.br]);
 
       // じゅぎょうが あたらしく なった・ばんごうを あけられた ときは、ばんごうから やりなおす
       const valid = me && me.sid === srv.sid && !(srv.forNum === me.num && !srv.mine);
@@ -516,37 +521,32 @@
         onDone={(num, r) => { setMe({ sid: r.sid, num, my: {} }); setSrv(r); }} />;
 
       const my = me.my, ph = srv.phase;
+      // みんなで 同じ 話を 進む。どの 話・どの おわりに 進むかは、先生が モニターで えらぶ（srv.br・srv.en）
+      const br = srv.br === 'b' ? 'b' : 'a', en = srv.en === 2 ? 2 : 1;
+      const cur = ph === 1 ? 's1' : ph === 2 ? 's2' + br : ph === 5 ? 'g' : '';
       const answer = (step, choice, how, reason) => {
-        const key = step === 'g' ? 'g' : step === 's1' ? 's1' : 's2';
-        const nm = Object.assign({}, my, { [key]: choice });
+        const nm = Object.assign({}, my, { [step]: choice });
         if (step === 'g') { nm.how = how; nm.reason = reason; }
         setMe(Object.assign({}, me, { my: nm }));
         const rec = { id: me.sid + '-' + me.num + '-' + step + '-' + Date.now().toString(36), step, choice, how, reason, time: Date.now() };
         LS.set('queue', LS.get('queue', []).concat([{ sid: me.sid, num: me.num, rec }]));
         setRedo(''); Sound.ok(); flush();
       };
-      const s2step = my.s1 === 1 ? 's2a' : 's2b';
-      let body, cur = '';
+      let body;
       if (ph < 1) body = <div className="center"><div className="hero"><Img name="home" emo="🌳" /></div><div className="big">せんせいの おはなしを まちましょう</div></div>;
-      else if (!my.s1 || redo === 's1') body = <StepRun key={'s1' + redo} step="s1" start={redo ? 'choice' : 'story'} onDone={(c) => answer('s1', c, '', '')} />;
-      else if (ph >= 2 && (!my.s2 || redo === 's2')) body = <StepRun key={s2step + redo} step={s2step} start={redo ? 'choice' : 'story'} onDone={(c) => answer(s2step, c, '', '')} />;
-      else if (ph >= 3 && my.s2 && !my.end) body = <React.Fragment>
-        <SceneBox id={endOf(my)} />
-        <div className="foot"><span></span><button className="btn" onClick={() => { Voice.stop(); Sound.tap(); setMe(Object.assign({}, me, { my: Object.assign({}, my, { end: 1 }) })); }}>よみました ▶</button></div>
-      </React.Fragment>;
-      else if (ph >= 4 && (!my.g || redo === 'g')) body = <StepRun key={'g' + redo} step="g" start={redo ? 'choice' : 'story'} onDone={(c, how, reason) => answer('g', c, how, reason)} />;
-      else if (ph >= 5) body = <div className="center"><div className="hero"><Img name="fin" emo="🍀" /></div><div className="big">きょうの がくしゅうは おしまいです</div><div className="big" style={{ color: '#3B6D11' }}>よく かんがえました</div></div>;
+      else if (ph === 3) body = <SceneBox key={'e' + br + en} id={'e_' + br + en} />;
+      else if (ph === 4) body = <div className="center"><div style={{ fontSize: '4rem' }}>🤔</div><div className="toi">{TOI}</div></div>;
+      else if (ph >= 6) body = <div className="center"><div className="hero"><Img name="fin" emo="🍀" /></div><div className="big">きょうの がくしゅうは おしまいです</div><div className="big" style={{ color: '#3B6D11' }}>よく かんがえました</div></div>;
+      else if (!my[cur] || redo === cur) body = <StepRun key={cur + redo} step={cur} start={redo ? 'choice' : 'story'} onDone={(c, how, reason) => answer(cur, c, how, reason)} />;
       else {
-        // おくった あと：モニターを 見る。いまの ばめんなら えらびなおせる
-        const last = my.g ? ['g', 'g', my.g, 4] : my.s2 ? ['s2', s2step, my.s2, 2] : ['s1', 's1', my.s1, 1];
-        cur = last[0];
-        const c = STEPS[last[1]].c[last[2] - 1];
+        // おくった あと：モニターを 見る。いまの ばめんの あいだは えらびなおせる
+        const c = STEPS[cur].c[my[cur] - 1];
         body = <div className="center">
-          <div className="big">{my.end && !my.g ? 'せんせいの おはなしを まちましょう' : 'おくりました'}</div>
-          <div className={'mine k' + last[2]} style={{ fontSize: '1.2rem' }}><span className="mark">{MARKS[last[2] - 1]}</span><span>{rb(c.t)}</span></div>
-          {last[0] === 'g' && <div className="lines" style={{ fontWeight: 700 }}>りゆう：{my.reason}</div>}
-          {!(my.end && !my.g) && <div className="big">{last[0] === 'g' ? rb('モニターを {見|み}ましょう') : 'どうして そう するのか、りゆうを かんがえましょう'}</div>}
-          {ph === last[3] && <button className="btn sub sm" onClick={() => { Sound.tap(); setRedo(last[0]); }}>✏️ えらびなおす</button>}
+          <div className="big">おくりました</div>
+          <div className={'mine k' + my[cur]} style={{ fontSize: '1.2rem' }}><span className="mark">{MARKS[my[cur] - 1]}</span><span>{rb(c.t)}</span></div>
+          {cur === 'g' && <div className="lines" style={{ fontWeight: 700 }}>りゆう：{my.reason}</div>}
+          <div className="big">{cur === 'g' ? rb('モニターを {見|み}ましょう') : 'どうして そう するのか、りゆうを かんがえましょう'}</div>
+          <button className="btn sub sm" onClick={() => { Sound.tap(); setRedo(cur); }}>✏️ えらびなおす</button>
         </div>;
       }
       return <div className="screen">
@@ -593,8 +593,6 @@
       const [bd, setBd] = useState(null);
       const [err, setErr] = useState(false);
       const [view, setView] = useState('story');
-      const [br, setBr] = useState('a');
-      const [en, setEn] = useState('e_a1');
       const [big, setBig] = useState(0);
       const [ask, setAsk] = useState(null);
       useEffect(() => {
@@ -611,11 +609,20 @@
 
       const ph = bd.phase, ans = bd.answers || {}, n = bd.n;
       const nums = []; for (let i = 1; i <= n; i++) nums.push(i);
-      const step = ph === 1 ? 's1' : ph === 2 ? 's2' + br : ph === 4 ? 'g' : '';
-      const has = (a, s) => a && (s === 's2' ? (a.s2a || a.s2b) : a[s]);
-      const sentKey = ph === 1 ? 's1' : ph === 2 ? 's2' : ph === 4 ? 'g' : '';
-      const go = (p) => { Voice.stop(); setView('story'); setBig(0); act('setPhase', p); };
       const whoPicked = (s, c) => nums.filter(i => ans[i] && ans[i][s] === c);
+      // 多い ほう（同じ 数の ときは ①）
+      const major = (s) => whoPicked(s, 2).length > whoPicked(s, 1).length ? 2 : 1;
+      const br = bd.br === 'a' || bd.br === 'b' ? bd.br : (major('s1') === 2 ? 'b' : 'a');
+      const en = bd.en === 1 || bd.en === 2 ? bd.en : major('s2' + br);
+      const other = br === 'a' ? 'b' : 'a';
+      const step = ph === 1 ? 's1' : ph === 2 ? 's2' + br : ph === 5 ? 'g' : '';
+      // 段階を 進める。話（b）と おわり（e）を きめて 送る。話を かえたら、おわりは えらびなおす
+      const go = (p, b, e) => {
+        Voice.stop(); setView('story'); setBig(0);
+        // ボタンで えらばずに 進めた ときは、多い ほうに する（もう 進んで いる ときは 今の まま）
+        const nb = b || (ph >= 2 && bd.br ? br : (major('s1') === 2 ? 'b' : 'a'));
+        act('setPhase', p, nb, e || (ph === 3 && nb === br ? en : major('s2' + nb)));
+      };
       const hidden = (i) => bd.hidden.indexOf(i) >= 0;
 
       let main, extra = null;
@@ -627,37 +634,44 @@
         })}</div>
         <div className="note">みどりは、もう 入った ばんごうです。（先生へ：みどりの番号を押すと、その番号をあけられます）</div>
       </div>;
-      else if (ph === 3) main = <React.Fragment>
-        <div className="phases">
-          {[['e_a1', 'とった → あやまる'], ['e_a2', 'とった → だまって いる'], ['e_b1', 'ことわった → とめる'], ['e_b2', 'ことわった → 見ない ふり']].map(x =>
-            <button key={x[0]} className={'btn sm' + (en === x[0] ? ' on' : ' sub')} onClick={() => { Voice.stop(); setEn(x[0]); }}>{x[1]}</button>)}
-        </div>
-        <SceneBox id={en} />
-      </React.Fragment>;
-      else if (ph === 5) main = <div className="center"><div className="hero"><Img name="fin" emo="🍀" /></div><div className="big" style={{ fontSize: '2rem' }}>きょうの がくしゅうは おしまいです</div></div>;
+      else if (ph === 3) {
+        const s2 = STEPS['s2' + br];
+        extra = <React.Fragment>
+          <span className="sep"></span>
+          <button className="btn sub sm" onClick={() => go(3, br, en === 1 ? 2 : 1)}>🔁 もう ひとつの おわり</button>
+          <button className="btn sub sm" onClick={() => go(2, other)}>↩ もう ひとつの おはなしへ</button>
+        </React.Fragment>;
+        main = <React.Fragment>
+          <div className="note" style={{ marginBottom: '.4rem' }}>いまの おはなし：{BR_NAME[br]} → {MARKS[en - 1]} {plain(s2.c[en - 1].t)}</div>
+          <SceneBox key={'e' + br + en} id={'e_' + br + en} />
+        </React.Fragment>;
+      }
+      else if (ph === 4) main = <div className="center"><div style={{ fontSize: '5rem' }}>🤔</div><div className="toi" style={{ fontSize: '3.4rem' }}>{TOI}</div></div>;
+      else if (ph === 6) main = <div className="center"><div className="hero"><Img name="fin" emo="🍀" /></div><div className="big" style={{ fontSize: '2rem' }}>きょうの がくしゅうは おしまいです</div></div>;
       else {
         const st = STEPS[step];
         const most = Math.max.apply(null, st.c.map((c, i) => whoPicked(step, i + 1).length));
         extra = <React.Fragment>
           <span className="sep"></span>
-          {ph === 2 && [['a', 'とった とき'], ['b', 'ことわった とき']].map(x =>
-            <button key={x[0]} className={'btn sm' + (br === x[0] ? ' on' : ' sub')} onClick={() => { Voice.stop(); setBr(x[0]); }}>{x[1]}</button>)}
-          {ph === 2 && <span className="sep"></span>}
           {[['story', '📖 おはなし'], ['q', '🤔 どう する？'], ['all', '📺 うつす']].map(x =>
             <button key={x[0]} className={'btn sm' + (view === x[0] ? ' on' : ' sub')} onClick={() => { Voice.stop(); setView(x[0]); }}>{x[1]}</button>)}
+          {ph === 2 && <button className="btn sub sm" onClick={() => go(2, other)}>↩ もう ひとつの おはなしへ</button>}
         </React.Fragment>;
         main = <React.Fragment>
-          {view === 'story' && <SceneBox id={st.scene} />}
+          {ph === 2 && <div className="note" style={{ marginBottom: '.4rem' }}>いまの おはなし：{BR_NAME[br]}</div>}
+          {view === 'story' && <SceneBox key={st.scene} id={st.scene} />}
           {view === 'q' && <React.Fragment>
             <div className="qrow"><p className="q" style={{ fontSize: '1.6rem' }}>{rb(st.q)}</p><button className="snd" onClick={() => Voice.play('q_' + step, stepText(step))}>🔊 きく</button></div>
             <ChoiceCards step={step} />
           </React.Fragment>}
           {view === 'all' && <div className={'cols' + (most > 5 ? ' tight' : '')} style={{ gridTemplateColumns: 'repeat(' + st.c.length + ', minmax(0, 1fr))' }}>
             {st.c.map((c, i) => <div key={i} className={'col k' + (i + 1)} style={{ boxShadow: 'none' }}>
-              <h3><span className="mark">{MARKS[i]}</span> {rb(c.t)}</h3>
+              <h3><span className="mark">{MARKS[i]}</span> {rb(c.t)}<span className="cnt">{whoPicked(step, i + 1).length}にん</span></h3>
               {step === 'g'
                 ? whoPicked(step, i + 1).map(num => <button key={num} className="rc" onClick={() => setBig(num)}><b>{num}</b><span>{hidden(num) ? '　' : ans[num].reason}</span></button>)
                 : <div className="chips">{whoPicked(step, i + 1).map(num => <span key={num} className="chip">{num}</span>)}</div>}
+              {ph === 1 && <button className="btn sm next" onClick={() => go(2, i === 0 ? 'a' : 'b')}>▶ この おはなしへ すすむ</button>}
+              {ph === 2 && <button className="btn sm next" onClick={() => go(3, br, i + 1)}>▶ この おはなしへ すすむ</button>}
             </div>)}
           </div>}
         </React.Fragment>;
@@ -671,7 +685,7 @@
         {err && <div className="msg">つながって いません。つながると、じどうで もどります。</div>}
         {main}
         <div className="sent">
-          {sentKey && <React.Fragment>おくった ばんごう：{nums.filter(i => bd.taken.indexOf(i) >= 0 || ans[i]).map(i => <span key={i} className={'c' + (has(ans[i], sentKey) ? ' y' : '')}>{i}</span>)}</React.Fragment>}
+          {step && <React.Fragment>おくった ばんごう：{nums.filter(i => bd.taken.indexOf(i) >= 0 || ans[i]).map(i => <span key={i} className={'c' + (ans[i] && ans[i][step] ? ' y' : '')}>{i}</span>)}</React.Fragment>}
           <span style={{ flex: 1 }}></span>
           <button className="btn warn sm" style={{ boxShadow: '0 .22rem 0 #993C1D', marginRight: '9rem' }} onClick={() => setAsk({ k: 'new' })}>🆕 あたらしい じゅぎょう</button>
         </div>
@@ -740,7 +754,7 @@
             <div style={{ marginBottom: '.5rem' }}>じゅぎょう（日時）：{sel(les.sid, setSid, data.lessons.map(l => [l.sid, l.sid]))}　<button className="btn sub sm" onClick={reload}>🔄 さいしんに する</button></div>
             <table><thead><tr><th>ばんごう</th><th>どうぶつ①</th><th>どうぶつ②</th><th>がっこう（そうじ）</th><th>りゆうの 入れかた</th><th>りゆう</th></tr></thead>
               <tbody>{les.list.map(a => <tr key={a.num}>
-                <td>{a.num}</td><td>{choiceText('s1', a.s1)}</td><td>{a.s2a ? choiceText('s2a', a.s2a) : choiceText('s2b', a.s2b)}</td>
+                <td>{a.num}</td><td>{choiceText('s1', a.s1)}</td><td>{[choiceText('s2a', a.s2a), choiceText('s2b', a.s2b)].filter(Boolean).join(' ／ ')}</td>
                 <td>{choiceText('g', a.g)}</td><td>{a.how || ''}</td><td>{a.reason || ''}</td></tr>)}</tbody></table>
             <div className="note">名前は 記録しません。番号と 子どもの 対応は、先生の 手元で 管理してください。点数や ○× は つけません。</div>
           </React.Fragment>}

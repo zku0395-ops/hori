@@ -11,7 +11,7 @@ const LOG_HEADER = ['日時', 'じゅぎょう', 'ばんごう', 'ばめん', '�
 const DEFAULT_PIN = '1234';
 const APP_ID = 'doutoku';
 const STATE_KEY = 'STATE';
-const MAX_PHASE = 5;
+const MAX_PHASE = 6;
 // 「せってい」シートの項目（アプリの設定名 と 見出し）
 const SETTING_ROWS = [
   ['n', 'にんずう', '23', '番号のボタンの数（1〜40）'],
@@ -142,11 +142,12 @@ function checkPin_(pin) {
 // ---------------------------------------------------------------------
 // じゅぎょうの ようす（どこまで 進んだか・だれが どの番号か）
 //   スクリプトのプロパティに 入れます。子どもの 端末が 何回も 読むので、シートは 読みません。
-//   sid：じゅぎょうの しるし（日時）／phase：0 ばんごう・1 どうぶつ①・2 どうぶつ②・3 おわり・4 がっこう・5 おしまい
+//   sid：じゅぎょうの しるし（日時）／phase：0 ばんごう・1 どうぶつ①・2 どうぶつ②・3 おわり・4 こんな とき・5 がっこう・6 おしまい
+//   br：みんなで 進む 話（'a' とった とき・'b' ことわった とき）／en：みんなで 読む おわり（1・2）。先生が モニターで えらぶ
 //   claims：{ 番号: 端末の しるし }／hidden：{ 番号: 1 }（モニターで 理由を かくす）
 // ---------------------------------------------------------------------
 function newState_() {
-  return { sid: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss'), phase: 0, claims: {}, hidden: {} };
+  return { sid: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss'), phase: 0, br: '', en: 0, claims: {}, hidden: {} };
 }
 
 function state_() {
@@ -164,7 +165,7 @@ function saveState_(s) {
 
 function pub_(s, num, dev) {
   return {
-    sid: s.sid, phase: s.phase,
+    sid: s.sid, phase: s.phase, br: s.br || '', en: s.en || 0,
     taken: Object.keys(s.claims).map(Number),
     forNum: num || 0,
     mine: !!num && s.claims[num] === dev,
@@ -277,7 +278,7 @@ function board_(s) {
     rows = sh.getRange(from, 1, last - from + 1, LOG_HEADER.length).getValues();
   }
   return {
-    ok: true, sid: s.sid, phase: s.phase, n: appSettings_().n,
+    ok: true, sid: s.sid, phase: s.phase, br: s.br || '', en: s.en || 0, n: appSettings_().n,
     taken: Object.keys(s.claims).map(Number),
     hidden: Object.keys(s.hidden).map(Number),
     answers: aggregate_(rows)[s.sid] || {},
@@ -299,9 +300,14 @@ function change_(pin, fn) {
   });
 }
 
-function setPhase(pin, phase) {
-  const p = Math.round(Number(phase));
-  return change_(pin, function (s) { if (p >= 0 && p <= MAX_PHASE) s.phase = p; });
+// 段階を 進める。br（'a'・'b'）と en（1・2）は、みんなで 進む 話と おわり。空の ときは 今の ままに する
+function setPhase(pin, phase, br, en) {
+  const p = Math.round(Number(phase)), e = Math.round(Number(en));
+  return change_(pin, function (s) {
+    if (p >= 0 && p <= MAX_PHASE) s.phase = p;
+    if (br === 'a' || br === 'b') s.br = br;
+    if (e === 1 || e === 2) s.en = e;
+  });
 }
 
 // あたらしい じゅぎょうを はじめる（番号と モニターが 空に なる。記録は のこる）
@@ -374,7 +380,7 @@ function writeSummary_(agg) {
   const pick = function (key, v) { return v ? STEPS[key].c[v - 1] || '' : ''; };
   lessons_(agg).forEach(function (les) {
     les.list.forEach(function (a) {
-      out.push([les.sid, String(a.num), pick('s1', a.s1), a.s2a ? pick('s2a', a.s2a) : pick('s2b', a.s2b), pick('g', a.g), a.how || '', a.reason || ''].map(safe_));
+      out.push([les.sid, String(a.num), pick('s1', a.s1), [pick('s2a', a.s2a), pick('s2b', a.s2b)].filter(String).join(' ／ '), pick('g', a.g), a.how || '', a.reason || ''].map(safe_));
     });
   });
   sh.getRange(1, 1, out.length, header.length).setValues(out);
