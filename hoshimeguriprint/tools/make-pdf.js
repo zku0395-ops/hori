@@ -15,9 +15,8 @@ const STARS = [[1, 'おかしのほし'], [2, 'こおりのほし'], [3, 'かざ
 const SUBS = [1, 2, 3, 4];
 // ファイル名には 記号を 使わない（メールや ほかの パソコンで 文字化け しないように）
 const FILES = [];
-for (const [v, label] of [['color', 'カラー'], ['mono', 'しろくろ']])
+for (const [v, label] of [['color', 'カラー'], ['mono', 'しろくろ'], ['key', 'こたえ']])
   for (const [id, name] of STARS) FILES.push({ q: `v=${v}&st=${SUBS.map(u => `${id}-${u}`).join(',')}`, name: `ほしめぐりプリント_${id}_${name}_${label}.pdf` });
-FILES.push({ q: 'v=key&st=all', name: 'ほしめぐりプリント_こたえ.pdf' });
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
