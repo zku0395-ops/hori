@@ -96,6 +96,12 @@
     .grp { display: flex; flex-direction: column; align-items: stretch; }
     .ghead { font-size: 3.6mm; font-weight: 700; color: #fff; border-radius: 2mm; padding: .8mm 2mm; text-align: center; white-space: nowrap; margin-bottom: 1.5mm; }
     .gcols { display: flex; flex-direction: row-reverse; }
+    /* ふくしゅう：上下 2だん（上＝よみ、下＝かんじ）。漢字の マスを 大きく するため */
+    .rev2 { position: absolute; left: 0; right: 0; top: 10mm; display: flex; flex-direction: column; gap: 2.5mm; }
+    .qs.tier { position: relative; left: auto; top: auto; bottom: auto; }
+    .qs.tier .grp { flex: 1; }
+    .qs.tier .q + .q { border-right: .3mm dashed #d6d3d1; } /* もんだいの あいだの しきり（2行に 分けた 文が、どの もんだいか 分かるように） */
+    .qs.tier .gcols { justify-content: space-between; padding-left: 2.5mm; } /* ひだりの あき：いちばん ひだりの 列で、字の ひだりに 出す ふりがなの ぶん */
     .q { writing-mode: vertical-rl; position: relative; padding-top: 7mm; flex-shrink: 0; }
     .q .no { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 3.6mm; font-weight: 700; writing-mode: horizontal-tb; }
     .q .s { line-height: 1.15; white-space: nowrap; }
@@ -429,16 +435,66 @@
     }
 
     // ふくしゅう（半分）：ステージの 5字
+    // ふくしゅう（半分）：ステージの 5字。上下 2だん（上＝よみを かこう、下＝かんじを かこう）に して、
+    // 書く わくを 学習プリントの ミニテストと 同じ 大きさ（よみ 11mm・漢字 16mm）に する。
+    // 下に はみ出す ときは、fit() で 下の だんかいへ 1つずつ すすむ：
+    //   文字を 小さく する（6.4 → 5.8 → 5.2mm）→ 長い 文から じゅんに 2行に 分ける（分ける 文は なるべく 少なく。ky＝よみ、kk＝かんじ で 分ける 文の 数）
+    const REV_LEVELS = (() => {
+      const pairs = (n) => { const o = []; for (let ky = 0; ky <= 5; ky++) { const kk = n - ky; if (kk >= 0 && kk <= 5) o.push([ky, kk]); } return o.sort((p, q) => Math.abs(p[0] - p[1]) - Math.abs(q[0] - q[1])); };
+      const lv = (fs, yb, kb, n0, n1) => { const o = []; for (let n = n0; n <= n1; n++) pairs(n).forEach(([ky, kk]) => o.push({ fs, yb, kb, ky, kk })); return o; };
+      return [...lv(6.4, 11, 16, 0, 0), ...lv(5.8, 11, 16, 0, 0), ...lv(5.2, 11, 16, 0, 0),
+        ...lv(5.8, 11, 16, 1, 3), ...lv(5.2, 11, 16, 1, 6), ...lv(4.8, 11, 16, 0, 10), ...lv(4.6, 9.5, 14.5, 0, 10)];
+    })();
+    // 文の 長さの めやす（mm）
+    const exLen = (str, mode, fs, B) => {
+      let n = 0;
+      for (const c of str.replace(/\{(.+?)\|.+?\}/g, '$1').replace(/\[(.+?)\]/, mode === 'kaku' ? '□' : '$1')) n += c === ' ' ? fs * .25 : c === '□' ? B.kb + fs * .3 : fs;
+      return n;
+    };
+    // 分かち書きの あきで 2つに 分ける（2つの 長さが なるべく 同じに なる ところ）。あきが ない 文は 分けない
+    const splitEx = (ex, mode, fs, B) => {
+      let best = null;
+      for (let i = 1; i < ex.s.length - 1; i++) {
+        if (ex.s[i] !== ' ') continue;
+        const p1 = ex.s.slice(0, i), p2 = ex.s.slice(i + 1), cost = Math.max(exLen(p1, mode, fs, B), exLen(p2, mode, fs, B));
+        if (!best || cost < best.cost) best = { cost, parts: [p1, p2] };
+      }
+      return best && best.parts;
+    };
+    // ふくしゅうの 1もん。wrap＝true の 文は 2行（みぎ → ひだり）に 分ける
+    function reviewQuestion(no, ex, mode, L, wrap) {
+      const fs = L.fs, B = { yb: L.yb, kb: L.kb };
+      // 行の みぎに あける はば：よみの わく／よみがな（問題の 字が ある 行）、ふりがな（ない 行）
+      const rp = fs * .45 + .8, tp = mode === 'yomi' ? B.yb + 1.2 : rp;
+      const lineW = (t) => mode === 'kaku' && t.includes('[') ? Math.max(fs * 1.15, B.kb + .6) : fs * 1.15;
+      const parts = wrap ? splitEx(ex, mode, fs, B) : null;
+      // 1行の 列の はばは、いる ぶんだけ（あまった はばは、列の あいだに 同じずつ あく）
+      if (!parts) {
+        const w = tp + lineW(ex.s) + 1.6, q = question(no, ex, mode, fs, w, B);
+        // ふりがなを 字の ひだりに 出した 文は、その ぶん 列を ひろげる（となりの もんだいの わくに くっつかないように）
+        return q.includes(' hasl') ? question(no, ex, mode, fs, w + 2, B) : q;
+      }
+      // 2行めは、1行めの 字と ふりがな・よみがなが くっつかないよう、すこし（0.8mm）はなす
+      const pads = parts.map((t, i) => (t.includes('[') ? tp : rp) + (i ? .8 : 0));
+      const htmls = parts.map(t => sentence({ ...ex, s: t }, mode, fs, B));
+      const w = pads[0] + lineW(parts[0]) + pads[1] + lineW(parts[1]) + (htmls.join('').includes('rt2 l') ? 3.2 : 1.6);
+      const noX = pads[0] + lineW(parts[0]) / 2;
+      return `<div class="q kyo${htmls.join('').includes('rt2 l') ? ' hasl' : ''}" style="font-size:${fs}mm;width:${w.toFixed(2)}mm"><span class="no" style="left:auto;right:${noX.toFixed(2)}mm;transform:translateX(50%)">${no}</span>` +
+        htmls.map((h, i) => `<div class="s" style="margin-right:${pads[i].toFixed(2)}mm">${h}</div>`).join('') + `</div>`;
+    }
+    function reviewTiers(st, P, lv) {
+      const L = REV_LEVELS[lv], B = { yb: L.yb, kb: L.kb };
+      // 長い 文から k こを 2行に 分ける
+      const tier = (exs, mode, k, n0) => {
+        const order = exs.map((ex, i) => [exLen(ex.s, mode, L.fs, B), i]).sort((p, q) => q[0] - p[0]).slice(0, k).map(x => x[1]);
+        return exs.map((ex, i) => reviewQuestion(CIRCLED[i + n0], ex, mode, L, order.includes(i))).join('');
+      };
+      return `<div class="qs tier">${group('よみを かこう', st.color, tier(P.review.yomi, 'yomi', L.ky, 0))}</div><div class="qs tier">${group('かんじを かこう', '#0ea5e9', tier(P.review.kaku, 'kaku', L.kk, 5))}</div>`;
+    }
     function reviewHalf(st, P) {
-      const fs = 4.6, w = 12.6, wy = 14.2, B = { yb: 6.8, kb: 9.6 };
-      const ys = P.review.yomi.map((ex, i) => question(CIRCLED[i], ex, 'yomi', fs, wy, B)).join('');
-      const ks = P.review.kaku.map((ex, i) => question(CIRCLED[i + 5], ex, 'kaku', fs, w, B)).join('');
       return `<div class="half l">
         <div style="position:absolute;right:0;top:0;font-size:4.4mm;font-weight:700;background:#fef3c7;border:.6mm solid #f59e0b;border-radius:3mm;padding:1mm 4mm">ふくしゅう　<span class="kyo">${st.kanji.join('・')}</span></div>
-        <div class="qs" style="right:0;left:auto;top:10mm">
-          ${group('よみを かこう', st.color, ys)}
-          ${group('かんじを かこう', '#0ea5e9', ks)}
-        </div>
+        <div class="rev2" data-st="${st.id}" data-lv="6.4/0+0">${reviewTiers(st, P, 0)}</div>
       </div>`;
     }
 
@@ -655,6 +711,21 @@
     // ひろげて 半分の わくから はみ出すときは、「よみ」と「かんじ」の まとまりの あいだを つめる
     function fit() {
       const mm = document.getElementById('mm').getBoundingClientRect().width / 10;
+      // ふくしゅう（上下 2だん）：下に はみ出す ときは、文字を 1だんかいずつ 小さく する
+      document.querySelectorAll('.rev2').forEach(el => {
+        const st = KSTAGES.find(x => x.id === el.dataset.st), P = plan(st), bottom = el.closest('.half').getBoundingClientRect().bottom;
+        const left = el.closest('.half').getBoundingClientRect().left;
+        for (let lv = 0; lv < REV_LEVELS.length; lv++) {
+          if (lv) { el.innerHTML = reviewTiers(st, P, lv); const L = REV_LEVELS[lv]; el.dataset.lv = L.fs + '/' + L.ky + '+' + L.kk; }
+          const rs = [...el.querySelectorAll('*')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+          // 下にも ひだりにも はみ出さず、上の だんが 下の だんに かからない
+          const tiers = [...el.querySelectorAll('.qs.tier')];
+          const b1 = Math.max(...[...tiers[0].querySelectorAll('*')].map(e => e.getBoundingClientRect().bottom));
+          if (b1 > tiers[0].getBoundingClientRect().bottom + .1) tiers[0].style.minHeight = (b1 - tiers[0].getBoundingClientRect().top) / mm + 'mm';
+          const b = Math.max(...[...el.querySelectorAll('*')].map(e => e.getBoundingClientRect().bottom));
+          if (b <= bottom + .1 && Math.min(...rs.map(r => r.left)) >= left - .1) break;
+        }
+      });
       document.querySelectorAll('.qs').forEach(qs => {
         const cols = [...qs.querySelectorAll('.q')];
         // あいだを つめると となりの 列が ちかづくので、なんどか くりかえす
