@@ -147,5 +147,17 @@ v = ctx.hostStart('0077', false, ['k']).view;
 const room = JSON.parse(propStore.room); room.t = Date.now() - 4 * 3600 * 1000; propStore.room = JSON.stringify(room);
 ok(ctx.poll('あ').phase === 'lobby', '古い ゲームは まちあいに もどる');
 
+
+// ---- おだい 20こ ----
+ctx.hostEnd('0077');
+v = ctx.hostStart('0077', false, ['o', 'o', 'z', 'xx']).view;
+ok(v.n === 2 && v.topic === 'o', 'えらんだ おだい（重なりと 知らない id は はずす）');
+ctx.join('あ'); ctx.join('い');
+ok(ctx.pick('あ', v.gid, 0, 'o10').ok === true && ctx.pick('い', v.gid, 0, 'z1').ok === false, '新しい おだいの ことばを えらべる');
+ctx.hostEnd('0077');
+v = ctx.hostStart('0077', false, []).view;
+ok((v.n === 5 || v.n === 3 || v.n === 6), 'おまかせは 設定の 数だけ');
+ctx.hostEnd('0077');
+
 console.log(bad ? '\n✖ ' + bad + 'こ しっぱい' : '\n✔ ぜんぶ とおりました');
 process.exit(bad ? 1 : 0);
