@@ -70,7 +70,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.1.0';
+    const APP_VERSION = '1.2.0';
     const IMG = window.PIPITTO_BASE + 'img/';
     const TEACHER = 'せんせい';
     const safeStore = {
@@ -306,9 +306,11 @@
     }
 
     // ピピット（アンテナの ある うちゅうじん。絵は img/pipitto.webp。読みこめない ときは 自作の SVG）
-    function Pipitto({ size = '9rem', onTap }) {
-      const [bad, setBad] = useState(false);
-      const inner = bad ? (
+    function Pipitto({ size = '9rem', onTap, pose }) {
+      // pose：'denpa'（テレパシーを おくる）など。その 絵が ない ときは いつもの 絵、それも ない ときは 自作の SVG
+      const [bad, setBad] = useState(0);
+      const file = (pose && bad === 0) ? 'pipitto_' + pose + '.webp' : 'pipitto.webp';
+      const inner = (bad >= 2 || (bad === 1 && !pose)) ? (
         <svg viewBox="0 0 120 130" style={{ height: size }}>
           <line x1="60" y1="30" x2="60" y2="10" stroke="#7c3aed" strokeWidth="4" />
           <circle cx="60" cy="8" r="7" fill="#facc15" />
@@ -318,7 +320,7 @@
           <path d="M46 78 Q60 90 74 78" stroke="#065f46" strokeWidth="4" fill="none" strokeLinecap="round" />
           <ellipse cx="60" cy="112" rx="26" ry="14" fill="#7c3aed" />
         </svg>
-      ) : <img src={IMG + 'pipitto.webp'} alt="" draggable="false" onError={() => setBad(true)} style={{ height: size }} />;
+      ) : <img src={IMG + file} alt="" draggable="false" onError={() => setBad(b => b + 1)} style={{ height: size }} />;
       return <button onClick={onTap} aria-label="ピピット" className="float" style={{ background: 'none', border: 'none', padding: 0 }}>{inner}</button>;
     }
 
@@ -666,6 +668,7 @@
             {t.e} {t.name} <span style={{ fontSize: '2.4rem' }}>と いえば？</span> 🔊
           </button>
           <div style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem', color: '#fde68a' }}>こころの 中で ひとつ えらんでね</div>
+          <div><Pipitto pose="denpa" size="min(44vh, 24rem)" onTap={() => Speech.say(t.name + ' と いえば？')} /></div>
           <PlayerChips view={view} dark />
         </div>
       );
