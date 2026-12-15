@@ -1,7 +1,7 @@
-# オノマトペの 詩の 音読（10ぺん）
+# オノマトペの 詩の 音読（20ぺん）
 
 オノマトペ（ようすや 音を あらわす ことば）が たくさん出てくる詩を、1行ずつ 読んでいく 提示用のアプリです。
-詩は10ぺんあり、どれも同じ形で動きます。
+詩は20ぺんあり、どれも同じ形で動きます。
 
 | 詩 | フォルダ | URL |
 |---|---|---|
@@ -15,6 +15,16 @@
 | 🦁 どうぶつえんへ いこう | `doubutsuen/` | `https://zku0395-ops.github.io/hori/shi/doubutsuen/` |
 | 🍪 クッキーを つくろう | `cookie/` | `https://zku0395-ops.github.io/hori/shi/cookie/` |
 | 🚃 でんしゃで おでかけ | `densha/` | `https://zku0395-ops.github.io/hori/shi/densha/` |
+| 🎍 おしょうがつ | `shogatsu/` | `https://zku0395-ops.github.io/hori/shi/shogatsu/` |
+| 🎄 クリスマスの よる | `christmas/` | `https://zku0395-ops.github.io/hori/shi/christmas/` |
+| 🍛 カレーを つくろう | `curry/` | `https://zku0395-ops.github.io/hori/shi/curry/` |
+| 🛝 こうえんで あそぼう | `kouen/` | `https://zku0395-ops.github.io/hori/shi/kouen/` |
+| ⏰ あさの じゅんび | `asa/` | `https://zku0395-ops.github.io/hori/shi/asa/` |
+| 🎆 なつの よる | `natsuyoru/` | `https://zku0395-ops.github.io/hori/shi/natsuyoru/` |
+| 🐠 すいぞくかん | `suizokukan/` | `https://zku0395-ops.github.io/hori/shi/suizokukan/` |
+| 🖍️ おえかき だいすき | `oekaki/` | `https://zku0395-ops.github.io/hori/shi/oekaki/` |
+| 🍠 おいもほり | `imohori/` | `https://zku0395-ops.github.io/hori/shi/imohori/` |
+| 🛒 おかいもの | `okaimono/` | `https://zku0395-ops.github.io/hori/shi/okaimono/` |
 
 ## できること
 
@@ -44,7 +54,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| `index.html` | 10ぺんの詩を選ぶ ページ（`https://zku0395-ops.github.io/hori/shi/`）。としょかん の「▶ アプリを ひらく」も ここを開きます |
+| `index.html` | 20ぺんの詩を選ぶ ページ（`https://zku0395-ops.github.io/hori/shi/`）。としょかん の「▶ アプリを ひらく」も ここを開きます |
 | `ame/index.html` ほか | 詩ごとのアプリ（1ファイルで動きます。ビルドはしません） |
 | `ame/img/e0.jpg`〜`e9.jpg` ほか | さしえ（e0 は 題名、e1〜e9 は 1〜9行目） |
 | `ame/voice/v0.mp3`〜`v9.mp3` ほか | お手本の声（v0 は 題名、v1〜v9 は 1〜9行目）。はじめの5へんだけです |
