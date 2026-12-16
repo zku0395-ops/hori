@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ネットが 切れた ときの テスト（Apps Script の まね）</title>
+</head>
+<body>
+<script>
+  // Apps Script（google.script.run）の まねを して、index.html を そのまま 動かします。
+  //   window.NET_DOWN = true に すると、サーバーへの 呼び出しが ぜんぶ 失敗します（ネットが 切れた とき）。
+  //   window.SERVER.log に、とどいた 記録が たまります。
+  window.NET_DOWN = false;
+  window.SERVER = { log: [], clears: [], calls: 0 };
+  var api = {
+    getInitData: function () { return { students: [{ name: 'てすと', mode: 'えらぶ' }], settings: { rate: 0.8, font: 1, sound: false, open: true } }; },
+    join: function (name) { return { ok: true, mode: 'えらぶ', progress: JSON.stringify({ c: {} }), settings: { rate: 0.8, font: 1, sound: false, open: true } }; },
+    saveResult: function (p) {
+      (p.records || []).forEach(function (r) { if (!SERVER.log.some(function (x) { return x.id === r.id; })) SERVER.log.push(r); });
+      if (p.clear && SERVER.clears.indexOf(p.clearId) < 0) SERVER.clears.push(p.clearId);
+      return { ok: true, progress: JSON.stringify({ c: {} }) };
+    },
+    getTeacherData: function () { return { ok: false }; },
+  };
+  function runner(ok, ng) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (f) { return runner(f, ng); };
+      if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      return function () {
+        var args = arguments; SERVER.calls++;
+        setTimeout(function () {
+          if (window.NET_DOWN) { if (ng) ng(new Error('NetworkError')); return; }
+          var r = api[name].apply(null, args); if (ok) ok(r);
+        }, 120);
+      };
+    } });
+  }
+  window.google = { script: { run: runner(null, null) } };
+  fetch('../index.html').then(function (r) { return r.text(); }).then(function (html) {
+    html = html.replace('<head>', '<head><base href="../">');
+    document.open(); document.write(html); document.close();
+  });
+</script>
+</body>
+</html>
