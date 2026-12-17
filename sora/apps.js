@@ -99,6 +99,7 @@ window.SORA = {
           { id: 'monogatari', emoji: '🌸', name: 'ピカリせんせいの ものがたりの もり', say: 'ピカリせんせいの ものがたりの もり', url: 'https://script.google.com/macros/s/AKfycbxuT2z3PhAXIhhxaWGg2bL0UPpnr1R0AXROsUQ9NDSFOG6X0cbw9dasZhA1Azdta4V5Bw/exec' },
           { id: 'kokuban', emoji: '🖍️', name: 'チョークんの マイこくばん', say: 'チョークんの マイこくばん', url: 'https://script.google.com/macros/s/AKfycbzcWs4Korrmy003Ew_ymIUg5lmv0LlywokiQ3X5UViyjmAeHxgftrGpIWFFdhaOk_7JPg/exec' },
           { id: 'ouchisagashi', emoji: '🏠', name: 'ホーせんぱいと おうちさがし たんていだん', say: 'ホーせんぱいと おうちさがし たんていだん', url: 'https://script.google.com/macros/s/AKfycbw0wX8_ZLYx08wtisrmeIRZEBCXoqV2i6icz2RPWGDGQtbFFjUk8ebUZmAGXWNhIzv1/exec' },
+          { id: 'kikitori', emoji: '👂', name: 'ききとり めいじんへの みち', say: 'ききとり めいじんへの みち', url: 'https://script.google.com/macros/s/AKfycbwUfIcdV3Bm7WNzMBR7W154BLmtaTuDb5Q4gsQlOCg0JBfJV7IPmT7TgsTqfV1UgC4s/exec' },
         ] },
         { id: 'shosha', name: 'しょしゃ', emoji: '🖌️', apps: [
           { id: 'shosha', emoji: '🖌️', name: 'スミまると ふでの どうじょう', say: 'スミまると ふでの どうじょう', url: 'https://zku0395-ops.github.io/hori/shosha/' },
@@ -255,6 +256,7 @@ window.SORA = {
     { id: 'p-ehonya', emoji: '📚', name: 'ペータせんせいの おはなし プリント（絵をならべて お話を書く）', url: 'https://zku0395-ops.github.io/hori/ehonyaprint/' },
     { id: 'p-monogatari', emoji: '🌸', name: '物語の読み取り（ものがたりの もり）文章プリント', url: 'https://zku0395-ops.github.io/hori/monogatari/print.html' },
     { id: 'p-katachi', emoji: '🏰', name: '三角形・四角形 ワークシート（サンカの かたち）', url: 'https://zku0395-ops.github.io/hori/katachiprint/' },
+    { id: 'p-kikitori', emoji: '👂', name: 'ききとり めいじん ワークシート（話を聞いて 質問に答える・ききとり メモ）', url: 'https://zku0395-ops.github.io/hori/kikitoriprint/' },
   ],
 
   // どの Chromebook でも はじめから「きょうの おすすめ」に 出す アプリの id（先生用画面で 変えると、その 台の 設定が 先に なります）
