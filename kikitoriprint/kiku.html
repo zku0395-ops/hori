@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おはなしを きく</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<script src="../kikitori/data/hanashi.js"></script>
+<style>
+  /* ワークシートの QRコードから ひらく ページ。話の 文は 出さず、音声だけを ながす */
+  * { box-sizing: border-box; }
+  html { font-size: min(2.2vw, 3.6vh); }
+  body { margin: 0; min-height: 100vh; background: #171a3d; color: #fff; font-family: 'BIZ UDPGothic', 'Meiryo', sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; padding: 1.5rem; }
+  img { width: 11rem; height: 11rem; border-radius: 50%; object-fit: cover; border: .3rem solid #fde68a; }
+  .lv { font-size: 1.5rem; color: #c4b5fd; font-weight: 700; }
+  .ttl { font-size: 2.6rem; font-weight: 700; }
+  .msg { font-size: 1.9rem; font-weight: 700; min-height: 2.6rem; }
+  button { font: inherit; font-size: 2.6rem; font-weight: 700; border: none; border-radius: 1.3rem; padding: 1.1rem 3.2rem; background: #facc15; color: #1e1b4b;
+    box-shadow: 0 .5rem 0 #a16207; cursor: pointer; touch-action: manipulation; }
+  button:active { transform: translateY(.3rem); box-shadow: 0 .2rem 0 #a16207; }
+  button.stop { background: #fff; box-shadow: 0 .5rem 0 #a78bfa; }
+</style>
+</head>
+<body>
+<img src="../kikitori/img/mimi1.webp" alt="">
+<div class="lv" id="lv"></div>
+<div class="ttl" id="ttl"></div>
+<div class="msg" id="msg"></div>
+<button id="btn">▶ きく</button>
+<script>
+(function () {
+  'use strict';
+  var id = new URLSearchParams(location.search).get('s') || '';
+  var st = (window.KIKITORI_DATA || []).filter(function (x) { return x.id === id; })[0];
+  var msg = document.getElementById('msg'), btn = document.getElementById('btn');
+  if (!st) { msg.textContent = 'おはなしが みつかりません。 せんせいに しらせてね。'; btn.style.display = 'none'; return; }
+  document.getElementById('lv').textContent = 'レベル' + st.lv;
+  document.getElementById('ttl').textContent = st.title;
+  var audio = new Audio('../kikitori/voice/' + st.id + '.mp3');
+  var playing = false, heard = false;
+  function show() {
+    btn.textContent = playing ? '■ とめる' : heard ? '🔊 もういちど きく' : '▶ きく';
+    btn.className = playing ? 'stop' : '';
+    msg.textContent = playing ? 'ミミが よんで いるよ。 よく きいてね。' : heard ? 'メモを 見て、 しつもんに こたえよう。' : 'ボタンを おすと、 おはなしが はじまるよ。';
+  }
+  audio.onended = function () { playing = false; heard = true; show(); };
+  audio.onerror = function () { playing = false; msg.textContent = 'こえを よみこめませんでした。 せんせいに しらせてね。'; btn.textContent = '▶ きく'; btn.className = ''; };
+  btn.onclick = function () {
+    if (playing) { audio.pause(); playing = false; show(); return; }
+    audio.currentTime = 0;
+    var p = audio.play(); playing = true; show();
+    if (p && p.catch) p.catch(function () { playing = false; show(); });
+  };
+  show();
+})();
+</script>
+</body>
+</html>

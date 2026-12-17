@@ -74,6 +74,7 @@
     table { border-collapse: collapse; width: 100%; }
     th, td { border: 1px solid #cbd5e1; padding: .35rem .55rem; text-align: left; font-size: 1.05rem; vertical-align: top; }
     th { background: #ede9fe; }
+    .sel { font: inherit; font-size: 1.1rem; padding: .35rem .5rem; border: .12rem solid #a78bfa; border-radius: .5rem; background: #fff; max-width: 19rem; }
     .tab { border: none; border-radius: .8rem .8rem 0 0; padding: .6rem 1.2rem; font-size: 1.25rem; font-weight: 700; background: #ddd6fe; }
     .tab.on { background: #fff; }
     .opt { border: .15rem solid #c4b5fd; background: #fff; border-radius: .6rem; padding: .3rem .8rem; font-size: 1.05rem; font-weight: 700; margin: .1rem; }
@@ -102,7 +103,7 @@
 
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.1.0';
+    const APP_VERSION = '1.2.0';
     const BASE = window.KIKI_BASE;
     const IMG = BASE + 'img/';
     const MODES = ['えらぶ', 'ひらがな', 'ローマ字', 'てがき'];
@@ -280,8 +281,8 @@
       db() { return store.json(this.key, { pin: '1234', settings: Object.assign({}, DEFAULT_SETTINGS), roster: [['あおい', 'えらぶ', ''], ['けんと', 'ひらがな', ''], ['さくら', 'ローマ字', ''], ['はる', 'てがき', '']], log: [], tegaki: [] }); },
       save(d) { store.set(this.key, JSON.stringify(d)); },
       row(d, name) { return d.roster.find(r => r[0] === name); },
-      getInitData() { const d = this.db(); return { students: d.roster.map(r => ({ name: r[0], mode: r[1] })), settings: d.settings }; },
-      join(name) { const d = this.db(), r = this.row(d, name); return r ? { ok: true, mode: r[1], progress: r[2], settings: d.settings } : { ok: false, reason: 'no-student' }; },
+      getInitData() { const d = this.db(); return { students: d.roster.map(r => ({ name: r[0], mode: r[1], range: r[3] || '' })), settings: d.settings }; },
+      join(name) { const d = this.db(), r = this.row(d, name); return r ? { ok: true, mode: r[1], progress: r[2], range: r[3] || '', settings: d.settings } : { ok: false, reason: 'no-student' }; },
       saveResult(p) {
         const d = this.db(), r = this.row(d, p.name);
         if (!r) return { ok: false, reason: 'no-student' };
@@ -311,9 +312,10 @@
           if (miss > 0 || hint > 0) { const h = s.hard[r[12]] || (s.hard[r[12]] = { title: r[2], qn: m[2], kind: r[5], n: 0, miss: 0, hint: 0 }); h.n++; h.miss += miss; h.hint = Math.max(h.hint, hint); }
         });
         return { ok: true, isDefaultPin: pin === '1234', settings: d.settings, tegaki: d.tegaki.slice(-60).reverse(),
-          students: d.roster.map(r => Object.assign(stu[r[0]] || emptyStu(), { name: r[0], mode: r[1], clear: JSON.parse(r[2] || '{}').c || {} })) };
+          students: d.roster.map(r => Object.assign(stu[r[0]] || emptyStu(), { name: r[0], mode: r[1], range: r[3] || '', clear: JSON.parse(r[2] || '{}').c || {} })) };
       },
       setMode(pin, name, mode) { const d = this.db(), r = this.row(d, name); if (pin !== d.pin || !r || MODES.indexOf(mode) < 0) return { ok: false }; r[1] = mode; this.save(d); return { ok: true }; },
+      setRange(pin, name, from, to) { const d = this.db(), r = this.row(d, name), v = from || to ? from + '~' + to : ''; if (pin !== d.pin || !r || (v && !/^\d+-\d+~\d+-\d+$/.test(v))) return { ok: false }; r[3] = v; this.save(d); return { ok: true }; },
       markTegaki(pin, id, mark) { const d = this.db(), t = d.tegaki.find(x => x.id === id); if (pin !== d.pin || !t) return { ok: false }; t.mark = mark; this.save(d); return { ok: true }; },
       saveSettings(pin, s) {
         const d = this.db(); if (pin !== d.pin) return { ok: false };
@@ -537,7 +539,11 @@
     const DATA = () => window.KIKITORI_DATA || [];
     // 称号は、あつめた ほうせきの わりあいで 決める（話を 足しても、ぜんぶ あつめると「めいじん」）
     const RANKS = [[1, 'ききとり めいじん'], [0.8, 'ききとり はかせ'], [0.6, 'ききとり 1きゅう'], [0.4, 'ききとり 2きゅう'], [0.2, 'ききとり 3きゅう'], [0, 'ききとり みならい']];
-    const rankOf = (n) => { const all = DATA().length || 1; return RANKS.find(r => n >= Math.ceil(all * r[0]))[1]; };
+    const rankOf = (n, all) => { all = all || DATA().length || 1; return RANKS.find(r => n >= Math.ceil(all * r[0]))[1]; };
+    // はなしの はんい：'1-3~1-8'（はじめの 話 ~ おわりの 話）。空や、話が 見つからない ときは ぜんぶ
+    const rangeIdx = (range) => { const data = DATA(), m = /^(\d+-\d+)~(\d+-\d+)$/.exec(String(range || '')); if (!m) return [0, data.length - 1];
+      const a = data.findIndex(s => s.id === m[1]), b = data.findIndex(s => s.id === m[2]); return a < 0 || b < 0 ? [0, data.length - 1] : [Math.min(a, b), Math.max(a, b)]; };
+    const storiesOf = (range) => { const r = rangeIdx(range); return DATA().slice(r[0], r[1] + 1); };
     const HINT1 = {
       'だれ': '「だれ」を きいて いるよ。 ひとの なまえを おもいだそう。', 'いつ': '「いつ」を きいて いるよ。 ときを あらわす ことばを おもいだそう。',
       'どこ': '「どこ」を きいて いるよ。 ばしょの ことばを おもいだそう。', 'なに': '「なに」を きいて いるよ。 ものの なまえを おもいだそう。',
@@ -566,8 +572,8 @@
       );
     }
 
-    function Home({ name, clear, settings, resume, queue, onPlay, onBack }) {
-      const data = DATA();
+    function Home({ name, list, clear, settings, resume, queue, onPlay, onBack }) {
+      const data = list;   // 先生が 決めた はんいの 話だけ
       const done = data.filter(s => clear[s.id]).length;
       const firstOpen = data.findIndex(s => !clear[s.id]);
       const line = done === 0 ? name + 'さん、 ようこそ。 おはなしを よく きいて、 ほうせきを あつめよう。' : done >= data.length ? 'ぜんぶの ほうせきが あつまったよ。 ' + name + 'さんは、 ききとり めいじんだね。' : name + 'さん、 ほうせきが ' + done + 'こ あつまったよ。 つぎの おはなしも きいて みよう。';
@@ -581,7 +587,7 @@
               <div className="bubble" style={{ flex: 1, fontSize: '1.7rem', padding: '.8rem 1.3rem' }} onClick={() => Speech.say(line)}>{line}</div>
               <div style={{ textAlign: 'center', flex: 'none' }}>
                 <img src={IMG + 'tsue.webp'} alt="" style={{ width: '5.5rem', height: '5.5rem', borderRadius: '1rem', filter: 'brightness(' + (0.6 + done / data.length * 0.9) + ')' }} />
-                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#fde68a' }}>{rankOf(done)}</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#fde68a' }}>{rankOf(done, data.length)}</div>
               </div>
               <div style={{ flex: 'none', textAlign: 'right' }}>
                 <div style={{ fontSize: '1.6rem', fontWeight: 700 }}>💎 {done} / {data.length}</div>
@@ -590,7 +596,7 @@
             </div>
             {queue > 0 && <div style={{ fontSize: '1.1rem', color: '#fde68a', marginTop: '.3rem' }}>📮 きろくを あとで おくります（{queue}）</div>}
             {rs && <div style={{ margin: '.8rem 0 0', textAlign: 'center' }}><button className="btn glow" onClick={() => onPlay(rs, true)}>▶ つづきから（{rs.title}）</button></div>}
-            {[1, 2, 3, 4, 5].map(lv => (
+            {[1, 2, 3, 4, 5].filter(lv => data.some(s => s.lv === lv)).map(lv => (
               <div key={lv} style={{ display: 'flex', alignItems: 'center', gap: '.7rem', marginTop: '.8rem' }}>
                 <div style={{ width: '6.5rem', fontSize: '1.4rem', fontWeight: 700, color: '#fde68a', flex: 'none' }}>レベル{lv}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: '.7rem', flex: 1 }}>
@@ -740,7 +746,7 @@
       );
     }
 
-    function Clear({ name, story, total, onHome }) {
+    function Clear({ name, story, total, all, onHome }) {
       const line = 'やったね、 ' + name + 'さん。 さいごまで よく きけました。 ほうせきを 1つ どうぞ。';
       useEffect(() => { Sound.gem(); Speech.say(line); }, []);
       return (
@@ -751,7 +757,7 @@
               <Face who="luna2" size={8} onClick={() => Speech.say(line)} />
               <div className="bubble" style={{ fontSize: '2rem' }}>{line}</div>
             </div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#fde68a' }}>💎 {total} こ　{rankOf(total)}</div>
+            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#fde68a' }}>💎 {total} こ　{rankOf(total, all)}</div>
             <button className="btn big" onClick={() => { Sound.tap(); onHome(); }}>ホームへ ▶</button>
           </div>
           <FullBtn />
@@ -823,7 +829,18 @@
             {tab === 'set' && <div>
               <h3 style={{ margin: '0 0 .4rem' }}>こたえかた（子どもごと）</h3>
               <table><tbody>{d.students.map(s => <tr key={s.name}><th style={{ width: '10rem' }}>{s.name}</th><td>{MODES.map(m => <button key={m} className={'opt' + (s.mode === m ? ' on' : '')} onClick={() => run(call('setMode', curPin, s.name, m), s.name + 'さんの こたえかたを「' + m + '」に しました。')}>{m === 'えらぶ' ? 'えらぶ（3つから）' : m === 'ひらがな' ? 'ひらがな・カタカナの 表' : m === 'ローマ字' ? 'ローマ字（キーボード）' : 'てがき（先生が 丸つけ）'}</button>)}</td></tr>)}</tbody></table>
-              <div style={{ color: '#64748b', margin: '.3rem 0 1rem' }}>子どもの 画面には、名前を えらび直した ときに 反映されます。名前の 追加・削除は、スプレッドシートの「名簿」シートで 行います。</div>
+              <h3 style={{ margin: '1rem 0 .4rem' }}>とりくむ はなし（子どもごと）</h3>
+              <table><tbody>{d.students.map(s => {
+                const r = rangeIdx(s.range), all = r[0] === 0 && r[1] === data.length - 1;
+                const save = (a, b) => { if (a > b) b = a; const whole = a === 0 && b === data.length - 1; run(call('setRange', curPin, s.name, whole ? '' : data[a].id, whole ? '' : data[b].id), s.name + 'さんの はなしを「' + data[a].title + '」から「' + data[b].title + '」までに しました。'); };
+                const opts = data.map((x, i) => <option key={x.id} value={i}>レベル{x.lv}　{x.title}</option>);
+                return <tr key={s.name}><th style={{ width: '10rem' }}>{s.name}</th><td>
+                  <select className="sel" value={r[0]} onChange={e => save(Number(e.target.value), r[1])}>{opts}</select> から
+                  <select className="sel" value={r[1]} onChange={e => save(r[0], Number(e.target.value))} style={{ marginLeft: '.6rem' }}>{opts}</select> まで
+                  <span style={{ margin: '0 .8rem', fontWeight: 700 }}>{r[1] - r[0] + 1}話</span>
+                  {all ? <span style={{ color: '#64748b' }}>（ぜんぶ）</span> : <button className="opt" onClick={() => save(0, data.length - 1)}>ぜんぶに もどす</button>}
+                </td></tr>; })}</tbody></table>
+              <div style={{ color: '#64748b', margin: '.3rem 0 1rem' }}>えらんだ はんいの 話だけが、その子の ホームに 出ます。子どもの 画面には、名前を えらび直した ときに 反映されます。名前の 追加・削除は、スプレッドシートの「名簿」シートで 行います。</div>
               <table><tbody>
                 <tr><th style={{ width: '14rem' }}>読み上げの 速さ</th><td>{[0.6, 0.7, 0.8, 0.9, 1].map(v => <button key={v} className={'opt' + (d.settings.rate === v ? ' on' : '')} onClick={() => setS('rate', v)}>{v}倍</button>)}　（音声ファイルが ない 話と、しつもんの 読み上げ）</td></tr>
                 <tr><th>文字の 大きさ</th><td>{[[0.9, 'ちいさめ'], [1, 'ふつう'], [1.15, 'おおきめ'], [1.3, 'とても おおきい']].map(v => <button key={v[0]} className={'opt' + (d.settings.font === v[0] ? ' on' : '')} onClick={() => setS('font', v[0])}>{v[1]}</button>)}</td></tr>
@@ -901,7 +918,7 @@
           const mine = store.json('kikitori_c_' + name, {});
           Object.keys(mine).forEach(id => { c[id] = Math.max(c[id] || 0, mine[id]); });
           if (r.settings) applySettings(r.settings);
-          setMe({ name, mode: r.mode }); setClear(c); setView('home');
+          setMe({ name, mode: r.mode, range: r.range || '' }); setClear(c); setView('home');
         }).catch(() => { setWait(false); setErr('つながりません。 ネットを たしかめて、 もういちど ひらいてね。'); });
       };
       const play = (story, cont) => {
@@ -929,7 +946,7 @@
       }
       if (view === 'home' && me) {
         return <React.Fragment>
-          <Home name={me.name} clear={clear} settings={settings} queue={queue} resume={store.json(resumeKey(me.name), null)} onPlay={play} onBack={() => { Voice.stop(); setMe(null); setView('title'); loadInit(); }} />
+          <Home name={me.name} list={storiesOf(me.range)} clear={clear} settings={settings} queue={queue} resume={store.json(resumeKey(me.name), null)} onPlay={play} onBack={() => { Voice.stop(); setMe(null); setView('title'); loadInit(); }} />
           <FullBtn />
         </React.Fragment>;
       }
@@ -939,7 +956,7 @@
           onExit={() => setView('home')} onClear={finish} />;
       }
       if (view === 'clear' && me && cur) {
-        return <Clear name={me.name} story={cur.story} total={DATA().filter(s => clear[s.id]).length} onHome={() => setView('home')} />;
+        return <Clear name={me.name} story={cur.story} total={storiesOf(me.range).filter(s => clear[s.id]).length} all={storiesOf(me.range).length} onHome={() => setView('home')} />;
       }
       return <React.Fragment>
         <Title students={init ? init.students : []} wait={wait || (!init && !err)} err={err} onPick={pick} onTeacher={() => setPinOpen(true)} />

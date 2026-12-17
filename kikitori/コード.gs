@@ -14,6 +14,7 @@ const TEGAKI_HEADER = ['日時', 'なまえ', 'はなし', 'もんだい', 'し�
 const DEFAULT_PIN = '1234';
 const APP_ID = 'kikitori';
 const MODES = ['えらぶ', 'ひらがな', 'ローマ字', 'てがき'];
+const RANGE_HEADER = 'はなしの はんい（先生用画面で 決めます。空なら ぜんぶ）';
 const KINDS = ['だれ', 'いつ', 'どこ', 'なに', 'どうした', 'いくつ', 'どんな'];
 const MARKS = ['', '○', '△'];
 const MAX_IMG = 45000; // 1つの ますに 入る 文字の かず（5万）より 少なく する
@@ -72,6 +73,12 @@ function ensureSheets_() {
     sh.setColumnWidth(1, 200);
     sh.setColumnWidth(2, 330);
     sh.setColumnWidth(3, 420);
+  }
+  // D列「はなしの はんい」は あとから 足した 列。前から ある 名簿にも 見出しだけ 足す（A〜C列は 変えない）
+  if (!String(sh.getRange(1, 4).getValue()).trim()) {
+    sh.getRange('D:D').setNumberFormat('@');
+    sh.getRange(1, 4).setValue(RANGE_HEADER).setFontWeight('bold').setBackground('#ede9fe');
+    sh.setColumnWidth(4, 330);
   }
   sh = ss.getSheetByName(SHEET.LOG);
   if (!sh) {
@@ -151,14 +158,16 @@ function rosterValues_() {
   const sh = ss_().getSheetByName(SHEET.ROSTER);
   const last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 3).getValues();
+  return sh.getRange(2, 1, last - 1, 4).getValues();
 }
 
 function mode_(v) { v = String(v || '').trim(); return MODES.indexOf(v) >= 0 ? v : MODES[0]; }
+// はなしの はんい：「1-3~1-8」の 形（はじめの 話の id ~ おわりの 話の id）。形が ちがえば 空（＝ぜんぶ）
+function range_(v) { v = String(v || '').trim(); return /^\d+-\d+~\d+-\d+$/.test(v) ? v : ''; }
 
 // 名簿：[{ name, mode }]
 function roster_() {
-  return rosterValues_().map(function (r) { return { name: String(r[0]).trim(), mode: mode_(r[1]) }; })
+  return rosterValues_().map(function (r) { return { name: String(r[0]).trim(), mode: mode_(r[1]), range: range_(r[3]) }; })
     .filter(function (s) { return s.name; });
 }
 
@@ -198,8 +207,8 @@ function join(name) {
   name = String(name || '').trim();
   const row = findRosterRow_(name);
   if (row < 0) return { ok: false, reason: 'no-student' };
-  const v = ss_().getSheetByName(SHEET.ROSTER).getRange(row, 2, 1, 2).getValues()[0];
-  return { ok: true, mode: mode_(v[0]), progress: String(v[1] || ''), settings: appSettings_() };
+  const v = ss_().getSheetByName(SHEET.ROSTER).getRange(row, 2, 1, 3).getValues()[0];
+  return { ok: true, mode: mode_(v[0]), progress: String(v[1] || ''), range: range_(v[2]), settings: appSettings_() };
 }
 
 // こたえの 記録を うけとる（同じ記録は 二重に 書かない）
@@ -329,7 +338,7 @@ function getTeacherData(pin) {
     ok: true,
     isDefaultPin: String(pin) === DEFAULT_PIN,
     settings: appSettings_(),
-    students: list.map(function (st) { const s = agg.students[st.name] || emptyStudent_(); s.name = st.name; s.mode = st.mode; s.clear = prog[st.name] || {}; return s; }),
+    students: list.map(function (st) { const s = agg.students[st.name] || emptyStudent_(); s.name = st.name; s.mode = st.mode; s.range = st.range; s.clear = prog[st.name] || {}; return s; }),
     tegaki: tegakiList_(),
   };
 }
@@ -344,6 +353,18 @@ function setMode(pin, name, mode) {
 }
 
 // 手書きに 丸を つける（○・△・けす）
+// 子どもが 取り組む 話の はんいを 決める（from・to は 話の id。どちらも 空なら ぜんぶ）
+function setRange(pin, name, from, to) {
+  if (!checkPin_(pin)) return { ok: false };
+  ensureSheets_();
+  const row = findRosterRow_(String(name || '').trim());
+  from = String(from || '').trim(); to = String(to || '').trim();
+  const v = from || to ? range_(from + '~' + to) : '';
+  if (row < 0 || ((from || to) && !v)) return { ok: false };
+  ss_().getSheetByName(SHEET.ROSTER).getRange(row, 4).setNumberFormat('@').setValue(v);
+  return { ok: true };
+}
+
 function markTegaki(pin, id, mark) {
   if (!checkPin_(pin)) return { ok: false };
   if (MARKS.indexOf(mark) < 0) return { ok: false };
@@ -385,7 +406,7 @@ function getLogRows(pin) {
 function getBackup(pin) {
   if (!checkPin_(pin)) return { ok: false };
   return { ok: true, data: { app: APP_ID, time: new Date().toISOString(),
-    roster: rosterValues_().filter(function (r) { return String(r[0]).trim(); }).map(function (r) { return [String(r[0]).trim(), mode_(r[1]), String(r[2] || '')]; }),
+    roster: rosterValues_().filter(function (r) { return String(r[0]).trim(); }).map(function (r) { return [String(r[0]).trim(), mode_(r[1]), String(r[2] || ''), range_(r[3])]; }),
     settings: appSettings_() } };
 }
 
@@ -398,9 +419,10 @@ function restoreBackup(pin, data) {
       const name = String(r[0] || '').trim();
       if (!name) return;
       let row = findRosterRow_(name);
-      if (row < 0) { sh.appendRow([safe_(name), '', '']); row = sh.getLastRow(); }
+      if (row < 0) { sh.appendRow([safe_(name), '', '', '']); row = sh.getLastRow(); }
       const p = parseJson_(r[2]);
       sh.getRange(row, 2, 1, 2).setNumberFormat('@').setValues([[mode_(r[1]), p.c ? JSON.stringify({ c: p.c, last: str_(p.last, 60), t: Number(p.t) || 0 }) : '']]);
+      sh.getRange(row, 4).setNumberFormat('@').setValue(range_(r[3]));
     });
     return { ok: true };
   });
