@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ききとり めいじん ワークシート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="../kikitori/data/hanashi.js"></script>
+<style>
+  /* ききとり めいじん ワークシート：A4 横・たて書き。1まいめ＝おもて（しつもん）、2まいめ＝うら（ききとり メモ）、3まいめ＝先生用（よむ 文と こたえ） */
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'BIZ UDPGothic', 'Meiryo', sans-serif; color: #111; background: #e5e7eb; }
+  rt { font-size: .5em; }
+
+  /* ---- 画面だけ（えらぶ ところ）---- */
+  .panel { max-width: 1000px; margin: 0 auto; padding: 18px 20px 8px; }
+  .panel h1 { font-size: 26px; margin: 0 0 4px; }
+  .panel p { margin: 4px 0; line-height: 1.7; }
+  .box { background: #fff; border-radius: 12px; padding: 14px 18px; margin: 12px 0; }
+  .box h2 { font-size: 19px; margin: 0 0 8px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+  .row b { min-width: 9em; }
+  select, .opt, .go { font: inherit; font-size: 17px; }
+  select { padding: 8px 10px; border: 2px solid #7c3aed; border-radius: 8px; background: #fff; max-width: 100%; }
+  .opt { padding: 8px 16px; border: 2px solid #7c3aed; border-radius: 999px; background: #fff; color: #4c1d95; font-weight: 700; cursor: pointer; }
+  .opt.on { background: #7c3aed; color: #fff; }
+  .go { padding: 12px 28px; border: none; border-radius: 12px; background: #f59e0b; color: #111; font-weight: 700; font-size: 20px; box-shadow: 0 5px 0 #b45309; cursor: pointer; }
+  .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #b45309; }
+  table.pdfs { border-collapse: collapse; width: 100%; font-size: 15px; }
+  table.pdfs th, table.pdfs td { border: 1px solid #ddd6fe; padding: 5px 8px; text-align: left; }
+  table.pdfs th { background: #ede9fe; }
+  .note { color: #475569; font-size: 15px; }
+  .sheets { padding: 0 0 30px; }
+  .sheets .page { margin: 14px auto; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+
+  /* ---- 紙（1ページ＝A4 横）---- */
+  .page { width: 297mm; height: 210mm; background: #fff; padding: 9mm 10mm; overflow: hidden; position: relative;
+    display: flex; flex-direction: row-reverse; gap: 3mm; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .v { writing-mode: vertical-rl; text-orientation: upright; }
+  /* たて書きの はこは、はばと 高さを はっきり 決める（ブラウザが はばを 数えまちがえない ように） */
+  .head { flex: none; width: 22mm; height: 192mm; border: .6mm solid #111; border-radius: 3mm; padding: 3mm 0; display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+  .head .t1 { flex: none; width: 5mm; height: 62mm; line-height: 5mm; font-size: 3.7mm; font-weight: 700; white-space: nowrap; }
+  .head .lv { flex: none; width: 8mm; height: 31mm; line-height: 8mm; text-align: center; background: #111; color: #fff; border-radius: 2mm; font-size: 4.3mm; font-weight: 700; white-space: nowrap; }
+  .head .t2 { flex: none; width: 10mm; height: 86mm; line-height: 10mm; font-size: 7.2mm; font-weight: 700; white-space: nowrap; }
+  .head .t2.s { font-size: 6mm; } .head .t2.ss { font-size: 5.2mm; }
+  .nm { flex: none; width: 15mm; height: 192mm; display: flex; flex-direction: column; gap: 2mm; }
+  .nm .date { flex: none; height: 44mm; border: .4mm solid #111; border-radius: 2mm; display: flex; justify-content: center; padding-top: 2mm; }
+  .nm .name { flex: 1; border: .4mm solid #111; border-radius: 2mm; display: flex; justify-content: center; padding-top: 2mm; }
+  .nm .v { width: 6mm; line-height: 6mm; font-size: 4.4mm; white-space: nowrap; }
+  .say { flex: none; width: 7mm; height: 192mm; }
+  .say .v { width: 7mm; height: 192mm; line-height: 7mm; font-size: 5mm; font-weight: 700; white-space: nowrap; }
+
+  /* しつもん 1つぶん（右に しつもんの 文、左に こたえ） */
+  .q { flex: 1 1 0; min-width: 0; height: 192mm; border: .4mm solid #111; border-radius: 3mm; padding: 2.5mm 1.5mm; display: flex; flex-direction: row-reverse; gap: 1mm; }
+  .q .qt { flex: none; }
+  .q .no { width: 8mm; height: 8mm; border-radius: 50%; background: #111; color: #fff; font-size: 5.2mm; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 0 2mm auto; }
+  .q .qs { height: 176mm; font-size: 5.8mm; font-weight: 700; line-height: 8mm; }
+  .q .an { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding-top: 10mm; }
+  /* 書く：たてに ならんだ マス（数は どの しつもんも 同じ。こたえの 字の 数の ヒントに しない） */
+  .masu { border: .5mm solid #111; }
+  .masu i { display: block; width: 14mm; height: 14mm; border-bottom: .3mm dashed #888; }
+  .masu i:last-child { border-bottom: none; }
+  /* えらぶ：3つの ことば（○で かこむ） */
+  .ch div { width: 14mm; height: 55mm; line-height: 13.2mm; margin-bottom: 3mm; border: .4mm solid #666; border-radius: 7mm; text-align: center; font-size: 5.8mm; font-weight: 700; white-space: nowrap; }
+  .ch div.s { font-size: 4.6mm; }
+
+  /* 左はし：QRコード */
+  .side { flex: none; width: 27mm; height: 192mm; display: flex; flex-direction: column; align-items: center; gap: 3mm; }
+  .qr { flex: none; width: 27mm; border: .5mm solid #111; border-radius: 3mm; padding: 1.5mm; text-align: center; }
+  .qr svg { width: 23mm; height: 23mm; display: block; margin: 0 auto; }
+  .qr .cap { font-size: 3.6mm; font-weight: 700; line-height: 1.3; margin-bottom: 1mm; }
+  .side img { flex: none; width: 22mm; height: 22mm; border-radius: 50%; object-fit: cover; border: .5mm solid #111; }
+  .side .tip { flex: none; width: 7mm; height: 70mm; line-height: 7mm; font-size: 4.8mm; font-weight: 700; white-space: nowrap; }
+  .foot { position: absolute; left: 10mm; bottom: 3mm; font-size: 2.8mm; color: #555; }
+
+  /* うら：ききとり メモ */
+  .memo { flex: 1; min-width: 0; border: .4mm solid #111; border-radius: 3mm; display: flex; flex-direction: column; overflow: hidden; }
+  .memo .mh { flex: none; background: #111; color: #fff; font-size: 5.6mm; font-weight: 700; text-align: center; padding: 1.8mm 0; }
+  .memo .mb { flex: 1; display: flex; flex-direction: row-reverse; }
+  .memo .mb i { flex: 1; border-left: .25mm dashed #999; }
+  .memo .mb i:last-child { border-left: none; }
+  .memo.wide { flex: 1.6; }
+
+  /* 先生用：よむ 文と こたえ */
+  .tx { flex: 1; min-width: 0; border: .4mm solid #111; border-radius: 3mm; padding: 4mm 3mm; }
+  .tx .v { height: 100%; line-height: 1.95; font-size: 5mm; }
+  .tx.m .v { font-size: 4.6mm; } .tx.l .v { font-size: 4.2mm; line-height: 1.9; }
+  .ans { flex: none; border: .6mm solid #111; border-radius: 3mm; padding: 4mm 3mm; }
+  .ans .v { height: 100%; font-size: 4.6mm; line-height: 1.75; }
+  .ans b { font-size: 5.2mm; }
+
+  @media print {
+    body { background: #fff; }
+    .noprint { display: none !important; }
+    .sheets { padding: 0; }
+    .sheets .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="panel noprint" id="panel"></div>
+<div class="sheets" id="sheets"></div>
+<script>
+(function () {
+  'use strict';
+  // PDF は べつの リポジトリ（hori-print）に おきます。URL は 分けて 書きます。
+  var PDF_BASE = 'https:' + '/' + '/zku0395-ops.github.io/hori-print/kikitoriprint/pdf/';
+  var KIKU_BASE = 'https:' + '/' + '/zku0395-ops.github.io/hori/kikitoriprint/kiku.html?s=';
+  var DATA = window.KIKITORI_DATA || [];
+  var MODE_NAME = { k: 'かく', e: 'えらぶ' };
+  var MARU = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+  var MASU = 9; // 書く マスの 数（いちばん 長い こたえが 9文字）
+
+  var params = new URLSearchParams(location.search);
+  var state = {
+    s: params.get('s') || (DATA[0] ? DATA[0].id : ''),
+    m: params.get('m') === 'e' ? 'e' : 'k',
+    qr: params.get('qr') !== '0',
+    ans: params.get('ans') !== '0',
+  };
+
+  function esc(s) { return String(s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); }
+  // {漢字|よみ} → ふりがな付き。わかち書きの 空白は、たて書きでは 少し せまく する
+  function ruby(s) {
+    return esc(s).replace(/\{([^|}]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  }
+  function plain(s) { return s.replace(/\{([^|}]+)\|[^}]+\}/g, '$1').replace(/[ 　]/g, ''); }
+  function kana(s) { return s.replace(/\{[^|}]+\|([^}]+)\}/g, '$1'); }
+  // たて書きの 中の 数字は、1文字ずつ 立てる（全角に する）
+  function zen(s) { return String(s).replace(/[0-9]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 65248); }).replace(/-/g, '－'); }
+  // たて書きの 長さ（空白は 半分と 数える）
+  function len(s) { var n = 0; for (var i = 0; i < s.length; i++) n += s[i] === ' ' || s[i] === '　' ? 0.5 : 1; return n; }
+  function numInLv(st) { return DATA.filter(function (x) { return x.lv === st.lv; }).indexOf(st) + 1; }
+  function pdfName(st, m) { return 'ききとりシート_' + st.id + '_' + st.title.replace(/[ 　]/g, '') + '_' + MODE_NAME[m] + '.pdf'; }
+  // えらぶ ことばの ならび（刷るたびに 変わらないように、話と しつもんの 番号で 決める）
+  function order(st, qi) {
+    var k = (DATA.indexOf(st) * 7 + qi * 5 + 1) % 6;
+    return [[0, 1, 2], [1, 0, 2], [1, 2, 0], [2, 1, 0], [2, 0, 1], [0, 2, 1]][k];
+  }
+  function qrSvg(text) {
+    if (typeof qrcode !== 'function') return '';
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }
+
+  function headHtml(st, sub) {
+    return '<div class="head"><div class="t1 v">ききとり めいじんへの みち</div>' +
+      '<div class="lv v">レベル' + zen(st.lv) + '　' + MARU[numInLv(st) - 1] + '</div>' +
+      '<div class="t2 v' + (len(sub || st.title) > 13 ? ' ss' : len(sub || st.title) > 10 ? ' s' : '') + '">' + esc(sub || st.title) + '</div></div>';
+  }
+  function nameHtml() {
+    return '<div class="nm"><div class="date"><div class="v">　　月　　日</div></div><div class="name"><div class="v">なまえ</div></div></div>';
+  }
+
+  // 1まいめ：おもて（しつもん 5もん）
+  function frontHtml(st) {
+    var say = state.m === 'k' ? 'おはなしを きいて、 こたえを マスに かきましょう。 メモを みても いいよ。'
+      : 'おはなしを きいて、 こたえを ○で かこみましょう。 メモを みても いいよ。';
+    var h = '<div class="page">' + headHtml(st) + nameHtml() + '<div class="say"><div class="v">' + say + '</div></div>';
+    st.q.forEach(function (q, i) {
+      var an;
+      if (state.m === 'k') {
+        var m = ''; for (var k = 0; k < MASU; k++) m += '<i></i>';
+        an = '<div class="masu">' + m + '</div>';
+      } else {
+        an = '<div class="ch">' + order(st, i).map(function (j) {
+          var c = q.c[j]; return '<div class="v' + (len(c) > 8.5 ? ' s' : '') + '">' + esc(zen(c)) + '</div>';
+        }).join('') + '</div>';
+      }
+      var w = Math.ceil(len(q.q) * 5.8 / 172) * 8;
+      h += '<div class="q"><div class="qt" style="width:' + w + 'mm"><div class="no">' + (i + 1) + '</div><div class="qs v" style="width:' + w + 'mm">' + esc(q.q) + '</div></div><div class="an">' + an + '</div></div>';
+    });
+    h += '<div class="side">';
+    if (state.qr) h += '<div class="qr"><div class="cap">おはなしを<br>きく</div>' + qrSvg(KIKU_BASE + st.id) + '</div>';
+    h += '<img src="../kikitori/img/mimi3.webp" alt="">';
+    h += '<div class="tip v">メモは うらに かこう。</div>';
+    h += '</div><div class="foot">ききとり めいじんへの みち　' + st.id + '　' + MODE_NAME[state.m] + '</div></div>';
+    return h;
+  }
+
+  // 2まいめ：うら（ききとり メモ）
+  function backHtml(st) {
+    var cols = [['だれ', 2, ''], ['いつ', 2, ''], ['どこ', 2, ''], ['なに', 3, ''], ['どう した', 3, ''], ['その ほか', 4, ' wide']];
+    var h = '<div class="page">' + headHtml(st, 'ききとり メモ') +
+      '<div class="say"><div class="v">きいて わかった ことを、 みじかい ことばで メモしよう。</div></div>';
+    cols.forEach(function (c) {
+      var lines = ''; for (var k = 0; k < c[1]; k++) lines += '<i></i>';
+      h += '<div class="memo' + c[2] + '"><div class="mh">' + c[0] + '</div><div class="mb">' + lines + '</div></div>';
+    });
+    h += '<div class="foot">ききとり めいじんへの みち　' + st.id + '　ききとり メモ（「' + esc(st.title) + '」）</div></div>';
+    return h;
+  }
+
+  // 3まいめ：先生用（よむ 文と こたえ）
+  function teacherHtml(st) {
+    var n = st.s.map(kana).join('').replace(/ /g, '').length;
+    var size = n > 420 ? ' l' : n > 260 ? ' m' : '';
+    var h = '<div class="page">' + headHtml(st, '先生用　よむ 文と こたえ') +
+      '<div class="tx' + size + '"><div class="v">' + st.s.map(function (s) { return ruby(s.replace(/ /g, '')); }).join('　') + '</div></div>' +
+      '<div class="ans"><div class="v"><b>こたえ</b><br>' + st.q.map(function (q, i) {
+        return MARU[i] + '　' + esc(q.q.replace(/ /g, '')) + '<br>　　<b>' + esc(zen(q.a)) + '</b>';
+      }).join('<br>') + '</div></div>' +
+      '<div class="foot">ききとり めいじんへの みち　' + st.id + '　先生用（子どもには 配りません）　' + n + '字</div></div>';
+    return h;
+  }
+
+  function render() {
+    var st = DATA.filter(function (x) { return x.id === state.s; })[0] || DATA[0];
+    if (!st) { document.getElementById('sheets').innerHTML = '<p style="padding:2em">おはなしを よみこめませんでした。ネットを たしかめて、もういちど ひらいて ください。</p>'; return; }
+    document.getElementById('sheets').innerHTML = frontHtml(st) + backHtml(st) + (state.ans ? teacherHtml(st) : '');
+    document.title = pdfName(st, state.m).replace('.pdf', '');
+  }
+
+  function panel() {
+    var p = document.getElementById('panel');
+    var opts = DATA.map(function (st) { return '<option value="' + st.id + '"' + (st.id === state.s ? ' selected' : '') + '>レベル' + st.lv + ' ' + MARU[numInLv(st) - 1] + '　' + esc(st.title) + '</option>'; }).join('');
+    var btn = function (key, val, label) { return '<button class="opt' + (state[key] === val ? ' on' : '') + '" data-k="' + key + '" data-v="' + val + '">' + label + '</button>'; };
+    var rows = DATA.map(function (st) {
+      return '<tr><td>レベル' + st.lv + ' ' + MARU[numInLv(st) - 1] + '</td><td>' + esc(st.title) + '</td>' +
+        ['k', 'e'].map(function (m) { return '<td><a href="' + PDF_BASE + encodeURIComponent(pdfName(st, m)) + '" target="_blank" rel="noopener">' + MODE_NAME[m] + '</a></td>'; }).join('') + '</tr>';
+    }).join('');
+    p.innerHTML = '<h1>ききとり めいじん ワークシート</h1>' +
+      '<p>「ききとり めいじんへの みち」の 話を、紙で 取り組む ための ワークシートです。A4 横・たて書き。1まいめが おもて（しつもん）、2まいめが うら（ききとり メモ）、3まいめが 先生用（よむ 文と こたえ）です。</p>' +
+      '<div class="box"><h2>① えらぶ</h2>' +
+      '<div class="row"><b>はなし</b><select id="sel">' + opts + '</select></div>' +
+      '<div class="row"><b>こたえかた</b>' + btn('m', 'k', 'かく（マスに 書く）') + btn('m', 'e', 'えらぶ（○で かこむ）') + '</div>' +
+      '<div class="row"><b>QRコード</b>' + btn('qr', true, 'のせる') + btn('qr', false, 'のせない') + '<span class="note">Chromebook の カメラで 読むと、その 話の 音声が 聞けます。</span></div>' +
+      '<div class="row"><b>先生用の ページ</b>' + btn('ans', true, 'つける') + btn('ans', false, 'つけない') + '</div></div>' +
+      '<div class="box"><h2>② いんさつ</h2><div class="row"><button class="go" id="go">🖨 いんさつ・PDFに ほぞん</button>' +
+      '<span class="note">用紙「A4」、向き「横」、余白「なし」、「背景のグラフィック」に ✓。両面で 刷る ときは、ページを「1-2」、とじ方を「短辺とじ」に します。</span></div></div>' +
+      '<div class="box"><h2>③ できあがった PDF（35話 × かく・えらぶ）</h2><div style="max-height:260px;overflow:auto"><table class="pdfs"><tr><th>レベル</th><th>はなし</th><th colspan="2">PDF</th></tr>' + rows + '</table></div></div>' +
+      '<p class="note">下に、今 えらんで いる ワークシートが 出て います。</p>';
+    document.getElementById('sel').onchange = function (e) { state.s = e.target.value; render(); };
+    document.getElementById('go').onclick = function () { window.print(); };
+    Array.prototype.forEach.call(p.querySelectorAll('.opt'), function (b) {
+      b.onclick = function () { var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'); state[k] = k === 'm' ? v : v === 'true'; panel(); render(); };
+    });
+  }
+
+  panel(); render();
+})();
+</script>
+</body>
+</html>

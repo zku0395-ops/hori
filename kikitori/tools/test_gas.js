@@ -129,5 +129,13 @@ ok(ctx.restoreBackup('0077', { app: 'ほか' }).ok === false && ctx.restoreBacku
 ctx.clearRecords('0077', '');
 ok(sheets['きろく'].getLastRow() === 1 && sheets['てがき'].getLastRow() === 1 && kids.every(k => ctx.join(k).progress === ''), '全員ぶん 消せる（見出しは のこる）');
 
+// はなしの はんい（子どもごと）
+ok(sheets['名簿'].data[0].length === 4 && /はなしの はんい/.test(sheets['名簿'].data[0][3]), '名簿に D列「はなしの はんい」の 見出しが ある');
+ok(ctx.join('あ').range === '' && ctx.getInitData().students[0].range === '', 'はんいが 空なら ぜんぶ（空で かえる）');
+ok(ctx.setRange('0000', 'あ', '1-3', '1-8').ok === false && ctx.setRange('0077', 'いない', '1-3', '1-8').ok === false && ctx.setRange('0077', 'あ', '=1+1', '1-8').ok === false && ctx.setRange('0077', 'あ', '1-3', '').ok === false, 'はんい：暗証番号ちがい・いない子・へんな 形は 書かない');
+ok(ctx.setRange('0077', 'あ', '1-3', '1-10').ok && ctx.join('あ').range === '1-3~1-10' && ctx.join('い').range === '' && ctx.getTeacherData('0077').students[0].range === '1-3~1-10', 'はんいを 決めると、その子だけに 入る');
+{ const b = ctx.getBackup('0077').data; ok(b.roster[0][3] === '1-3~1-10', 'バックアップに はんいが 入る'); ctx.setRange('0077', 'あ', '', ''); ok(ctx.join('あ').range === '', 'はんいを 空に もどせる'); ctx.restoreBackup('0077', b); ok(ctx.join('あ').range === '1-3~1-10', 'バックアップから はんいが もどる'); }
+sheets['名簿'].getRange(2, 4).setValue('へんな もじ'); ok(ctx.join('あ').range === '', 'シートに へんな 文字が 入って いても、ぜんぶに なる');
+
 console.log(bad ? '\n✖ ' + bad + 'こ 失敗' : '\n✔ ぜんぶ 通りました');
 process.exit(bad ? 1 : 0);
