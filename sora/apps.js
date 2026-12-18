@@ -61,6 +61,7 @@ window.SORA = {
           { id: 'kotobahirahira', emoji: '🍃', name: 'ことばひらひら', url: 'https://script.google.com/macros/s/AKfycbyWfhygXnZS_NKT_P5sEJqhd_fGWKk-rB6lUjox74AKmnWrtvrgSa08AVVX07rNpkSu/exec' },
           { id: 'dracchikotoba', emoji: '🐉', name: 'ドラッチと ことばの ぼうけん', say: 'ドラッチと ことばの ぼうけん', url: 'https://script.google.com/macros/s/AKfycbzqChsiLiRsDFR35HsC31TjfR8OsVqIp5Rr45uFSu1vkRHLXXJuEe-3auBd05JttFnuUA/exec' },
           { id: 'kotobajima', emoji: '🧚', name: 'コトハと ことばの モンスターじま', say: 'コトハと ことばの モンスターじま', url: 'https://script.google.com/macros/s/AKfycbz46Qene5xCjk3hWaap1nva9ext6I9waJrYlHeAAACThCimfVZa4jII15jk0-WZ21Qg/exec' },
+          { id: 'kotowaza', emoji: '🏰', name: 'そらに うかぶ ことわざの しま', say: 'そらに うかぶ ことわざの しま', url: 'https://script.google.com/macros/s/AKfycbzTjZGdi7Ynh3jJoWtpFZghTSnkLnb-2iXWcG6mdYS6kZe_185GKHssqLlk9fmxvVk4hw/exec' },
           { id: 'bunbunkotoba', emoji: '🧙', name: 'ブンブンちょうろうの ことばの ぼうけん', say: 'ブンブンちょうろうの ことばの ぼうけん', url: 'https://script.google.com/macros/s/AKfycbxVQOeY_SsNNFZAKkU2BoqpOBZgAGBVop7p-QW7jN5tVWI5e-773ZGFZJ96y40dHPdwtg/exec' },
           { id: 'sukiwake', emoji: '📺', name: 'ペラリさんの すきの わけ テレビきょく', say: 'ペラリさんの すきの わけ テレビきょく', url: 'https://script.google.com/macros/s/AKfycbw8kUP_NuwnsVz48ukZfkCjZ_Ei1hH3vPsvCLVXCp01PLrzm7U9wCPSVK90j2oMhTq8/exec' },
           { id: 'sukihaku', emoji: '🦴', name: 'ホネホネかんちょうの すきすき はくぶつかん', say: 'ホネホネかんちょうの すきすき はくぶつかん', url: 'https://script.google.com/macros/s/AKfycbx5zuDfCWFIXzgXKpQLBczz10VM42VZ9KFFz4eZTnYOeHJn66ZmjoFk-XX6wak_CJPV/exec' },
