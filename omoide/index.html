@@ -166,7 +166,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.1';
+    const APP_VERSION = '1.2';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -328,8 +328,21 @@
       }
       return out;
     }
-    function layout({ title, grade, pname, text, grid, keep }) {
-      const { rows, cols } = GRIDS[grid] || GRIDS[3];
+    /* 入りきらない ときは、ますめを 1だんずつ ふやす（えらんだ ますめ → 大きい ますめ → 1行22字・30行 まで） */
+    const MAX_ROWS = 22;
+    function gridSteps(grid) {
+      const g0 = GRIDS[grid] || GRIDS[3], list = [g0];
+      [1, 2, 3].forEach(k => { if (GRIDS[k].rows > g0.rows) list.push(GRIDS[k]); });
+      for (let r = GRIDS[3].rows + 1; r <= MAX_ROWS; r++) list.push({ rows: r, cols: Math.floor(r * 236 / 168) });
+      return list;
+    }
+    function layout(job) {
+      const steps = gridSteps(job.grid); let lay = null;
+      for (let i = 0; i < steps.length; i++) { lay = layoutIn(job, steps[i].rows, steps[i].cols); if (!lay.over) break; }
+      lay.grown = lay.rows !== steps[0].rows;
+      return lay;
+    }
+    function layoutIn({ title, grade, pname, text, keep }, rows, cols) {
       const out = [];
       const t = toCells(title, keep).filter(c => c !== '\n').slice(0, rows);
       const c0 = Array(Math.min(2, rows - t.length)).fill('').concat(t); while (c0.length < rows) c0.push('');
@@ -363,14 +376,14 @@
         </div>
       );
     }
-    const cellMm = (grid) => { const g = GRIDS[grid] || GRIDS[3]; return Math.floor(Math.min(236 / g.cols, 168 / g.rows) * 10) / 10; };
+    const cellMm = (g) => Math.floor(Math.min(236 / g.cols, 168 / g.rows) * 10) / 10;
     /* job: { title, grade, pname, text, grid, keep, photoId }　src: しゃしん（data:）。なければ id から とりよせる */
     function Sheet({ job, src }) {
       const lay = layout(job);
       return (
         <div className="sheet">
           <div className="top">{src ? <img src={src} alt="" /> : job.photoId ? <Photo id={job.photoId} big={true} /> : <div className="noph">しゃしん</div>}</div>
-          <div className="bot"><Masu lay={lay} cell={cellMm(job.grid) + 'mm'} /></div>
+          <div className="bot"><Masu lay={lay} cell={cellMm(lay) + 'mm'} /></div>
         </div>
       );
     }
@@ -932,15 +945,15 @@
           <div className="tabs">{tabs.map(t => <button key={t[0]} className={'btn sm' + (tab === t[0] ? ' sel' : '')} onClick={() => { setView(null); setTch(x => Object.assign({}, x, { tab: t[0] })); }}>{t[1]}</button>)}<span style={{ alignSelf: 'center', fontWeight: 700, color: '#2F6E3D' }}>{msg}</span></div>
 
           {tab === 'rec' && !view && <>
-            <p className="note">「はじめの文の まちがい」は、いつ・どこへ・なにを した の カードを まちがえた 回数です。⚠ は、作文が ますから はみだして います（ますめを 大きい ものに 変えるか、文を 短く します）。</p>
+            <p className="note">「はじめの文の まちがい」は、いつ・どこへ・なにを した の カードを まちがえた 回数です。作文が ますに 入りきらない ときは、ますめを 自動で ふやして 印刷します（「ますめを ふやしました」と 出ます）。⚠ は、いちばん 細かい ますめ（1行22字・30行）でも 入りきらない ときです（文を 短く します）。</p>
             <table><thead><tr><th>なまえ</th><th>がくねん</th><th>いんさつする なまえ</th><th>すすみぐあい</th><th>だいめい・さくぶん</th><th>はじめの文の まちがい</th><th>ますめ</th><th></th></tr></thead>
-              <tbody>{data.students.map(s => { const p = prog(s), over = p.text && layout(jobFor(s)).over;
+              <tbody>{data.students.map(s => { const p = prog(s), lay1 = p.text ? layout(jobFor(s)) : null, over = lay1 && lay1.over;
                 return <tr key={s.name}>
                   <td><b>{s.name}</b></td>
                   <td><input type="text" style={{ width: '5rem' }} defaultValue={s.grade} onBlur={e => { if (e.target.value !== s.grade) call('setRoster', pin, s.name, e.target.value, s.pname).then(reload); }} /></td>
                   <td><input type="text" style={{ width: '9rem' }} defaultValue={s.pname} placeholder={s.name} onBlur={e => { if (e.target.value !== s.pname) call('setRoster', pin, s.name, s.grade, e.target.value).then(reload); }} /></td>
                   <td>{stepText(p)}</td>
-                  <td>{p.title && <b>「{p.title}」</b>}<div>{p.text || ''}</div>{over && <div style={{ color: '#9B2C28', fontWeight: 700 }}>⚠ ますから はみだして います</div>}</td>
+                  <td>{p.title && <b>「{p.title}」</b>}<div>{p.text || ''}</div>{over && <div style={{ color: '#9B2C28', fontWeight: 700 }}>⚠ ますから はみだして います</div>}{lay1 && !over && lay1.grown && <div style={{ color: '#7A5A1E', fontWeight: 700 }}>ますめを ふやしました（1行{lay1.rows}字・{lay1.cols}行）</div>}</td>
                   <td>{(p.miss || []).map((m, i) => (EV.open[i] ? EV.open[i].q : '') + ' ' + m + '回').join('／')}</td>
                   <td><select value={p.grid || 0} onChange={e => call('setFlag', pin, s.name, 'grid', Number(e.target.value)).then(reload)}><option value="0">クラスと同じ</option>{[1, 2, 3].map(g => <option key={g} value={g}>{GRIDS[g].label}</option>)}</select></td>
                   <td>{p.text && <button className="btn sm" onClick={() => setView(s.name)}>みる・いんさつ</button>}</td>
