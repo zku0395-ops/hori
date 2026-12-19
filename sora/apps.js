@@ -70,6 +70,7 @@ window.SORA = {
           { id: 'kotobayushaprint', emoji: '📝', name: 'ことばの ゆうしゃ ワークシート', say: 'ことばの ゆうしゃ ワークシート', url: 'https://zku0395-ops.github.io/hori/kotobayushaprint/' },
           { id: 'ehonya', emoji: '📚', name: 'ペータせんせいの おはなし えほんやさん', say: 'ペータせんせいの おはなし えほんやさん', url: 'https://script.google.com/macros/s/AKfycbwztMV4AVq1UjH27R1ZB-YOCAIO9-WHWk880_pLd3oHv6jblVTZh7ABAUMPdhyMKCPeHw/exec' },
           { id: 'pipitto', emoji: '🛸', name: 'ピピットの テレパシー うちゅうせん', say: 'ピピットの テレパシー うちゅうせん', url: 'https://script.google.com/macros/s/AKfycbzxXesqKm3ro9GKpqsmvZV4uTJGqcqDWwSV78PWfmFLKvI1gOVbbra2vqeCDVd53wc/exec' },
+          { id: 'omoide', emoji: '📷', name: 'パシャリさんの おもいで さくぶん', say: 'パシャリさんの おもいで さくぶん', url: 'https://script.google.com/macros/s/AKfycbwJpw7mncGdkNJgdpaq8o2OFI5kB7NwNiTNqyNiYVp3jvxWOk9qPcuvorCgoMi77iUHYw/exec' },
         ] },
         { id: 'yomu', name: 'よむ', emoji: '📗', apps: [
           { id: 'ondokumaster', emoji: '🗣️', name: 'おんどくマスター', url: 'https://sites.google.com/view/ondokumasterda/%E3%83%9B%E3%83%BC%E3%83%A0' },
