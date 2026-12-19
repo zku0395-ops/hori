@@ -166,7 +166,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.2';
+    const APP_VERSION = '1.3';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -183,7 +183,7 @@
     /* ぎょうじの ないよう（先生用画面で 書きかえられる）。カードは、ばめんの 名前から 分かる 文だけ */
     const DEF_EVENT = {
       open: [
-        { q: 'いつ', ask: 'いつ いったかな？', right: '12月18日に', wrong: ['12月8日に', '11月18日に'] },
+        { q: 'いつ', ask: 'いつ いったかな？', right: '十二月十八日に', wrong: ['十二月八日に', '十一月十八日に'] },
         { q: 'どこへ', ask: 'どこへ いったかな？', right: 'イマジナスと アニメミュージアムへ', wrong: ['どうぶつえんへ', 'すいぞくかんへ'] },
         { q: 'なにを した', ask: 'なにを したかな？', right: 'たいけんがくしゅうに いきました', wrong: ['うんどうかいを しました', 'プールで およぎました'] },
       ],
@@ -296,16 +296,22 @@
     }
     const textOf = (P, EV) => P.custom != null ? P.custom : compose(P, EV);
 
-    /* ふりがな（月・日・一つ・二つ だけ） */
+    /* ふりがな（月・日・一つ・二つ と、漢数字の 日にち「十二月十八日」だけ） */
+    const KNUM = '一二三四五六七八九';
+    const kanNum = (k) => { let n = 0, d = 0; for (const c of k) { if (c === '十') { n += (d || 1) * 10; d = 0; } else d = KNUM.indexOf(c) + 1; } return n + d; };
+    const YOMI = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+    const numYomi = (n) => (n >= 20 ? YOMI[Math.floor(n / 10)] : '') + (n >= 10 ? 'じゅう' : '') + YOMI[n % 10];
+    const TSUKI = { 4: 'し', 7: 'しち', 9: 'く' };
+    const HI = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 17: 'じゅうしちにち', 19: 'じゅうくにち', 20: 'はつか', 24: 'にじゅうよっか', 27: 'にじゅうしちにち', 29: 'にじゅうくにち' };
+    const dateYomi = (k, u) => { const n = kanNum(k); if (!n) return ''; return u === '月' ? (n <= 12 ? (TSUKI[n] || numYomi(n)) + 'がつ' : '') : (n <= 31 ? HI[n] || numYomi(n) + 'にち' : ''); };
     function Rb({ t }) {
-      const out = []; const re = /(月|日|一つ|二つ)/g; let last = 0, m; t = String(t || '');
+      const out = []; const re = /([一二三四五六七八九十]{1,3})(月|日)|([0-9０-９])(月|日)|(一つ|二つ)/g; let last = 0, m; t = String(t || '');
       const yo = { '月': 'がつ', '日': 'にち', '一つ': 'ひと', '二つ': 'ふた' };
       while ((m = re.exec(t))) {
-        const pre = t.slice(last, m.index); const numBefore = /[0-9０-９]$/.test(pre) || m[0].length === 2;
-        if (!numBefore) continue;
-        out.push(pre); const k = m[0];
-        out.push(<ruby key={m.index}>{k[0]}<rt>{yo[k]}</rt></ruby>); if (k.length === 2) out.push('つ');
-        last = m.index + k.length;
+        if (m[1]) { const y = dateYomi(m[1], m[2]); if (!y) continue; out.push(t.slice(last, m.index)); out.push(<ruby key={m.index}>{m[1] + m[2]}<rt>{y}</rt></ruby>); }
+        else if (m[3]) { out.push(t.slice(last, m.index) + m[3]); out.push(<ruby key={m.index}>{m[4]}<rt>{yo[m[4]]}</rt></ruby>); }
+        else { out.push(t.slice(last, m.index)); out.push(<ruby key={m.index}>{m[5][0]}<rt>{yo[m[5]]}</rt></ruby>); out.push('つ'); }
+        last = m.index + m[0].length;
       }
       out.push(t.slice(last));
       return <>{out}</>;
@@ -985,7 +991,7 @@
                 if (clean.open.some(o => !o.right) || !clean.scenes.length) { flash('正しい カードと、ばめんの 名前を 入れてください'); return; }
                 setEv(clean); saveSet({ event: JSON.stringify(clean) }, '行事の 内容を 保存しました');
               }}>保存する</button>
-              <button className="btn sm" onClick={() => setAsk({ text: '行事の 内容を、はじめの 内容（12月18日の 体験学習）に もどしますか？', yes: 'もどす', no: 'やめる', onYes: () => { setEv(JSON.parse(JSON.stringify(DEF_EVENT))); saveSet({ event: '' }, 'はじめの 内容に もどしました'); } })}>はじめの 内容に もどす</button>
+              <button className="btn sm" onClick={() => setAsk({ text: '行事の 内容を、はじめの 内容（十二月十八日の 体験学習）に もどしますか？', yes: 'もどす', no: 'やめる', onYes: () => { setEv(JSON.parse(JSON.stringify(DEF_EVENT))); saveSet({ event: '' }, 'はじめの 内容に もどしました'); } })}>はじめの 内容に もどす</button>
             </p>
           </>}
 
