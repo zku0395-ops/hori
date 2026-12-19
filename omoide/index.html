@@ -68,6 +68,11 @@
     .badge { position: absolute; top: -12px; right: -10px; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--red); color: #fff; font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 2; }
     .bigph { height: 52vh; aspect-ratio: 4/3; max-width: 100%; background: #F3E6C8; border: 3px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 700; }
     .bigph img { object-fit: contain; }
+    .wrow { flex: 1; min-height: 0; display: flex; gap: 1rem; align-items: center; }
+    .wrow .mid { min-width: 0; align-self: stretch; }
+    .wph { flex: 0 0 34%; aspect-ratio: 4/3; max-height: 62vh; background: #fff; border: 2px solid #D8C49A; border-bottom-width: 5px; border-radius: 6px; padding: .4rem; box-shadow: 0 3px 6px rgba(80,50,10,.25); display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; }
+    .wph.small { flex: 0 0 auto; height: 6.4rem; max-height: none; padding: .2rem; }
+    .wph img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; padding: .4rem; align-content: start; }
     .thumb { aspect-ratio: 4/3; background: #F3E6C8; border: 4px solid #D8C49A; border-radius: 10px; overflow: hidden; padding: 0; position: relative; display: flex; align-items: center; justify-content: center; font-weight: 700; }
     .thumb.sel { border-color: var(--red); border-width: 7px; }
@@ -161,7 +166,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.0';
+    const APP_VERSION = '1.1';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -735,7 +740,7 @@
           const cur = ref.current.P.picks || [];
           if (cur.indexOf(id) >= 0) { save({ picks: cur.filter(x => x !== id), wi: 0, wp: 0 }); setSub(null); return; }
           if (cur.length >= MAX_PICK) { setSub(null); setAsk({ text: 'えらべるのは ' + MAX_PICK + 'つまで だよ。かえたい ときは、えらんだ しゃしんを おして やめてね' }); return; }
-          Sound.ok(); save({ picks: cur.concat([id]), wi: 0, wp: 0 }); setSub(null);
+          Sound.ok(); const pk = Object.assign({}, ref.current.P.pk); if (ph[k]) pk[id] = ph[k].id; save({ picks: cur.concat([id]), pk: pk, wi: 0, wp: 0 }); setSub(null);
         });
         return wrap(<>
           {head('たのしかった ことを えらんでね。' + MAX_PICK + 'つまで えらべるよ')}
@@ -779,16 +784,22 @@
         const back = () => { if (own) { setSub(null); return; } if (wp > 0) go('write', { wp: wp - 1 }); else if (wi > 0) go('write', { wi: wi - 1, wp: 2 }); else go('pick'); };
         const next = () => { if (wp < 2) go('write', { wp: wp + 1 }); else if (wi < picks.length - 1) go('write', { wi: wi + 1, wp: 0 }); else go('read'); };
         const lead = leadOf(P, EV, wi, feel || '［　　　］');
+        const wphs = byScene(sc.id), wpic = wphs.find(p => p.id === (P.pk || {})[sc.id]) || wphs[0];   /* えらんだ ときに 見ていた しゃしん */
         const bl = (on, v, ph) => <span className={'blank' + (on ? ' on' : v ? ' fill' : '')}>{v || ph || ''}</span>;
         const startOwn = () => { Sound.tap(); const f = () => { setSub({ own: sc.id + ':' + wp }); const cards = wp === 1 ? sc.did : sc.fun; if ((cards || []).indexOf(val) >= 0) setWNow(wp === 1 ? { did: '', didOwn: true } : { fun: '', funOwn: true }); }; guard(f); };
         const say = wp === 0 ? '「' + sc.noun + '」は、どっちの きもちかな？' : wp === 1 ? 'なにを したかな？ カードを えらぶか、じぶんで かいてね' : 'なにが ' + feel + 'かな？ カードを えらぶか、じぶんで かいてね';
         return wrap(<>
           {head(own ? (wp === 1 ? 'なにを したか、かいてね' : 'なにが ' + feel + 'か、かいてね') : say)}
+          <div className={own ? '' : 'wrow'} style={own ? { display: 'flex', flexDirection: 'column', gap: '.5rem', flex: 1, minHeight: 0 } : null}>
+          {!own && wpic && <div className="wph"><Photo id={wpic.id} alt={sc.name} /></div>}
           <div className={own ? '' : 'mid'} style={own ? { display: 'flex', flexDirection: 'column', gap: '.5rem', flex: 1, minHeight: 0 } : null}>
-            <div className="strip" style={own ? { fontSize: '1.2rem', lineHeight: 1.9, padding: '.3rem .8rem' } : null}>
+            <div style={own ? { display: 'flex', gap: '.5rem', alignItems: 'center' } : { width: '100%' }}>
+            {own && wpic && <div className="wph small"><Photo id={wpic.id} alt={sc.name} /></div>}
+            <div className="strip" style={own ? { fontSize: '1.2rem', lineHeight: 1.9, padding: '.3rem .8rem', flex: 1, minWidth: 0 } : null}>
               <div>{picks.length > 1 && <b style={{ color: '#9B2C28' }}>{wi + 1}つめ　</b>}<Rb t={lead} /></div>
               {wp >= 1 && <div>{bl(wp === 1, strip(w.did), 'なにを した')}。</div>}
               {wp >= 2 && <div>{bl(wp === 2, strip(w.fun), 'なにが')}が {feel}です。</div>}
+            </div>
             </div>
             {wp === 0 && <div className="row">{FEELS.map(f => <button key={f} className={'btn big' + (feel === f ? ' sel' : '')} style={{ fontSize: '1.6rem' }} onClick={() => { Sound.ok(); setW({ feel: f }); }}>{f}</button>)}</div>}
             {wp > 0 && !own && <div className="cards">
@@ -797,6 +808,7 @@
             </div>}
             {own && <Writer value={val || ''} max={60} mode={P.inp || 'board'} setMode={m => save({ inp: m })}
               onChange={v => setWNow(wp === 1 ? { did: v, didOwn: true } : { fun: v, funOwn: true })} />}
+          </div>
           </div>
           {own ? nav(back, () => setSub(null), !!strip(val), 'できた') : nav(back, next, done)}
         </>);
