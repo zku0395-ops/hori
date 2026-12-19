@@ -166,7 +166,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.3';
+    const APP_VERSION = '1.4';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -685,7 +685,7 @@
       if (scr === 'err') return <div className="loading"><div style={{ width: '7rem', height: '6.4rem' }}><Pasha /></div>うまく つながりませんでした。<button className="btn go" onClick={() => { setScr('load'); init(); }}>もういちど ひらく</button></div>;
 
       if (scr === 'teacher') return <>
-        <Teacher tch={tch} setTch={setTch} setAsk={setAsk} setJobs={setJobs} applySettings={applySettings} EV={EV}
+        <Teacher tch={tch} setTch={setTch} setAsk={setAsk} setJobs={setJobs} applySettings={applySettings} EV={EV} photos={photos.list}
           onClose={() => { setTch(null); setScr('load'); init(); }} />
         {overlays}
       </>;
@@ -925,7 +925,7 @@
     function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
     /* ================= 先生用画面 ================= */
-    function Teacher({ tch, setTch, onClose, setAsk, setJobs, applySettings, EV }) {
+    function Teacher({ tch, setTch, onClose, setAsk, setJobs, applySettings, EV, photos }) {
       const { pin, data, tab } = tch;
       const [msg, setMsg] = useState('');
       const [view, setView] = useState(null);
@@ -933,6 +933,7 @@
       const [ev, setEv] = useState(() => JSON.parse(JSON.stringify(EV)));
       const [folder, setFolder] = useState(data.folder || '');
       const [phInfo, setPhInfo] = useState(null);
+      const [hw, setHw] = useState({ name: '', photoId: '', grid: 0, nm: false });   /* てがき用の 用紙 */
       const reload = () => call('getTeacherData', pin).then(d => { if (d && d.ok) setTch(t => Object.assign({}, t, { data: d })); });
       const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 2500); };
       const prog = (s) => { try { return JSON.parse(s.progress || '{}') || {}; } catch (e) { return {}; } };
@@ -943,7 +944,7 @@
       const lines = (v) => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
       const upScene = (i, k, v) => setEv(e => { const sc = e.scenes.slice(); sc[i] = Object.assign({}, sc[i], { [k]: v }); return Object.assign({}, e, { scenes: sc }); });
       const upOpen = (i, k, v) => setEv(e => { const o = e.open.slice(); o[i] = Object.assign({}, o[i], { [k]: v }); return Object.assign({}, e, { open: o }); });
-      const tabs = [['rec', '📋 きろく'], ['ev', '🚌 ぎょうじ'], ['ph', '🖼 しゃしん'], ['set', '⚙ せってい'], ['data', '💾 データ']];
+      const tabs = [['rec', '📋 きろく'], ['hand', '✏️ てがき用紙'], ['ev', '🚌 ぎょうじ'], ['ph', '🖼 しゃしん'], ['set', '⚙ せってい'], ['data', '💾 データ']];
       return (
         <div className="tch">
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}><h2>先生用画面　<span className="note">パシャリさんの おもいで さくぶん　v{APP_VERSION}</span></h2><div className="sp"></div><button className="btn sm go" onClick={onClose}>とじて 子どもの 画面へ</button></div>
@@ -969,6 +970,33 @@
           {tab === 'rec' && view && (() => { const s = data.students.find(x => x.name === view); const j = jobFor(s);
             return <div><div className="row" style={{ justifyContent: 'flex-start', marginBottom: '.6rem' }}><button className="btn sm" onClick={() => setView(null)}>◀ もどる</button><button className="btn sm go" onClick={() => setJobs([j])}>🖨 この 作文を 印刷する（B4 たて）</button><b>{s.name}</b></div>
               <Preview job={j} h={Math.max(420, window.innerHeight - 190)} /></div>; })()}
+
+          {tab === 'hand' && (() => {
+            const s = data.students.find(x => x.name === hw.name) || null, p = s ? prog(s) : {};
+            const pid = hw.photoId || (p.photo && p.photo.id) || '';
+            const grid = hw.grid || p.grid || data.settings.grid;
+            const j = { title: '', grade: hw.nm && s ? s.grade || '' : '', pname: hw.nm && s ? s.pname || s.name : '', text: '', grid: grid, keep: false, photoId: pid };
+            const list = photos || [];
+            return <>
+              <p className="note">手書きで 書く 子の ための 用紙です（B4 たて）。上に 写真、下に 何も 書いて いない ますめを 印刷します。1行目に 題名、2行目に 学年と 名前を 書きます。</p>
+              <div style={{ display: 'flex', gap: '1.2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 26rem', minWidth: 0 }}>
+                  <div className="frm">
+                    <label>だれの 用紙</label><select value={hw.name} onChange={e => setHw({ name: e.target.value, photoId: '', grid: hw.grid, nm: hw.nm })}><option value="">（名前を えらばない）</option>{data.students.map(x => <option key={x.name} value={x.name}>{x.name}</option>)}</select>
+                    <label>ますめ</label><select value={hw.grid} onChange={e => setHw(Object.assign({}, hw, { grid: Number(e.target.value) }))}><option value="0">{s ? 'その子の 設定と 同じ' : 'クラスと 同じ'}（{GRIDS[p.grid || data.settings.grid].label}）</option>{[1, 2, 3].map(g => <option key={g} value={g}>{GRIDS[g].label}</option>)}</select>
+                    <label>学年と 名前</label><select value={hw.nm ? '1' : '0'} onChange={e => setHw(Object.assign({}, hw, { nm: e.target.value === '1' }))}><option value="0">自分で 書く（印刷しない）</option><option value="1" disabled={!s}>印刷する{s ? '' : '（名前を えらぶと 使えます）'}</option></select>
+                  </div>
+                  <p style={{ marginTop: '.8rem', marginBottom: 0 }}><button className="btn go" onClick={() => setJobs([j])}>🖨 この 用紙を 印刷する（B4 たて）</button></p>
+                  <h3>写真（押して えらびます）</h3>
+                  <p className="note">{s && p.photo ? 'はじめは、その子が アプリで えらんだ 写真に なって います。' : '名前を えらぶと、その子が アプリで えらんだ 写真が 入ります。ここで えらび直す ことも できます。'}</p>
+                  {!list.length ? <p className="note">写真が ありません。「🖼 しゃしん」で フォルダを 入れると、ここに 出ます。写真が なくても、わくだけの 用紙を 印刷できます。</p>
+                    : <div className="thumbs" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(8rem, 1fr))', maxHeight: '46vh', overflow: 'auto', background: '#fff', border: '1px solid #C9BFA9' }}>
+                      {list.map(ph => <button key={ph.id} className={'thumb' + (pid === ph.id ? ' sel' : '')} title={ph.name} onClick={() => setHw(Object.assign({}, hw, { photoId: ph.id }))}>
+                        {pid === ph.id && <span className="badge" style={{ top: 4, right: 4 }}>✓</span>}<Photo id={ph.id} /></button>)}</div>}
+                </div>
+                <Preview job={j} h={Math.max(420, window.innerHeight - 190)} />
+              </div>
+            </>; })()}
 
           {tab === 'ev' && <>
             <p className="note">行事の 内容を 書きかえると、遠足や 見学でも 使えます。子どもが 読むので、ひらがなと 分かち書きで 書きます（ふりがなが 付くのは「月」「日」だけです）。カードは 1行に 1つずつ 書きます。</p>
