@@ -169,7 +169,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.8';
+    const APP_VERSION = '1.9';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -303,13 +303,15 @@
       if (P.picks.length < 2) return (P.me || 'ぼく') + 'が ' + feel + ' ことは、' + noun + 'です。';
       return i === 0 ? (P.me || 'ぼく') + 'が ' + feel + ' ことの 一つめは、' + noun + 'です。' : '二つめは、' + noun + 'です。';
     };
+    /* 「〜が たのしかったです。」の 文。funFull＝1文 まるごと 自分で 書いた（1.9から）。ない ときは まえの 形（「なにが」だけ） */
+    const funText = (w, feel) => { const f = strip(w.fun); return !f ? '' : w.funFull ? f + '。' : f + 'が ' + (feel || FEELS[0]) + 'です。'; };
     function compose(P, EV) {
       let s = EV.open.map(o => o.right).join('、') + '。';
       (P.picks || []).forEach((id, i) => {
         const w = (P.w || {})[id] || {}; const feel = w.feel || FEELS[0];
         s += leadOf(P, EV, i, feel);
         if (strip(w.did)) s += strip(w.did) + '。';
-        if (strip(w.fun)) s += strip(w.fun) + 'が ' + feel + 'です。';
+        s += funText(w, feel);
       });
       return s;
     }
@@ -817,17 +819,17 @@
         const setW = (patch) => guard(() => save(p => { const ww = Object.assign({}, p.w); ww[sc.id] = Object.assign({}, ww[sc.id], patch); return { w: ww }; }));
         const setWNow = (patch) => save(p => { const ww = Object.assign({}, p.w); ww[sc.id] = Object.assign({}, ww[sc.id], patch); return { w: ww, custom: null }; });
         const feel = w.feel || '';
-        const key = wp === 1 ? 'did' : 'fun', own = !!(sub && sub.own === sc.id + ':' + wp);
-        const val = wp === 1 ? w.did : w.fun, done = wp === 0 ? !!feel : wp === 1 ? true : !!strip(val);   /* 「なにを した」の 文は、なくても すすめる */
-        const back = () => { if (own) { setSub(null); return; } if (wp > 0) go('write', { wp: 0 }); else if (wi > 0) go('write', { wi: wi - 1, wp: 2 }); else go('pick'); };
+        const key = wp === 1 ? 'did' : 'fun', own = wp === 2 ? P.custom == null : !!(sub && sub.own === sc.id + ':' + wp);   /* 「なにが」の ページは、すぐ 書く 画面に する（ぜんたいを なおした あとは、きいてから） */
+        const val = wp === 1 ? w.did : (w.funFull ? (w.fun || '') : funText(w, feel)), done = wp === 0 ? !!feel : wp === 1 ? true : !!strip(val);   /* 「なにを した」の 文は、なくても すすめる */
+        const back = () => { if (own && wp !== 2) { setSub(null); return; } if (wp > 0) go('write', { wp: 0 }); else if (wi > 0) go('write', { wi: wi - 1, wp: 2 }); else go('pick'); };
         const next = () => { if (wp < 2) go('write', { wp: 2 }); else if (wi < picks.length - 1) go('write', { wi: wi + 1, wp: 0 }); else go('read'); };
         const lead = leadOf(P, EV, wi, feel || '［　　　］');
         const wphs = byScene(sc.id), wpic = wphs.find(p => p.id === (P.pk || {})[sc.id]) || wphs[0];   /* えらんだ ときに 見ていた しゃしん */
         const bl = (on, v, ph) => <span className={'blank' + (on ? ' on' : v ? ' fill' : '')}>{v || ph || ''}</span>;
         const startOwn = () => { Sound.tap(); const f = () => { setSub({ own: sc.id + ':' + wp }); const cards = wp === 1 ? sc.did : sc.fun; if ((cards || []).indexOf(val) >= 0) setWNow(wp === 1 ? { did: '', didOwn: true } : { fun: '', funOwn: true }); }; guard(f); };
-        const say = wp === 0 ? '「' + sc.noun + '」は、どっちの きもちかな？' : wp === 1 ? 'なにを したかな？ かかなくても いいよ。かく ときは、カードを えらぶか、じぶんで かいてね' : 'なにが ' + feel + 'かな？ カードを えらぶか、じぶんで かいてね';
+        const say = wp === 0 ? '「' + sc.noun + '」は、どっちの きもちかな？' : wp === 1 ? 'なにを したかな？ かかなくても いいよ。かく ときは、カードを えらぶか、じぶんで かいてね' : 'なにが ' + feel + 'かな？ れいを みて、さいごまで じぶんで かいてね';
         return wrap(<>
-          {head(own ? (wp === 1 ? 'なにを したか、かいてね' : 'なにが ' + feel + 'か、かいてね') : say)}
+          {head(own && wp === 1 ? 'なにを したか、かいてね' : say)}
           <div className={own ? '' : 'wrow'} style={own ? { display: 'flex', flexDirection: 'column', gap: '.5rem', flex: 1, minHeight: 0 } : null}>
           {!own && wpic && <div className="wph"><Photo id={wpic.id} alt={sc.name} /></div>}
           <div className={own ? '' : 'mid'} style={own ? { display: 'flex', flexDirection: 'column', gap: '.5rem', flex: 1, minHeight: 0 } : null}>
@@ -836,20 +838,21 @@
             <div className="strip" style={own ? { fontSize: '1.2rem', lineHeight: 1.9, padding: '.3rem .8rem', flex: 1, minWidth: 0 } : null}>
               <div>{picks.length > 1 && <b style={{ color: '#9B2C28' }}>{wi + 1}つめ　</b>}<Rb t={lead} /></div>
               {(wp === 1 || (wp >= 2 && strip(w.did))) && <div>{bl(wp === 1, strip(w.did), 'なにを した')}。</div>}
-              {wp >= 2 && <div>{bl(wp === 2, strip(w.fun), 'なにが')}が {feel}です。</div>}
+              {wp >= 2 && <div>{bl(wp === 2, funText(w, feel), '〜が ' + feel + 'です。')}</div>}
             </div>
             </div>
             {wp === 0 && <div className="row">{FEELS.map(f => <button key={f} className={'btn big' + (feel === f ? ' sel' : '')} style={{ fontSize: '1.6rem' }} onClick={() => { Sound.ok(); setW({ feel: f }); }}>{f}</button>)}</div>}
-            {wp > 0 && !own && <div className="cards">
+            {wp === 2 && !own && <div className="cards"><button className="btn" onClick={() => { Sound.tap(); guard(() => {}); }}>✏️ かきなおす</button></div>}
+            {wp === 1 && !own && <div className="cards">
               {((wp === 1 ? sc.did : sc.fun) || []).map(c => <button key={c} className={'btn' + (val === c ? ' sel' : '')} onClick={() => { Sound.ok(); setW(wp === 1 ? { did: c, didOwn: false } : { fun: c, funOwn: false }); }}>{c}</button>)}
               <button className={'btn' + (val && ((wp === 1 ? sc.did : sc.fun) || []).indexOf(val) < 0 ? ' sel' : '')} onClick={startOwn}>✏️ じぶんで かく</button>
             </div>}
             {wp === 2 && (sc.ex || []).length > 0 && <div className={'rei' + (own ? ' small' : '')}><div><b>💡 れい</b>（こんな ふうに かけるよ）</div>{sc.ex.map(x => <div key={x}>・{x}</div>)}</div>}
-            {own && <Writer value={val || ''} max={60} mode={P.inp || 'board'} setMode={m => save({ inp: m })}
-              onChange={v => setWNow(wp === 1 ? { did: v, didOwn: true } : { fun: v, funOwn: true })} />}
+            {own && <Writer value={val || ''} max={wp === 2 ? 80 : 60} mode={P.inp || 'board'} setMode={m => save({ inp: m })}
+              onChange={v => setWNow(wp === 1 ? { did: v, didOwn: true } : { fun: v, funOwn: true, funFull: true })} />}
           </div>
           </div>
-          {own ? nav(back, () => setSub(null), wp === 1 || !!strip(val), 'できた') : nav(back, next, done)}
+          {own && wp !== 2 ? nav(back, () => setSub(null), true, 'できた') : nav(back, next, done)}
         </>);
       }
 
