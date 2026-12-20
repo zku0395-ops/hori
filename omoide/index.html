@@ -55,6 +55,9 @@
     .blank.fill { border: 2px solid var(--green); background: #E3F3E6; }
     .cards { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; }
     .cards .btn { font-size: 1.45rem; }
+    .rei { background: #FFFBEA; border: 2px dashed var(--line); border-radius: 12px; padding: .35rem .9rem; font-size: 1.25rem; font-weight: 700; line-height: 1.7; width: 100%; max-width: 62rem; }
+    .rei b { color: #9B2C28; margin-right: .5rem; }
+    .rei.small { font-size: 1.05rem; line-height: 1.5; padding: .2rem .7rem; }
     /* アルバム */
     .album { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem 1rem; align-content: center; padding: .3rem 1rem; }
     .pola { background: #fff; border: 2px solid #D8C49A; border-bottom-width: 5px; border-radius: 6px; padding: .4rem .4rem .2rem; display: flex; flex-direction: column; gap: .2rem; position: relative; box-shadow: 0 3px 6px rgba(80,50,10,.25); min-width: 0; }
@@ -166,7 +169,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.6';
+    const APP_VERSION = '1.7';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -180,7 +183,7 @@
     const FEELS = ['たのしかった', 'おもしろかった'];
     const MAX_PICK = 2;
 
-    /* ぎょうじの ないよう（先生用画面で 書きかえられる）。カードは、ばめんの 名前から 分かる 文だけ */
+    /* ぎょうじの ないよう（先生用画面で 書きかえられる）。カードは、ばめんの 名前から 分かる 文だけ。ex は「なにが たのしかったかな？」で 見せる れいの 文（ヒント） */
     const DEF_EVENT = {
       open: [
         { q: 'いつ', ask: 'いつ いったかな？', right: '十二月十八日に', wrong: ['十二月八日に', '十一月十八日に'] },
@@ -188,20 +191,31 @@
         { q: 'なにを した', ask: 'なにを したかな？', right: 'たいけんがくしゅうに いきました', wrong: ['うんどうかいを しました', 'プールで およぎました'] },
       ],
       scenes: [
-        { id: 1, name: 'バスの 中', noun: 'バスの 中', did: ['バスに のりました'], fun: ['バスに のるの'] },
-        { id: 2, name: '「おもしろけんきゅうてんじしつ」の けんがく', noun: 'おもしろけんきゅうてんじしつの けんがく', did: ['てんじを みました'], fun: ['てんじを みるの'] },
-        { id: 3, name: 'キーホルダーづくり', noun: 'キーホルダーづくり', did: ['キーホルダーを つくりました'], fun: ['キーホルダーを つくるの'] },
-        { id: 4, name: '「あそべるじゆうけんきゅうしつ」の たいけん', noun: 'あそべるじゆうけんきゅうしつの たいけん', did: ['たいけんを しました'], fun: ['たいけんを するの'] },
-        { id: 5, name: 'ちゅうしょく', noun: 'ちゅうしょく', did: ['おひるごはんを たべました'], fun: ['おひるごはんを たべるの'] },
-        { id: 6, name: '「きめつのやいば」の えいぞう', noun: '「きめつのやいば」の えいぞう', did: ['えいぞうを みました'], fun: ['えいぞうを みるの'] },
-        { id: 7, name: 'アニメミュージアムの けんがく', noun: 'アニメミュージアムの けんがく', did: ['ミュージアムを けんがくしました'], fun: ['ミュージアムを みるの'] },
+        { id: 1, name: 'バスの 中', noun: 'バスの 中', did: ['バスに のりました'], fun: ['バスに のるの'],
+          ex: ['クイズを したのが たのしかったです。', 'いろいろな くるまが みられて たのしかったです。'] },
+        { id: 2, name: '「おもしろけんきゅうてんじしつ」の けんがく', noun: 'おもしろけんきゅうてんじしつの けんがく', did: ['てんじを みました'], fun: ['てんじを みるの'],
+          ex: ['カメの ぬいぐるみを きたのが たのしかったです。', 'おばけが いたのが おもしろかったです。', 'ルービックキューブを したのが たのしかったです。'] },
+        { id: 3, name: 'キーホルダーづくり', noun: 'キーホルダーづくり', did: ['キーホルダーを つくりました'], fun: ['キーホルダーを つくるの'],
+          ex: ['すきな もようを えらべたのが うれしかったです。', 'じょうずに できて うれしかったです。'] },
+        { id: 4, name: '「あそべるじゆうけんきゅうしつ」の たいけん', noun: 'あそべるじゆうけんきゅうしつの たいけん', did: ['たいけんを しました'], fun: ['たいけんを するの'],
+          ex: ['くるまで レースを したのが たのしかったです。', 'ボールを ころがす コースを つくったのが たのしかったです。'] },
+        { id: 5, name: 'ちゅうしょく', noun: 'ちゅうしょく', did: ['おひるごはんを たべました'], fun: ['おひるごはんを たべるの'],
+          ex: ['みんなで おべんとうを たべたのが たのしかったです。', 'おべんとうに おいしい からあげが はいっていて うれしかったです。'] },
+        { id: 6, name: '「きめつのやいば」の えいぞう', noun: '「きめつのやいば」の えいぞう', did: ['えいぞうを みました'], fun: ['えいぞうを みるの'],
+          ex: ['「さびと」と 「たんじろう」が たたかっていたのが、たのしかったです。', 'おもしろい えいがが みられて たのしかったです。'] },
+        { id: 7, name: 'アニメミュージアムの けんがく', noun: 'アニメミュージアムの けんがく', did: ['ミュージアムを けんがくしました'], fun: ['ミュージアムを みるの'],
+          ex: ['アニメに こえを いれたのが おもしろかったです。', 'パラパラアニメを つくったのが たのしかったです。', 'アニメの ぬりえを したのが たのしかったです。'] },
       ],
       titles: ['たいけんがくしゅう', 'たのしかった たいけんがくしゅう'],
     };
     function parseEvent(s) {
       try {
         const e = typeof s === 'string' ? JSON.parse(s) : s;
-        if (e && Array.isArray(e.open) && e.open.length && Array.isArray(e.scenes) && e.scenes.length) return e;
+        if (e && Array.isArray(e.open) && e.open.length && Array.isArray(e.scenes) && e.scenes.length) {
+          /* まえに 保存した 行事には れいの 文が ない。ばめんの 名前が はじめの ままなら、はじめの れいを 入れる */
+          e.scenes.forEach(sc => { if (!Array.isArray(sc.ex)) { const d = DEF_EVENT.scenes.find(x => x.id === sc.id && x.name === sc.name); sc.ex = d ? d.ex.slice() : []; } });
+          return e;
+        }
       } catch (x) {}
       return JSON.parse(JSON.stringify(DEF_EVENT));
     }
@@ -825,6 +839,7 @@
               {((wp === 1 ? sc.did : sc.fun) || []).map(c => <button key={c} className={'btn' + (val === c ? ' sel' : '')} onClick={() => { Sound.ok(); setW(wp === 1 ? { did: c, didOwn: false } : { fun: c, funOwn: false }); }}>{c}</button>)}
               <button className={'btn' + (val && ((wp === 1 ? sc.did : sc.fun) || []).indexOf(val) < 0 ? ' sel' : '')} onClick={startOwn}>✏️ じぶんで かく</button>
             </div>}
+            {wp === 2 && (sc.ex || []).length > 0 && <div className={'rei' + (own ? ' small' : '')}><div><b>💡 れい</b>（こんな ふうに かけるよ）</div>{sc.ex.map(x => <div key={x}>・{x}</div>)}</div>}
             {own && <Writer value={val || ''} max={60} mode={P.inp || 'board'} setMode={m => save({ inp: m })}
               onChange={v => setWNow(wp === 1 ? { did: v, didOwn: true } : { fun: v, funOwn: true })} />}
           </div>
@@ -1004,17 +1019,17 @@
             <table><thead><tr><th>きくこと</th><th>キャラクターの ことば</th><th>正しい カード</th><th>まちがいの カード（1行に 1つ）</th></tr></thead>
               <tbody>{ev.open.map((o, i) => <tr key={i}><td><input type="text" value={o.q} onChange={e => upOpen(i, 'q', e.target.value)} /></td><td><input type="text" value={o.ask} onChange={e => upOpen(i, 'ask', e.target.value)} /></td><td><input type="text" value={o.right} onChange={e => upOpen(i, 'right', e.target.value)} /></td><td><textarea value={(o.wrong || []).join('\n')} onChange={e => upOpen(i, 'wrong', e.target.value.split('\n'))} /></td></tr>)}</tbody></table>
             <h3>ばめん（楽しかった ことの 候補）</h3>
-            <table><thead><tr><th>番号</th><th>カードの 名前</th><th>文に 入る ことば（「〜です。」の 前）</th><th>「なにを した」の カード</th><th>「〜が たのしかったです」の カード</th><th></th></tr></thead>
+            <table><thead><tr><th>番号</th><th>カードの 名前</th><th>文に 入る ことば（「〜です。」の 前）</th><th>「なにを した」の カード</th><th>「〜が たのしかったです」の カード</th><th>れいの 文（ヒント。1行に 1つ）</th><th></th></tr></thead>
               <tbody>{ev.scenes.map((s, i) => <tr key={i}><td>{s.id}</td><td><input type="text" value={s.name} onChange={e => upScene(i, 'name', e.target.value)} /></td><td><input type="text" value={s.noun} onChange={e => upScene(i, 'noun', e.target.value)} /></td>
-                <td><textarea value={(s.did || []).join('\n')} onChange={e => upScene(i, 'did', e.target.value.split('\n'))} /></td><td><textarea value={(s.fun || []).join('\n')} onChange={e => upScene(i, 'fun', e.target.value.split('\n'))} /></td>
+                <td><textarea value={(s.did || []).join('\n')} onChange={e => upScene(i, 'did', e.target.value.split('\n'))} /></td><td><textarea value={(s.fun || []).join('\n')} onChange={e => upScene(i, 'fun', e.target.value.split('\n'))} /></td><td><textarea value={(s.ex || []).join('\n')} onChange={e => upScene(i, 'ex', e.target.value.split('\n'))} /></td>
                 <td>{i === ev.scenes.length - 1 && ev.scenes.length > 1 && <button className="btn sm" onClick={() => setEv(e => Object.assign({}, e, { scenes: e.scenes.slice(0, -1) }))}>けす</button>}</td></tr>)}</tbody></table>
-            <p><button className="btn sm" disabled={ev.scenes.length >= 8} onClick={() => setEv(e => Object.assign({}, e, { scenes: e.scenes.concat([{ id: e.scenes.length + 1, name: '', noun: '', did: [], fun: [] }]) }))}>＋ ばめんを 足す（8つまで）</button></p>
+            <p><button className="btn sm" disabled={ev.scenes.length >= 8} onClick={() => setEv(e => Object.assign({}, e, { scenes: e.scenes.concat([{ id: e.scenes.length + 1, name: '', noun: '', did: [], fun: [], ex: [] }]) }))}>＋ ばめんを 足す（8つまで）</button></p>
             <h3>題名の カード（1行に 1つ）</h3>
             <textarea style={{ maxWidth: '40rem' }} value={(ev.titles || []).join('\n')} onChange={e => setEv(x => Object.assign({}, x, { titles: e.target.value.split('\n') }))} />
             <p className="row" style={{ justifyContent: 'flex-start' }}>
               <button className="btn go" onClick={() => {
                 const clean = { open: ev.open.map(o => ({ q: o.q.trim(), ask: o.ask.trim(), right: o.right.trim(), wrong: lines((o.wrong || []).join('\n')) })),
-                  scenes: ev.scenes.map(s => ({ id: s.id, name: s.name.trim(), noun: (s.noun || '').trim() || s.name.trim(), did: lines((s.did || []).join('\n')), fun: lines((s.fun || []).join('\n')) })).filter(s => s.name),
+                  scenes: ev.scenes.map(s => ({ id: s.id, name: s.name.trim(), noun: (s.noun || '').trim() || s.name.trim(), did: lines((s.did || []).join('\n')), fun: lines((s.fun || []).join('\n')), ex: lines((s.ex || []).join('\n')) })).filter(s => s.name),
                   titles: lines((ev.titles || []).join('\n')) };
                 if (clean.open.some(o => !o.right) || !clean.scenes.length) { flash('正しい カードと、ばめんの 名前を 入れてください'); return; }
                 setEv(clean); saveSet({ event: JSON.stringify(clean) }, '行事の 内容を 保存しました');
