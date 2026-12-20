@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>さんすうの まとめテスト</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: 364mm 257mm; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e2e8f0; font-family: 'BIZ UDPGothic', sans-serif; color: #1f2937; }
+
+    /* ---- 先生が えらぶ ところ（印刷されません） ---- */
+    .panel { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .panel h1 { font-size: 24px; margin: 0 0 4px; }
+    .panel p.lead { margin: 0 0 12px; font-size: 15px; color: #475569; }
+    .cfg { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 8px; }
+    .cfg .row { background: #fff; border-radius: 10px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; font-size: 15px; flex-wrap: wrap; }
+    .cfg .no { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #1e3a8a; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .cfg .kind { flex: none; width: 125px; font-weight: 700; }
+    .cfg select { flex: 1; min-width: 120px; font: inherit; padding: 6px; border-radius: 8px; border: 2px solid #94a3b8; background: #fff; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 4px; }
+    .bar input[type=text] { font: inherit; font-size: 16px; padding: 8px; border-radius: 8px; border: 2px solid #94a3b8; width: 200px; }
+    .bar label { font-size: 16px; display: flex; align-items: center; gap: 6px; }
+    .bar input[type=checkbox] { width: 22px; height: 22px; }
+    button.big { font: inherit; font-size: 18px; font-weight: 700; padding: 12px 20px; border: none; border-radius: 12px; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+    button.big:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+    #newBtn { background: #0d9488; }
+    #printBtn { background: #1d4ed8; }
+    .note { font-size: 14px; color: #475569; margin: 6px 0 0; }
+
+    /* ---- 用紙（B4 よこ） ---- */
+    #sheets { padding: 0 16px 40px; }
+    .sheet { width: 364mm; height: 257mm; background: #fff; margin: 16px auto; padding: 9mm 10mm 9mm; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+    .head { display: flex; align-items: flex-end; gap: 8mm; height: 19mm; flex: none; margin-bottom: 4mm; }
+    .head .title { font-size: 10mm; font-weight: 700; white-space: nowrap; }
+    .head .keytag { font-size: 8mm; font-weight: 700; color: #dc2626; border: 0.8mm solid #dc2626; border-radius: 2mm; padding: 0.5mm 3mm; white-space: nowrap; }
+    .head .sp { flex: 1; }
+    .head .date { font-size: 6mm; white-space: nowrap; }
+    .head .name { font-size: 6mm; white-space: nowrap; border-bottom: 0.5mm solid #1f2937; width: 100mm; padding-bottom: 1mm; display: flex; align-items: flex-end; gap: 3mm; }
+    .head .name b { font-size: 8mm; font-weight: 400; }
+    .head .score { border: 0.6mm solid #1f2937; border-radius: 2mm; width: 44mm; height: 19mm; display: flex; align-items: flex-end; justify-content: flex-end; padding: 1.5mm 2.5mm; font-size: 5.5mm; white-space: nowrap; }
+    .grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: 1fr 1fr; gap: 4mm; min-height: 0; }
+    .q { border: 0.5mm solid #334155; border-radius: 3mm; padding: 2.5mm 3mm; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .q .qh { display: flex; align-items: flex-start; gap: 2mm; flex: none; min-height: 13mm; }
+    .q .qn { flex: none; width: 10mm; height: 10mm; border-radius: 50%; background: #1f2937; color: #fff; font-size: 6.5mm; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .q .qt { font-size: 4.6mm; line-height: 1.4; padding-top: 0.6mm; }
+    .q .qb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+    .ans { color: #dc2626; font-weight: 700; }
+
+    /* ひっ算 */
+    table.hs { border-collapse: separate; border-spacing: 1.2mm 1.2mm; margin-top: 6mm; }
+    table.hs td { width: var(--c); height: var(--c); text-align: center; vertical-align: middle; font-size: calc(var(--c) * 0.8); line-height: 1; padding: 0; }
+    table.hs td.box { border: 0.4mm solid #64748b; border-radius: 1mm; }
+    table.hs tr.line td { height: 0; width: auto; border-top: 0.7mm solid #1f2937; font-size: 0; }
+    /* ほじょの わく（メモ）。アプリと おなじ ばしょ */
+    table.hs td.rel { position: relative; }
+    table.hs i.cm { position: absolute; right: calc(var(--c) * -0.3); bottom: calc(var(--c) * -0.06); width: calc(var(--c) * 0.5); height: calc(var(--c) * 0.52); border: 0.3mm solid #64748b; border-radius: 0.8mm; background: #fff; font-style: normal; font-size: calc(var(--c) * 0.42); display: flex; align-items: center; justify-content: center; }
+    table.hs tr.mr td { height: calc(var(--c) * 0.72); font-size: calc(var(--c) * 0.48); }
+    table.hs tr.mr div { display: flex; height: 100%; align-items: stretch; justify-content: center; gap: calc(var(--c) * 0.05); margin: 0 calc(var(--c) * -0.2); }
+    table.hs tr.mr b { display: flex; align-items: center; justify-content: center; border: 0.3mm solid #64748b; border-radius: 0.8mm; font-weight: 400; }
+    table.hs tr.mr b.one { width: calc(var(--c) * 0.82); }
+    table.hs tr.mr b.l { width: calc(var(--c) * 0.74); }
+    table.hs tr.mr b.r { width: calc(var(--c) * 0.48); }
+    table.hs td.rel svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    table.hs td.op { font-size: calc(var(--c) * 0.7); }
+
+    /* ひき算：1のくらいの 式（10 − ひく数 ＋ ひかれる数） */
+    .f1 { margin-top: 5mm; border: 0.4mm dashed #94a3b8; border-radius: 2mm; padding: 1.2mm 1.5mm 2mm; }
+    .f1 .lab { font-size: 4mm; color: #475569; margin-bottom: 1mm; }
+    .f1 .row { display: flex; align-items: center; gap: 0.7mm; font-size: 6mm; white-space: nowrap; }
+    .f1 .row span.b { display: inline-flex; width: 8.5mm; height: 9.5mm; border: 0.4mm solid #64748b; border-radius: 1mm; align-items: center; justify-content: center; }
+
+    /* 九九 */
+    .kk { display: flex; flex-direction: column; gap: 3.6mm; }
+    .kk div { display: flex; align-items: center; justify-content: center; gap: 2.5mm; font-size: 8.5mm; }
+    .kk span.b { display: inline-flex; width: 19mm; height: 12.5mm; border: 0.4mm solid #64748b; border-radius: 1mm; align-items: center; justify-content: center; }
+
+    /* 分数 */
+    .fr { display: flex; align-items: center; gap: 5mm; }
+    .fr svg { width: 38mm; height: 38mm; }
+    .frac { display: flex; flex-direction: column; align-items: center; gap: 1.5mm; }
+    .frac span { display: flex; width: 14mm; height: 14mm; border: 0.4mm solid #64748b; border-radius: 1mm; align-items: center; justify-content: center; font-size: 10mm; }
+    .frac i { display: block; width: 18mm; border-top: 0.8mm solid #1f2937; }
+
+    /* 文章問題 */
+    .wp { width: 100%; align-self: stretch; display: flex; flex-direction: column; height: 100%; }
+    .wp .txt { font-size: 5.3mm; line-height: 1.75; margin-top: 1mm; }
+    .wp .sp { flex: 1; }
+    .wp .lab { font-size: 4.6mm; margin: 2mm 0 1mm; }
+    .wp .siki { border: 0.4mm solid #64748b; border-radius: 1mm; height: 14mm; display: flex; align-items: center; justify-content: center; font-size: 7mm; }
+    .wp .kot { display: flex; align-items: flex-end; justify-content: flex-end; gap: 2mm; font-size: 6mm; }
+    .wp .kot span { display: flex; width: 26mm; height: 14mm; border: 0.4mm solid #64748b; border-radius: 1mm; align-items: center; justify-content: center; font-size: 8mm; }
+
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      #sheets { padding: 0; zoom: 1 !important; }
+      .sheet { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
+      .sheet:last-child { page-break-after: auto; break-after: auto; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="panel no-print">
+    <h1>さんすうの まとめテスト（B4 よこ・10もん）</h1>
+    <p class="lead">子どもに合わせて、1問ずつ はんいを えらびます。「いんさつ・PDFに ほぞん」を押すと、印刷の画面が出ます。</p>
+    <div class="cfg" id="cfg"></div>
+    <div class="bar">
+      <label>なまえ（空でも よい）<input type="text" id="nameIn" maxlength="20"></label>
+      <label><input type="checkbox" id="memoChk" checked>ほじょの わく（メモの 数字を 入れる わく）を つける</label>
+      <label><input type="checkbox" id="keyChk" checked>こたえの ページも つける</label>
+    </div>
+    <div class="bar">
+      <button class="big" id="newBtn">🔄 あたらしい もんだい</button>
+      <button class="big" id="printBtn">🖨 いんさつ・PDFに ほぞん</button>
+    </div>
+    <p class="note">印刷の画面では、用紙を「B4」、向きを「横」、余白を「なし」、倍率を「100」にします。PDF にするときは、送信先で「PDF に保存」を選びます。</p>
+  </div>
+  <div id="sheets"></div>
+
+  <script>
+  // ---------- せってい ----------
+  const KEY = 'sansutest_v1';
+  const ADD = [['n', 'くりあがり なし'], ['c', 'くりあがり あり']];
+  const SUB = [['n', 'くりさがり なし'], ['c', 'くりさがり あり']];
+  const KK = [['lo', '2・3・4・5の だん'], ['hi', '6・7・8・9の だん'], ['all', '1〜9の だん ぜんぶ']];
+  const MUL = [['1', 'Lv1 2けた×1けた くりあがり なし'], ['2', 'Lv2 1のくらいで くりあがる'], ['3', 'Lv3 こたえが 3けた'], ['4', 'Lv4 くりあがって 0に なる'], ['5', 'Lv5 ×10・×何十'], ['6', 'Lv6 ×11〜19'], ['7', 'Lv7 2けた×2けた']];
+  const FR = [['4', '分母 2〜4'], ['6', '分母 2〜6'], ['8', '分母 2〜8'], ['12', '分母 2〜12']];
+  const FK = [['any', '△/○（分子は いろいろ）'], ['unit', '1/○ だけ（分子は 1）']];
+  const WS = [['1', '20まで（くりあがり なし）'], ['2', 'くりあがり・くりさがり あり'], ['3', '2けた（こたえは 99まで）']];
+  const WT = [['any', 'おまかせ'], ['add', 'ふえる（たし算）'], ['sub', 'へる（ひき算）'], ['cmp', 'くらべる（ひき算）']];
+  // 10問の ならび。id は あとから かえない
+  const QS = [
+    { id: 'q1', kind: 'たし算の ひっ算', type: 'add', opts: ADD, def: 'n' },
+    { id: 'q2', kind: 'たし算の ひっ算', type: 'add', opts: ADD, def: 'c' },
+    { id: 'q3', kind: 'ひき算の ひっ算', type: 'sub', opts: SUB, def: 'n' },
+    { id: 'q4', kind: 'ひき算の ひっ算', type: 'sub', opts: SUB, def: 'c' },
+    { id: 'q5', kind: '九九', type: 'kk', opts: KK, def: 'lo' },
+    { id: 'q6', kind: '九九', type: 'kk', opts: KK, def: 'hi' },
+    { id: 'q7', kind: 'かけ算の ひっ算', type: 'mul', opts: MUL, def: '2' },
+    { id: 'q8', kind: 'かけ算の ひっ算', type: 'mul', opts: MUL, def: '3' },
+    { id: 'q9', kind: '分数', type: 'fr', opts: FR, def: '8', opts2: FK, def2: 'any' },
+    { id: 'q10', kind: '文章問題', type: 'wp', opts: WS, def: '2', opts2: WT, def2: 'any' },
+  ];
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { cfg = {}; }
+  const ok = (opts, v) => opts.some(o => o[0] === v);
+  QS.forEach(q => {
+    if (!ok(q.opts, cfg[q.id])) cfg[q.id] = q.def;
+    if (q.opts2 && !ok(q.opts2, cfg[q.id + 'b'])) cfg[q.id + 'b'] = q.def2;
+  });
+  if (typeof cfg.name !== 'string') cfg.name = '';
+  if (typeof cfg.key !== 'boolean') cfg.key = true;
+  if (typeof cfg.memo !== 'boolean') cfg.memo = true;
+  // PDF を 作る 道具などから、?q7=7&q10=3 のように はんいを 指定できる（保存は しない）
+  new URLSearchParams(location.search).forEach((v, k) => {
+    const q = QS.find(x => x.id === k || x.id + 'b' === k);
+    if (q && ok(k === q.id ? q.opts : q.opts2, v)) cfg[k] = v;
+    if (k === 'memo') cfg.memo = v !== '0';
+  });
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+
+  // ---------- もんだいを つくる ----------
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[ri(0, arr.length - 1)];
+  function until(make, test) { for (let i = 0; i < 5000; i++) { const v = make(); if (test(v)) return v; } return make(); }
+  const used = new Set();
+  function fresh(make, test, keyOf) {
+    const v = until(make, x => test(x) && !used.has(keyOf(x)));
+    used.add(keyOf(v));
+    return v;
+  }
+  const GEN = {
+    add(k) {
+      const [a, b] = fresh(() => [ri(10, 89), ri(10, 89)], ([a, b]) => {
+        const o = a % 10 + b % 10, t = Math.floor(a / 10) + Math.floor(b / 10);
+        return k === 'n' ? (o < 10 && o > 0 && t < 10) : (o >= 10 && a + b <= 99);
+      }, v => 'a' + v);
+      return { a, b };
+    },
+    sub(k) {
+      const [a, b] = fresh(() => [ri(20, 99), ri(10, 89)], ([a, b]) => {
+        if (a <= b) return false;
+        return k === 'n' ? (a % 10 >= b % 10 && b % 10 > 0) : (a % 10 < b % 10);
+      }, v => 's' + v);
+      return { a, b };
+    },
+    kk(k) {
+      const dans = k === 'lo' ? [2, 3, 4, 5] : k === 'hi' ? [6, 7, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const list = [];
+      for (let i = 0; i < 5; i++) list.push(fresh(() => [pick(dans), ri(2, 9)], () => true, v => 'k' + v));
+      return { list };
+    },
+    mul(k) {
+      const lv = +k;
+      const [a, b] = fresh(() => {
+        if (lv <= 4) return [ri(11, 99), ri(2, 9)];
+        if (lv === 5) return [ri(12, 49), pick([10, 10, 20, 30, 40])];
+        if (lv === 6) return [ri(12, 69), ri(11, 19)];
+        return [ri(12, 99), ri(21, 99)];
+      }, ([a, b]) => {
+        if (a % 10 === 0) return false;
+        if (lv >= 5) return lv !== 7 || b % 10 !== 0;
+        const p0 = (a % 10) * b, c = Math.floor(p0 / 10), p1 = Math.floor(a / 10) * b + c;
+        const z0 = c > 0 && p1 % 10 === 0;
+        if (lv === 1) return c === 0 && p1 < 10;
+        if (lv === 2) return c > 0 && p1 < 10;
+        if (lv === 3) return p1 >= 10 && !z0;
+        return z0;
+      }, v => 'm' + v);
+      return { a, b };
+    },
+    fr(k, kind) {
+      const dens = { 4: [2, 3, 4], 6: [2, 3, 4, 5, 6], 8: [2, 3, 4, 5, 6, 8], 12: [2, 3, 4, 5, 6, 8, 10, 12] }[k];
+      const n = pick(dens);
+      return { n, k: kind === 'unit' ? 1 : ri(1, n - 1) };
+    },
+    wp(size, type) {
+      const t = type === 'any' ? pick(['add', 'sub', 'cmp']) : type;
+      let a, b;
+      if (t === 'add') {
+        [a, b] = until(() => size === '3' ? [ri(11, 79), ri(11, 79)] : size === '2' ? [ri(3, 9), ri(3, 9)] : [ri(2, 15), ri(2, 7)],
+          ([a, b]) => size === '3' ? a + b <= 99 : size === '2' ? a + b >= 11 : (a % 10 + b < 10 && a + b <= 19));
+      } else {
+        [a, b] = until(() => size === '3' ? [ri(25, 99), ri(11, 79)] : size === '2' ? [ri(11, 18), ri(3, 9)] : [ri(4, 19), ri(2, 7)],
+          ([a, b]) => size === '3' ? a - b >= 5 : size === '2' ? (b > a % 10 && a - b >= 2) : (a < 10 ? a - b >= 1 : a % 10 >= b));
+      }
+      const T = {
+        add: [
+          ['こ', `あめが ${a}こ あります。${b}こ もらうと、ぜんぶで なんこに なりますか。`],
+          ['ほん', `えんぴつが ${a}ほん あります。${b}ほん ふえると、ぜんぶで なんぼんに なりますか。`],
+          ['まい', `あかい おりがみが ${a}まい、あおい おりがみが ${b}まい あります。あわせて なんまい ですか。`],
+        ],
+        sub: [
+          ['まい', `クッキーが ${a}まい あります。${b}まい たべると、のこりは なんまい ですか。`],
+          ['まい', `おりがみが ${a}まい あります。${b}まい つかうと、のこりは なんまい ですか。`],
+          ['こ', `ふうせんが ${a}こ あります。${b}こ へると、のこりは なんこ ですか。`],
+        ],
+        cmp: [
+          ['こ', `りんごが ${a}こ、みかんが ${b}こ あります。ちがいは なんこ ですか。`],
+          ['こ', `あかい ほしが ${a}こ、あおい ほしが ${b}こ あります。ちがいは なんこ ですか。`],
+        ],
+      }[t];
+      const [unit, text] = pick(T);
+      return { a, b, plus: t === 'add', unit, text };
+    },
+  };
+  let probs = [];
+  function generate() {
+    used.clear();
+    probs = QS.map(q => GEN[q.type](cfg[q.id], cfg[q.id + 'b']));
+  }
+
+  // ---------- 用紙を かく ----------
+  const NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // ひっ算。rows = こたえの だん（{s:文字, shift:左へ ずらす数}）。lineAfter = その だんの 下に 線
+  function hissan(a, b, op, cols, rows, key, cell, memo) {
+    const W = cols + 1;
+    const A1 = Math.floor(a / 10) % 10, A0 = a % 10;
+    const plain = (s, opCh) => {
+      const d = String(s).split('');
+      let h = '<tr>';
+      for (let i = 0; i < W; i++) {
+        const di = i - (W - d.length);
+        if (i === 0 && opCh) { h += `<td class="op">${opCh}</td>`; continue; }
+        let cls = '', add = '';
+        if (di === d.length - 2 && memo === 'add' && opCh) {            // たす数の 十のくらいの 右下
+          cls = ' class="rel"'; add = `<i class="cm"><span class="ans">${key ? 1 : ''}</span></i>`;
+        }
+        if (di === d.length - 2 && memo === 'sub' && !opCh && key) {     // こたえ：ななめの 線
+          cls = ' class="rel"'; add = '<svg viewBox="0 0 10 10"><line x1="7.8" y1="1.2" x2="2.2" y2="9" stroke="#dc2626" stroke-width=".5" stroke-linecap="round"/></svg>';
+        }
+        h += `<td${cls}>${di >= 0 ? d[di] : ''}${add}</td>`;
+      }
+      return h + '</tr>';
+    };
+    // メモの だん。at = 右から 数えた ばしょ（0 = 1のくらい）ごとの 中身
+    const memoRow = at => {
+      let h = '<tr class="mr">';
+      for (let i = 0; i < W; i++) h += `<td>${at[W - 1 - i] ? `<div>${at[W - 1 - i]}</div>` : ''}</td>`;
+      return h + '</tr>';
+    };
+    const mb = (cls, v) => `<b class="${cls}"><span class="ans">${key ? v : ''}</span></b>`;
+    const line = `<tr class="line"><td colspan="${W}"></td></tr>`;
+    let h = `<table class="hs" style="--c:${cell}mm">`;
+    // ひき算：ひかれる数の 上に「1 へった かず」と「10」
+    if (memo === 'sub') h += memoRow({ 1: mb('one', A1 - 1), 0: mb('one', 10) });
+    h += plain(a) + plain(b, op) + line;
+    // かけ算：こたえの 十のくらいの 上に、左＝かけ算の こたえ、右＝くりあがり
+    if (memo === 'mul') { const c0 = Math.floor(A0 * b / 10); h += memoRow({ 1: mb('l', A1 * b) + mb('r', c0) }); }
+    rows.forEach((r, ri2) => {
+      const d = String(r.s).split('');
+      h += '<tr>';
+      for (let i = 0; i < W; i++) {
+        if (i === 0) { h += '<td></td>'; continue; }
+        const di = i - (W - (r.shift || 0) - d.length);
+        h += `<td class="box"><span class="ans">${key && di >= 0 && di < d.length ? d[di] : ''}</span></td>`;
+      }
+      h += '</tr>';
+      if (rows.length > 1 && ri2 === rows.length - 2) h += line;
+    });
+    return h + '</table>';
+  }
+  function fracSvg(n, k) {
+    const cx = 50, cy = 50, r = 46;
+    let h = '<svg viewBox="0 0 100 100">';
+    for (let i = 0; i < n; i++) {
+      const a0 = -Math.PI / 2 + i * 2 * Math.PI / n, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n;
+      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      h += `<path d="M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 0 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${i < k ? '#f59e0b' : '#fff'}" stroke="#1f2937" stroke-width="1.6" stroke-linejoin="round"/>`;
+    }
+    return h + '</svg>';
+  }
+  const A = (v, key) => `<span class="ans">${key ? v : ''}</span>`;
+  function body(q, p, key) {
+    if (q.type === 'add') return ['ひっさんで<br>けいさん しましょう。', hissan(p.a, p.b, '＋', 2, [{ s: p.a + p.b }], key, 13, cfg.memo && p.a % 10 + p.b % 10 >= 10 ? 'add' : null)];
+    if (q.type === 'sub') {
+      const m = cfg.memo && p.a % 10 < p.b % 10, b0 = p.b % 10, a0 = p.a % 10;
+      const bx = v => `<span class="b">${A(v, key)}</span>`;
+      const f1 = m ? `<div class="f1"><div class="lab">1のくらいの けいさん</div><div class="row"><span>10</span><span>−</span>${bx(b0)}<span>＋</span>${bx(a0)}<span>＝</span>${bx(10 - b0 + a0)}</div></div>` : '';
+      return ['ひっさんで<br>けいさん しましょう。', hissan(p.a, p.b, '−', 2, [{ s: p.a - p.b }], key, 13, m ? 'sub' : null) + f1];
+    }
+    if (q.type === 'kk') return ['かけざんを しましょう。', '<div class="kk">' + p.list.map(([x, y]) => `<div>${x} × ${y} ＝ <span class="b">${A(x * y, key)}</span></div>`).join('') + '</div>'];
+    if (q.type === 'mul') {
+      if (p.b < 10) return ['ひっさんで<br>けいさん しましょう。', hissan(p.a, p.b, '×', 3, [{ s: p.a * p.b }], key, 13, cfg.memo && (p.a % 10) * p.b >= 10 ? 'mul' : null)];
+      const b0 = p.b % 10, b1 = Math.floor(p.b / 10);
+      const r1 = b0 === 0 ? '00' : String(p.a * b0);
+      return ['ひっさんで<br>けいさん しましょう。', hissan(p.a, p.b, '×', 4, [{ s: r1 }, { s: p.a * b1, shift: 1 }, { s: p.a * p.b }], key, 10.5)];
+    }
+    if (q.type === 'fr') return ['いろの ところを<br>ぶんすうで かこう。',
+      `<div class="fr">${fracSvg(p.n, p.k)}<div class="frac"><span>${A(p.k, key)}</span><i></i><span>${A(p.n, key)}</span></div></div>`];
+    const c = p.plus ? p.a + p.b : p.a - p.b;
+    return ['しきと こたえを<br>かきましょう。',
+      `<div class="wp"><div class="txt">${esc(p.text)}</div><div class="sp"></div>` +
+      `<div class="lab">しき</div><div class="siki">${A(`${p.a} ${p.plus ? '＋' : '−'} ${p.b} ＝ ${c}`, key)}</div>` +
+      `<div class="lab">こたえ</div><div class="kot"><span>${A(c, key)}</span>${p.unit}</div></div>`];
+  }
+  function sheet(key) {
+    let h = `<div class="sheet"><div class="head"><div class="title">さんすうの まとめテスト</div>`;
+    if (key) h += '<div class="keytag">こたえ</div>';
+    h += `<div class="sp"></div><div class="date">　　がつ　　にち</div>` +
+      `<div class="name">なまえ<b>${key ? '' : esc(cfg.name)}</b></div>` +
+      `<div class="score">${key ? '' : '／100 てん'}</div></div><div class="grid">`;
+    QS.forEach((q, i) => {
+      const [t, b] = body(q, probs[i], key);
+      h += `<div class="q"><div class="qh"><div class="qn">${i + 1}</div><div class="qt">${t}</div></div><div class="qb">${b}</div></div>`;
+    });
+    return h + '</div></div>';
+  }
+  const sheetsEl = document.getElementById('sheets');
+  function fit() {
+    const w = 364 * 96 / 25.4 + 32;
+    sheetsEl.style.zoom = Math.min(1, (document.documentElement.clientWidth) / w);
+  }
+  function render() {
+    sheetsEl.innerHTML = sheet(false) + (cfg.key ? sheet(true) : '');
+    fit();
+  }
+
+  // ---------- 先生が えらぶ ところ ----------
+  const cfgEl = document.getElementById('cfg');
+  const sel = (id, opts) => `<select data-id="${id}">${opts.map(o => `<option value="${o[0]}"${cfg[id] === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
+  cfgEl.innerHTML = QS.map((q, i) => `<div class="row"><div class="no">${i + 1}</div><div class="kind">${q.kind}</div>${sel(q.id, q.opts)}${q.opts2 ? sel(q.id + 'b', q.opts2) : ''}</div>`).join('');
+  cfgEl.addEventListener('change', e => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    cfg[id] = e.target.value;
+    save(); generate(); render();
+  });
+  const nameIn = document.getElementById('nameIn'), keyChk = document.getElementById('keyChk');
+  nameIn.value = cfg.name; keyChk.checked = cfg.key;
+  nameIn.addEventListener('input', () => {
+    cfg.name = nameIn.value; save();
+    const b = sheetsEl.querySelector('.name b'); if (b) b.textContent = cfg.name;   // 画面を 作り直さない
+  });
+  keyChk.addEventListener('change', () => { cfg.key = keyChk.checked; save(); render(); });
+  const memoChk = document.getElementById('memoChk');
+  memoChk.checked = cfg.memo;
+  memoChk.addEventListener('change', () => { cfg.memo = memoChk.checked; save(); render(); });   // もんだいは かえない
+  document.getElementById('newBtn').onclick = () => { generate(); render(); };
+  document.getElementById('printBtn').onclick = () => window.print();
+  window.addEventListener('resize', fit);
+  generate(); render();
+  </script>
+</body>
+</html>
