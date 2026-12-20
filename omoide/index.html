@@ -169,7 +169,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.7';
+    const APP_VERSION = '1.8';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -199,20 +199,25 @@
           ex: ['すきな もようを えらべたのが うれしかったです。', 'じょうずに できて うれしかったです。'] },
         { id: 4, name: '「あそべるじゆうけんきゅうしつ」の たいけん', noun: 'あそべるじゆうけんきゅうしつの たいけん', did: ['たいけんを しました'], fun: ['たいけんを するの'],
           ex: ['くるまで レースを したのが たのしかったです。', 'ボールを ころがす コースを つくったのが たのしかったです。'] },
-        { id: 5, name: 'ちゅうしょく', noun: 'ちゅうしょく', did: ['おひるごはんを たべました'], fun: ['おひるごはんを たべるの'],
+        { id: 5, name: 'おべんとう', noun: 'おべんとう', did: ['おべんとうを たべました'], fun: ['おべんとうを たべるの'],
           ex: ['みんなで おべんとうを たべたのが たのしかったです。', 'おべんとうに おいしい からあげが はいっていて うれしかったです。'] },
-        { id: 6, name: '「きめつのやいば」の えいぞう', noun: '「きめつのやいば」の えいぞう', did: ['えいぞうを みました'], fun: ['えいぞうを みるの'],
+        { id: 6, name: '「きめつのやいば」の えいが', noun: '「きめつのやいば」の えいが', did: ['えいがを みました'], fun: ['えいがを みるの'],
           ex: ['「さびと」と 「たんじろう」が たたかっていたのが、たのしかったです。', 'おもしろい えいがが みられて たのしかったです。'] },
         { id: 7, name: 'アニメミュージアムの けんがく', noun: 'アニメミュージアムの けんがく', did: ['ミュージアムを けんがくしました'], fun: ['ミュージアムを みるの'],
           ex: ['アニメに こえを いれたのが おもしろかったです。', 'パラパラアニメを つくったのが たのしかったです。', 'アニメの ぬりえを したのが たのしかったです。'] },
       ],
       titles: ['たいけんがくしゅう', 'たのしかった たいけんがくしゅう'],
     };
+    /* まえの 版の はじめの ことば → いまの ことば（保存して ある 行事が はじめの ままなら、名前を そろえる） */
+    const OLD_WORDS = { 5: { 'ちゅうしょく': 'おべんとう', 'おひるごはんを たべました': 'おべんとうを たべました', 'おひるごはんを たべるの': 'おべんとうを たべるの' },
+      6: { '「きめつのやいば」の えいぞう': '「きめつのやいば」の えいが', 'えいぞうを みました': 'えいがを みました', 'えいぞうを みるの': 'えいがを みるの' } };
     function parseEvent(s) {
       try {
         const e = typeof s === 'string' ? JSON.parse(s) : s;
         if (e && Array.isArray(e.open) && e.open.length && Array.isArray(e.scenes) && e.scenes.length) {
           /* まえに 保存した 行事には れいの 文が ない。ばめんの 名前が はじめの ままなら、はじめの れいを 入れる */
+          e.scenes.forEach(sc => { const o = OLD_WORDS[sc.id]; if (!o) return; const fx = (v) => o[v] || v;
+            sc.name = fx(sc.name); sc.noun = fx(sc.noun); if (Array.isArray(sc.did)) sc.did = sc.did.map(fx); if (Array.isArray(sc.fun)) sc.fun = sc.fun.map(fx); });
           e.scenes.forEach(sc => { if (!Array.isArray(sc.ex)) { const d = DEF_EVENT.scenes.find(x => x.id === sc.id && x.name === sc.name); sc.ex = d ? d.ex.slice() : []; } });
           return e;
         }
