@@ -166,7 +166,7 @@
   </script>
   <script type="text/babel" data-presets="react">
     const { useState, useEffect, useRef } = React;
-    const APP_VERSION = '1.4';
+    const APP_VERSION = '1.5';
     const HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
     const LS = {
       get(k, d) { try { const v = localStorage.getItem('omoide_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -799,14 +799,14 @@
         const setWNow = (patch) => save(p => { const ww = Object.assign({}, p.w); ww[sc.id] = Object.assign({}, ww[sc.id], patch); return { w: ww, custom: null }; });
         const feel = w.feel || '';
         const key = wp === 1 ? 'did' : 'fun', own = !!(sub && sub.own === sc.id + ':' + wp);
-        const val = wp === 1 ? w.did : w.fun, done = wp === 0 ? !!feel : !!strip(val);
+        const val = wp === 1 ? w.did : w.fun, done = wp === 0 ? !!feel : wp === 1 ? true : !!strip(val);   /* 「なにを した」の 文は、なくても すすめる */
         const back = () => { if (own) { setSub(null); return; } if (wp > 0) go('write', { wp: wp - 1 }); else if (wi > 0) go('write', { wi: wi - 1, wp: 2 }); else go('pick'); };
         const next = () => { if (wp < 2) go('write', { wp: wp + 1 }); else if (wi < picks.length - 1) go('write', { wi: wi + 1, wp: 0 }); else go('read'); };
         const lead = leadOf(P, EV, wi, feel || '［　　　］');
         const wphs = byScene(sc.id), wpic = wphs.find(p => p.id === (P.pk || {})[sc.id]) || wphs[0];   /* えらんだ ときに 見ていた しゃしん */
         const bl = (on, v, ph) => <span className={'blank' + (on ? ' on' : v ? ' fill' : '')}>{v || ph || ''}</span>;
         const startOwn = () => { Sound.tap(); const f = () => { setSub({ own: sc.id + ':' + wp }); const cards = wp === 1 ? sc.did : sc.fun; if ((cards || []).indexOf(val) >= 0) setWNow(wp === 1 ? { did: '', didOwn: true } : { fun: '', funOwn: true }); }; guard(f); };
-        const say = wp === 0 ? '「' + sc.noun + '」は、どっちの きもちかな？' : wp === 1 ? 'なにを したかな？ カードを えらぶか、じぶんで かいてね' : 'なにが ' + feel + 'かな？ カードを えらぶか、じぶんで かいてね';
+        const say = wp === 0 ? '「' + sc.noun + '」は、どっちの きもちかな？' : wp === 1 ? 'なにを したかな？ かかなくても いいよ。かく ときは、カードを えらぶか、じぶんで かいてね' : 'なにが ' + feel + 'かな？ カードを えらぶか、じぶんで かいてね';
         return wrap(<>
           {head(own ? (wp === 1 ? 'なにを したか、かいてね' : 'なにが ' + feel + 'か、かいてね') : say)}
           <div className={own ? '' : 'wrow'} style={own ? { display: 'flex', flexDirection: 'column', gap: '.5rem', flex: 1, minHeight: 0 } : null}>
@@ -816,7 +816,7 @@
             {own && wpic && <div className="wph small"><Photo id={wpic.id} alt={sc.name} /></div>}
             <div className="strip" style={own ? { fontSize: '1.2rem', lineHeight: 1.9, padding: '.3rem .8rem', flex: 1, minWidth: 0 } : null}>
               <div>{picks.length > 1 && <b style={{ color: '#9B2C28' }}>{wi + 1}つめ　</b>}<Rb t={lead} /></div>
-              {wp >= 1 && <div>{bl(wp === 1, strip(w.did), 'なにを した')}。</div>}
+              {(wp === 1 || (wp >= 2 && strip(w.did))) && <div>{bl(wp === 1, strip(w.did), 'なにを した')}。</div>}
               {wp >= 2 && <div>{bl(wp === 2, strip(w.fun), 'なにが')}が {feel}です。</div>}
             </div>
             </div>
@@ -829,7 +829,7 @@
               onChange={v => setWNow(wp === 1 ? { did: v, didOwn: true } : { fun: v, funOwn: true })} />}
           </div>
           </div>
-          {own ? nav(back, () => setSub(null), !!strip(val), 'できた') : nav(back, next, done)}
+          {own ? nav(back, () => setSub(null), wp === 1 || !!strip(val), 'できた') : nav(back, next, done)}
         </>);
       }
 
