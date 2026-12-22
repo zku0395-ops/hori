@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>まいつきの カレンダーづくり（わくを つくる）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#22313f; --line:#c9d6e2; --main:#2f7dd1; --main-d:#1f5fa6; --bg:#f3f7fb; --on:#e3f0ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body { font-family:"BIZ UDPGothic","Meiryo",sans-serif; color:var(--ink); background:var(--bg); font-size:18px; line-height:1.6; }
+  header { background:#fff; border-bottom:3px solid var(--line); padding:10px 20px; }
+  header h1 { margin:0; font-size:26px; }
+  header p { margin:2px 0 0; font-size:16px; color:#52616f; }
+  main { display:flex; gap:20px; padding:16px 20px 40px; align-items:flex-start; }
+  #panel { flex:0 0 470px; max-width:470px; }
+  #view { flex:1 1 auto; min-width:300px; position:sticky; top:10px; text-align:center; }
+  section.box { background:#fff; border:2px solid var(--line); border-radius:14px; padding:12px 16px 14px; margin-bottom:14px; }
+  section.box h2 { margin:0 0 8px; font-size:20px; }
+  section.box h2 small { font-weight:400; font-size:15px; color:#52616f; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  select, input[type=text] { font:inherit; font-size:20px; padding:8px 10px; border:2px solid #9fb2c4; border-radius:10px; background:#fff; color:var(--ink); }
+  .seg { display:flex; flex-wrap:wrap; gap:8px; }
+  .seg button { font:inherit; font-size:18px; padding:10px 14px; border:2px solid #9fb2c4; border-bottom-width:5px; border-radius:12px; background:#fff; color:var(--ink); cursor:pointer; text-align:left; }
+  .seg button:active { transform:translateY(3px); border-bottom-width:2px; margin-bottom:3px; }
+  .seg button.on { background:var(--on); border-color:var(--main); font-weight:700; }
+  .seg.col { flex-direction:column; }
+  .seg.col button { width:100%; }
+  .seg button small { display:block; font-weight:400; font-size:14px; color:#52616f; }
+  .sub { margin-top:10px; }
+  .sub > .lab { font-weight:700; font-size:17px; margin-bottom:4px; }
+  .note { font-size:15px; color:#52616f; margin:6px 0 0; }
+  .warn { font-size:16px; color:#a34a00; background:#fff4e3; border-radius:8px; padding:6px 10px; margin-top:8px; }
+  .hide { display:none !important; }
+  label.chk { display:flex; align-items:center; gap:10px; font-size:19px; padding:6px 0; cursor:pointer; }
+  label.chk input { width:26px; height:26px; }
+  #pics { display:flex; gap:8px; flex-wrap:wrap; }
+  #pics button { min-width:84px; }
+  #adjBox { margin-top:14px; }
+  #adjSel { display:flex; gap:8px; margin-bottom:8px; }
+  #adjSel button { width:72px; height:72px; padding:4px; border:3px solid #9fb2c4; border-radius:12px; background:#fff; cursor:pointer; }
+  #adjSel button.on { border-color:var(--main); background:var(--on); }
+  #adjSel img { max-width:100%; max-height:100%; display:block; margin:0 auto; }
+  #adjPad { display:flex; flex-wrap:wrap; gap:8px; }
+  #adjPad button { min-width:56px; min-height:52px; padding:6px 14px; border:2px solid var(--main); border-bottom-width:5px; border-radius:12px; background:#fff; color:var(--main); font:inherit; font-size:20px; font-weight:700; cursor:pointer; }
+  #adjPad button:active { transform:translateY(3px); border-bottom-width:2px; }
+  #adjPad button.sub2 { font-size:16px; font-weight:400; border-color:#9fb2c4; color:#33414e; }
+  #pics button { flex:1 1 0; padding:6px; border:3px solid #9fb2c4; border-radius:12px; background:#fff; cursor:pointer; font:inherit; font-size:15px; color:#52616f; min-height:110px; }
+  #pics button { position:relative; }
+  #pics button.on { border-color:var(--main); background:var(--on); }
+  #pics button.on::after { content:'✓'; position:absolute; top:4px; right:4px; width:28px; height:28px; line-height:28px; border-radius:50%; background:var(--main); color:#fff; font-size:20px; font-weight:700; text-align:center; }
+  #pics img { max-width:100%; max-height:90px; display:block; margin:0 auto; }
+  #evList .ev { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  #evList select { flex:0 0 96px; }
+  #evList input { flex:1 1 auto; min-width:0; }
+  button.plain { font:inherit; font-size:17px; padding:8px 12px; border:2px solid #9fb2c4; border-bottom-width:4px; border-radius:10px; background:#fff; color:var(--ink); cursor:pointer; }
+  button.go { font:inherit; font-size:21px; font-weight:700; padding:12px 16px; border:0; border-bottom:6px solid var(--main-d); border-radius:14px; background:var(--main); color:#fff; cursor:pointer; width:100%; margin-bottom:10px; }
+  button.go.sub2 { background:#fff; color:var(--main-d); border:2px solid var(--main); border-bottom-width:6px; }
+  button.go:active { transform:translateY(3px); border-bottom-width:3px; margin-bottom:13px; }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { min-height:1.7em; font-size:18px; font-weight:700; color:var(--main-d); }
+  #pvWrap { display:inline-block; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,.25); line-height:0; }
+  #pv { width:auto; height:calc(100vh - 150px); min-height:420px; max-width:100%; }
+  #pvCap { font-size:17px; margin:0 0 6px; font-weight:700; }
+  #printArea { display:none; }
+  @media (max-width: 900px) { main { flex-direction:column; } #panel { flex-basis:auto; max-width:none; width:100%; } #view { position:static; width:100%; } #pv { height:auto; width:100%; } }
+  @page { size: 257mm 364mm; margin: 0; }
+  @media print {
+    header, main { display:none !important; }
+    body { background:#fff; }
+    #printArea { display:block; }
+    #printArea img { display:block; width:257mm; height:364mm; page-break-after:always; break-after:page; }
+    #printArea img:last-child { page-break-after:auto; break-after:auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🗓️ まいつきの カレンダーづくり</h1>
+  <p>先生用：カレンダーの わくを つくって、印刷・PDFで保存します（B4 たて）。</p>
+</header>
+<main>
+  <div id="panel">
+    <section class="box">
+      <h2>１　いつの カレンダー？</h2>
+      <div class="row">
+        <select id="selYear" aria-label="西暦"></select>
+        <select id="selMonth" aria-label="月"></select>
+      </div>
+      <p class="note" id="weeksNote"></p>
+    </section>
+
+    <section class="box">
+      <h2>２　わくの しゅるい</h2>
+      <div class="seg col" id="segFrame">
+        <button data-v="1">① 書きこむ わく<small>月・曜日・日にちを 自分で書く</small></button>
+        <button data-v="2">② なぞる わく<small>月・曜日・日にちを なぞる</small></button>
+        <button data-v="3">③ 絵つきの なぞる わく<small>上の絵に シールをはる・色をぬる</small></button>
+      </div>
+      <div id="traceOpts">
+        <div class="sub"><div class="lab">曜日の文字</div>
+          <div class="seg" id="segYobi"><button data-v="kana">ひらがな（にち・げつ）</button><button data-v="kanji">漢字（日・月）</button></div>
+        </div>
+        <div class="sub"><div class="lab">なぞる文字</div>
+          <div class="seg" id="segTrace"><button data-v="nuki">白ぬき（黒いふち）</button><button data-v="gray">うすい灰色</button></div>
+        </div>
+      </div>
+      <p class="note" id="fontNote"></p>
+      <div id="picOpts" class="sub">
+        <div class="lab">絵を えらぶ（<span id="picMonth"></span>月）</div>
+        <p class="note" style="margin:0 0 8px">3つまで えらべます。押すと入り、もう一度押すと はずれます。大きさは 自動で合わせます。</p>
+        <div id="pics"></div>
+        <div id="picMsg" class="warn hide"></div>
+        <div id="picWarn" class="warn hide"></div>
+        <div id="adjBox">
+          <div class="lab">絵の 場所と 大きさを 直す</div>
+          <p class="note" style="margin:0 0 8px">見本の絵を、指や マウスで 動かせます。下のボタンでも 直せます。直す絵を えらんでから 押します。</p>
+          <div id="adjSel"></div>
+          <div id="adjPad">
+            <button type="button" data-a="l" aria-label="左へ">◀</button><button type="button" data-a="u" aria-label="上へ">▲</button><button type="button" data-a="d" aria-label="下へ">▼</button><button type="button" data-a="r" aria-label="右へ">▶</button>
+            <button type="button" data-a="big">＋ 大きく</button><button type="button" data-a="small">− 小さく</button>
+            <button type="button" data-a="reset" class="sub2">この絵を もとに もどす</button><button type="button" data-a="resetAll" class="sub2">ぜんぶ もとに もどす</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>３　祝日・予定 <small>（出す・出さないを えらべます）</small></h2>
+      <label class="chk"><input type="checkbox" id="chkHol"> 祝日の名前を 出す</label>
+      <label class="chk"><input type="checkbox" id="chkEv"> 予定を 出す（なぞる文字）</label>
+      <div id="evBox">
+        <div class="lab" style="font-weight:700;font-size:17px;margin:6px 0 4px"><span id="evMonth"></span>の 予定</div>
+        <div id="evList"></div>
+        <button class="plain" id="btnAddEv">＋ 予定を たす</button>
+        <p class="note">短いことばで入れます（例：えんそく）。この端末のブラウザの中に のこります。</p>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>４　印刷・保存</h2>
+      <button class="go" id="btnPrint">🖨 この月を 印刷する</button>
+      <button class="go" id="btnPdf">📄 この月を PDFで 保存する</button>
+      <button class="go sub2" id="btnYear">📚 1年分を PDFで 保存する<br><small id="yearRange" style="font-weight:400;font-size:16px"></small></button>
+      <div id="status" role="status" aria-live="polite"></div>
+      <p class="note">印刷するときは、用紙を「B4」、余白を「なし」、倍率を「100」にします。</p>
+    </section>
+  </div>
+
+  <div id="view">
+    <p id="pvCap"></p>
+    <div id="pvWrap"><canvas id="pv" width="1028" height="1456"></canvas></div>
+  </div>
+</main>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+/* ===== きほんの 数字 ===== */
+var PAGE_W = 257, PAGE_H = 364;            // B4 たて（mm）
+var PICS_PER_MONTH = 5, PICS_MAX = 3;   // 1か月に 5つの絵。1まいに 入れられるのは 3つまで
+// 字：UD デジタル 教科書体（Windows に入っている字）。無いパソコンでは、にた字（ウェブの字）で出します。
+// 名前は Windows の版でちがいます（新しい版は「…NK」に ふつう・太字、古い版は「…NK-R」「…NK-B」）。
+var UD_NAMES = ['UD デジタル 教科書体 NK', 'UD Digi Kyokasho NK', 'UD デジタル 教科書体 NK-R', 'UD Digi Kyokasho NK-R'];
+function hasLocalFont(name) {
+  try {
+    var cx = document.createElement('canvas').getContext('2d'), t = 'あいう123月';
+    cx.font = '40px monospace'; var a = cx.measureText(t).width;
+    cx.font = '40px serif'; var b = cx.measureText(t).width;
+    cx.font = '40px "' + name + '", monospace'; var a2 = cx.measureText(t).width;
+    cx.font = '40px "' + name + '", serif'; var b2 = cx.measureText(t).width;
+    return a2 === b2 && (a2 !== a || b2 !== b);
+  } catch (e) { return false; }
+}
+function pickFont(list) { for (var i = 0; i < list.length; i++) if (hasLocalFont(list[i])) return list[i]; return ''; }
+var UD_R_NAME = pickFont(UD_NAMES);
+var HAS_UD = !!UD_R_NAME;
+var UD_OLD = /-R$/.test(UD_R_NAME);
+var UD_B_NAME = UD_OLD ? UD_R_NAME.replace(/-R$/, '-B') : UD_R_NAME;
+function fontKyo(size)  { return HAS_UD ? '400 ' + size + 'px "' + UD_R_NAME + '"' : '600 ' + size + 'px "Klee One","BIZ UDPGothic",sans-serif'; }               // 黒い字・うすい灰色
+function fontNuki(size) { return (HAS_UD ? (UD_OLD ? '400 ' : '700 ') + size + 'px "' + UD_B_NAME + '"' : '800 ' + size + 'px "M PLUS Rounded 1c","BIZ UDPGothic",sans-serif'); }  // 白ぬき
+var YOBI_KANJI = ['日','月','火','水','木','金','土'];
+var YOBI_KANA  = ['にち','げつ','か','すい','もく','きん','ど'];
+var HOL_KANA = {
+  '元日':'がんじつ', '成人の日':'せいじんの ひ', '建国記念の日':'けんこくきねんの ひ', '天皇誕生日':'てんのう たんじょうび',
+  '春分の日':'しゅんぶんの ひ', '昭和の日':'しょうわの ひ', '憲法記念日':'けんぽう きねんび', 'みどりの日':'みどりの ひ',
+  'こどもの日':'こどもの ひ', '海の日':'うみの ひ', '山の日':'やまの ひ', '敬老の日':'けいろうの ひ',
+  '秋分の日':'しゅうぶんの ひ', 'スポーツの日':'スポーツの ひ', '文化の日':'ぶんかの ひ', '勤労感謝の日':'きんろう かんしゃの ひ',
+  '振替休日':'ふりかえ きゅうじつ', '国民の休日':'こくみんの きゅうじつ'
+};
+
+/* ===== 祝日（国民の祝日に関する法律の きまりから 計算） ===== */
+function holidaysOfYear(y) {
+  var h = {};
+  function key(m, d) { return m + '-' + d; }
+  function nthMonday(m, n) { var first = new Date(y, m - 1, 1).getDay(); return 1 + ((8 - first) % 7) + (n - 1) * 7; }
+  var shunbun = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  var shubun  = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  h[key(1, 1)] = '元日';
+  h[key(1, nthMonday(1, 2))] = '成人の日';
+  h[key(2, 11)] = '建国記念の日';
+  h[key(2, 23)] = '天皇誕生日';
+  h[key(3, shunbun)] = '春分の日';
+  h[key(4, 29)] = '昭和の日';
+  h[key(5, 3)] = '憲法記念日';
+  h[key(5, 4)] = 'みどりの日';
+  h[key(5, 5)] = 'こどもの日';
+  h[key(7, nthMonday(7, 3))] = '海の日';
+  h[key(8, 11)] = '山の日';
+  h[key(9, nthMonday(9, 3))] = '敬老の日';
+  h[key(9, shubun)] = '秋分の日';
+  h[key(10, nthMonday(10, 2))] = 'スポーツの日';
+  h[key(11, 3)] = '文化の日';
+  h[key(11, 23)] = '勤労感謝の日';
+  var base = Object.keys(h);
+  function kd(dt) { return (dt.getMonth() + 1) + '-' + dt.getDate(); }
+  // 振替休日：祝日が日曜日のとき、そのあとの いちばん近い 祝日でない日
+  base.forEach(function (k) {
+    var p = k.split('-'); var dt = new Date(y, +p[0] - 1, +p[1]);
+    if (dt.getDay() !== 0) return;
+    do { dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1); } while (h[kd(dt)]);
+    if (dt.getFullYear() === y) h[kd(dt)] = '振替休日';
+  });
+  // 国民の休日：前の日と次の日が 国民の祝日である日
+  base.forEach(function (k) {
+    var p = k.split('-'); var mid = new Date(y, +p[0] - 1, +p[1] + 1); var nxt = new Date(y, +p[0] - 1, +p[1] + 2);
+    if (base.indexOf(kd(nxt)) >= 0 && !h[kd(mid)] && mid.getDay() !== 0) h[kd(mid)] = '国民の休日';
+  });
+  return h;
+}
+
+/* ===== 設定と予定（この端末のブラウザの中に のこす） ===== */
+var LS_SET = 'calendar_settings_v1', LS_EV = 'calendar_events_v1';
+function loadJson(k, def) { try { var v = JSON.parse(localStorage.getItem(k)); return (v && typeof v === 'object') ? v : def; } catch (e) { return def; } }
+function saveJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+var now = new Date();
+var st = Object.assign({ year: now.getFullYear(), month: now.getMonth() + 1, frame: 2, yobi: 'kana', trace: 'nuki', pic: 1, showHol: false, showEv: false }, loadJson(LS_SET, {}));
+st.year = now.getFullYear(); st.month = now.getMonth() + 1;     // 開いたときは 今月から
+var events = loadJson(LS_EV, {});
+// 絵の 場所と 大きさの 直し。{ "12:1-2-3": { "2": { dx, dy, k } } }（月と えらんだ絵の 組み合わせごと。dx・dy は mm、k は 倍率）
+var LS_ADJ = 'calendar_picadj_v1';
+var picAdj = loadJson(LS_ADJ, {});
+function adjKey(m, pics) { return m + ':' + pics.join('-'); }
+function adjFor(m, pics) { return picAdj[adjKey(m, pics)] || {}; }
+function adjOf(m, pics, n) { var k = adjKey(m, pics); if (!picAdj[k]) picAdj[k] = {}; if (!picAdj[k][n]) picAdj[k][n] = { dx: 0, dy: 0, k: 1 }; return picAdj[k][n]; }
+function saveAdj() {
+  Object.keys(picAdj).forEach(function (k) {
+    Object.keys(picAdj[k]).forEach(function (n) { var a = picAdj[k][n]; if (!a.dx && !a.dy && a.k === 1) delete picAdj[k][n]; });
+    if (!Object.keys(picAdj[k]).length) delete picAdj[k];
+  });
+  saveJson(LS_ADJ, picAdj);
+}
+var selPic = null, lastRects = [];                                // { "2027-4-8": "えんそく" }
+// えらんだ絵（1〜3つ）。前の版の「pic」（1つだけ）が残っていたら、それを引きつぐ。
+st.pics = (Array.isArray(st.pics) ? st.pics : [st.pic]).map(Number).filter(function (n, i, a) { return n >= 1 && n <= PICS_PER_MONTH && a.indexOf(n) === i; }).sort().slice(0, PICS_MAX);
+if (!st.pics.length) st.pics = [1];
+function saveSettings() { saveJson(LS_SET, { frame: st.frame, yobi: st.yobi, trace: st.trace, pic: st.pics[0], pics: st.pics, showHol: st.showHol, showEv: st.showEv }); }
+function evKey(y, m, d) { return y + '-' + m + '-' + d; }
+function daysIn(y, m) { return new Date(y, m, 0).getDate(); }
+function weeksOf(y, m) { return Math.max(5, Math.ceil((new Date(y, m - 1, 1).getDay() + daysIn(y, m)) / 7)); }
+
+/* ===== 絵（images/月-番号.png） ===== */
+var imgCache = {};
+function picSrc(m, n) { return 'images/' + m + '-' + n + '.png'; }
+function loadPic(m, n) {
+  var src = picSrc(m, n);
+  if (!imgCache[src]) {
+    imgCache[src] = new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = src;
+    });
+  }
+  return imgCache[src];
+}
+
+/* ===== 字の読みこみ ===== */
+function ensureFonts(text) {
+  if (HAS_UD || !document.fonts || !document.fonts.load) return Promise.resolve();
+  var t = text || '0123456789月';
+  var wait = Promise.all([
+    document.fonts.load('800 20px "M PLUS Rounded 1c"', t),
+    document.fonts.load('600 20px "Klee One"', t)
+  ]).catch(function () {});
+  var timeout = new Promise(function (res) { setTimeout(res, 8000); });
+  return Promise.race([wait, timeout]);
+}
+
+/* ===== 1ページを かく（単位は mm） ===== */
+function pageSpec(o) {
+  var y = o.year, m = o.month;
+  var hol = o.showHol ? holidaysOfYear(y) : {};
+  var cells = {};
+  var any = false;
+  for (var d = 1; d <= daysIn(y, m); d++) {
+    var c = { hol: '', ev: '' };
+    if (o.showHol && hol[m + '-' + d]) c.hol = HOL_KANA[hol[m + '-' + d]] || '';
+    if (o.showEv) c.ev = String((o.events || {})[evKey(y, m, d)] || '').trim();
+    if (c.hol || c.ev) any = true;
+    cells[d] = c;
+  }
+  return { cells: cells, any: any };
+}
+function pageText(o) {
+  var s = '0123456789月なまえ' + YOBI_KANJI.join('') + YOBI_KANA.join('');
+  var sp = pageSpec(o);
+  Object.keys(sp.cells).forEach(function (d) { s += sp.cells[d].hol + sp.cells[d].ev; });
+  return s;
+}
+// 絵の まわりの 白い所を のぞいた はんい（もとの画像の px）。1回 はかったら おぼえておく。
+function picBox(im) {
+  if (im._box) return im._box;
+  var W = im.naturalWidth, H = im.naturalHeight, box = { x: 0, y: 0, w: W, h: H };
+  try {
+    var S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(im, 0, 0, S, S);
+    var d = x.getImageData(0, 0, S, S).data, x0 = S, x1 = -1, y0 = S, y1 = -1;
+    for (var py = 0; py < S; py++) for (var px = 0; px < S; px++) {
+      var i = (py * S + px) * 4;
+      if (d[i] + d[i + 1] + d[i + 2] < 600) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+    }
+    if (x1 >= x0 && y1 >= y0) {
+      var bx = Math.max(0, x0 - 1) * W / S, by = Math.max(0, y0 - 1) * H / S;
+      box = { x: bx, y: by, w: Math.min(S, x1 + 2) * W / S - bx, h: Math.min(S, y1 + 2) * H / S - by };
+    }
+  } catch (e) {}
+  return (im._box = box);
+}
+function drawPage(ctx, o, img) {
+  var y = o.year, m = o.month, frame = o.frame;
+  var weeks = weeksOf(y, m);
+  var L = 10, R = PAGE_W - 10, T = 10, GB = 342;       // 外わく
+  var cw = (R - L) / 7, rh = 29, hh = 22, k = rh / 32.5;   // rh：日にちの行の高さ　hh：曜日の行の高さ
+  var GT = GB - hh - rh * weeks;                         // 曜日の行の上
+  var sp = pageSpec(o);
+
+  ctx.save();
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+
+  function midY(text, cy) { var mt = ctx.measureText(text); return cy + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2; }
+  function setTraceFont(size) { ctx.font = (o.trace === 'gray' ? fontKyo(size) : fontNuki(size)); }
+  function fitTrace(text, maxW, size) { setTraceFont(size); var w = ctx.measureText(text).width; return w > maxW ? size * maxW / w : size; }
+  function trace(text, cx, cy, size, ref) {
+    setTraceFont(size);
+    var by = midY(ref || text, cy);
+    if (o.trace === 'gray') { ctx.fillStyle = '#b5b5b5'; ctx.fillText(text, cx, by); }
+    else {
+      ctx.strokeStyle = '#000'; ctx.lineWidth = size > 9 ? 1.2 : (size > 5 ? 0.6 : 0.45);
+      ctx.strokeText(text, cx, by); ctx.fillStyle = '#fff'; ctx.fillText(text, cx, by);
+    }
+  }
+  function black(text, cx, cy, size, ref) { ctx.font = fontKyo(size); ctx.fillStyle = '#000'; ctx.fillText(text, cx, midY(ref || text, cy)); }
+  function fitBlack(text, maxW, size) { ctx.font = fontKyo(size); var w = ctx.measureText(text).width; return w > maxW ? size * maxW / w : size; }
+
+  // 絵（③だけ）
+  // 絵は 1〜3つ。絵の まわりの 白い所を 切ってから、すき間なく ならべる。
+  // ならべ方（「○月」の右に1列／「○月」の下に1列／上と下の2だん）を ぜんぶ ためして、
+  // いちばん小さい絵が いちばん大きくなる ならべ方で かく。
+  var imgAll = (img && img.length !== undefined ? img : [img]), imgs = [], nums = [];
+  imgAll.forEach(function (im, i) { if (im) { imgs.push(im); nums.push((o.pics && o.pics[i]) || i + 1); } });
+  o._rects = [];
+  if (frame === 3 && imgs.length) {
+    var nI = imgs.length, gap = 5, best = null;
+    var bbs = imgs.map(picBox), asp = bbs.map(function (q) { return q.w / q.h; });
+    var topY = T + 4, botY = GT - 4, underY = T + 52;
+    var areaR = { x: 94, w: R - 4 - 94 }, areaF = { x: L + 4, w: R - L - 8 };
+    var rowH = function (ids, w) { var sa = 0; ids.forEach(function (i) { sa += asp[i]; }); return (w - gap * (ids.length - 1)) / sa; };
+    var consider = function (rows) {       // rows: [{ ids, area, y, h }]
+      var sc = Infinity;
+      rows.forEach(function (r) { if (r.h <= 0) sc = -1; r.ids.forEach(function (i) { sc = Math.min(sc, r.h * Math.sqrt(asp[i])); }); });
+      if (sc > 5 && (!best || sc > best.sc + 0.01)) best = { sc: sc, rows: rows };
+    };
+    var all = imgs.map(function (_, i) { return i; });
+    var h0 = Math.min(botY - topY, rowH(all, areaR.w));
+    consider([{ ids: all, area: areaR, y: topY + (botY - topY - h0) / 2, h: h0 }]);
+    if (nI > 1) {
+      var h1 = Math.min(botY - underY, rowH(all, areaF.w));
+      consider([{ ids: all, area: areaF, y: underY + (botY - underY - h1) / 2, h: h1 }]);
+      for (var cutI = 1; cutI < nI; cutI++) {
+        var ta = all.slice(0, cutI), ba = all.slice(cutI), tMax = rowH(ta, areaR.w), bMax = rowH(ba, areaF.w);
+        for (var th = 20; th <= tMax && th < botY - topY - gap - 20; th += 1) {
+          var by0 = Math.max(topY + th + gap, underY), bh = Math.min(botY - by0, bMax), rest = botY - by0 - bh;
+          consider([{ ids: ta, area: areaR, y: topY + rest / 3, h: th }, { ids: ba, area: areaF, y: by0 + rest * 2 / 3, h: bh }]);
+        }
+      }
+    }
+    if (best) best.rows.forEach(function (r) {
+      var rw = gap * (r.ids.length - 1); r.ids.forEach(function (i) { rw += r.h * asp[i]; });
+      var px = r.area.x + (r.area.w - rw) / 2;
+      r.ids.forEach(function (i) {
+        var q = bbs[i], dw = r.h * asp[i], dh = r.h, cx0 = px + dw / 2, cy0 = r.y + dh / 2;
+        px += dw + gap;
+        // 先生の 直し（場所・大きさ）。わくの 外へは 出さない。
+        var a = o.adj && o.adj[nums[i]];
+        if (a) {
+          var kk = Math.max(0.3, Math.min(a.k || 1, (R - L - 2) / dw, (GT - T - 2) / dh));
+          dw *= kk; dh *= kk;
+          var cx1 = Math.max(L + 1 + dw / 2, Math.min(R - 1 - dw / 2, cx0 + (a.dx || 0)));
+          var cy1 = Math.max(T + 1 + dh / 2, Math.min(GT - 1 - dh / 2, cy0 + (a.dy || 0)));
+          a.dx = cx1 - cx0; a.dy = cy1 - cy0; a.k = kk; cx0 = cx1; cy0 = cy1;
+        }
+        ctx.drawImage(imgs[i], q.x, q.y, q.w, q.h, cx0 - dw / 2, cy0 - dh / 2, dw, dh);
+        o._rects.push({ n: nums[i], x: cx0 - dw / 2, y: cy0 - dh / 2, w: dw, h: dh });
+      });
+    });
+  }
+
+  // 「○月」
+  var mcy = T + 30;
+  black('月', 73, mcy, 30, '月');
+  if (frame !== 1) { ctx.textAlign = 'right'; trace(String(m), 57, mcy, 30, '0'); ctx.textAlign = 'center'; }
+
+  // 見本だけ：いま 直している絵に 青い点線の わく
+  if (o.sel) o._rects.forEach(function (q) {
+    if (q.n !== o.sel) return;
+    ctx.save(); ctx.strokeStyle = '#1f6fd0'; ctx.lineWidth = 0.8; ctx.setLineDash([3, 2]);
+    ctx.strokeRect(q.x, q.y, q.w, q.h); ctx.restore();
+  });
+
+  // わくの線
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 0.35;
+  ctx.beginPath();
+  for (var i = 1; i < 7; i++) { ctx.moveTo(L + cw * i, GT); ctx.lineTo(L + cw * i, GB); }
+  for (var r = 1; r < weeks; r++) { ctx.moveTo(L, GT + hh + rh * r); ctx.lineTo(R, GT + hh + rh * r); }
+  ctx.moveTo(L, GT); ctx.lineTo(R, GT);
+  ctx.stroke();
+  ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(L, GT + hh); ctx.lineTo(R, GT + hh); ctx.stroke();
+  ctx.lineWidth = 0.6; ctx.strokeRect(L, T, R - L, GB - T);
+
+  // 曜日
+  if (frame !== 1) {
+    var names = o.yobi === 'kanji' ? YOBI_KANJI : YOBI_KANA;
+    for (var w = 0; w < 7; w++) {
+      var size = o.yobi === 'kanji' ? 16 : 13;
+      trace(names[w], L + cw * (w + 0.5), GT + hh / 2, size, o.yobi === 'kanji' ? '日' : 'に');
+    }
+  }
+
+  // 日にち・祝日・予定
+  var first = new Date(y, m - 1, 1).getDay();
+  var maxW = cw - 3;
+  function twoLines(text) {
+    var k = text.indexOf(' ');
+    if (k > 0) return [text.slice(0, k), text.slice(k + 1)];
+    var h = Math.ceil(text.length / 2); return [text.slice(0, h), text.slice(h)];
+  }
+  for (var d = 1; d <= daysIn(y, m); d++) {
+    var idx = first + d - 1, col = idx % 7, row = Math.floor(idx / 7);
+    var cx = L + cw * (col + 0.5), top = GT + hh + rh * row;
+    var c = sp.cells[d];
+    if (!sp.any) { if (frame !== 1) trace(String(d), cx, top + rh / 2, 17, '0'); continue; }
+    if (frame !== 1) trace(String(d), cx, top + 9.5 * k, 13, '0');
+    if (c.hol && c.ev) {
+      var hs = fitBlack(c.hol, maxW, 3.8); black(c.hol, cx, top + 19.3 * k, hs, 'あ');
+      var es = fitTrace(c.ev, maxW, 7.5);
+      if (es < 5 && c.ev.length > 3) { var p2 = twoLines(c.ev); var s2 = Math.min(fitTrace(p2[0], maxW, 5.2), fitTrace(p2[1], maxW, 5.2)); trace(p2[0], cx, top + 23.6 * k, s2, 'あ'); trace(p2[1], cx, top + 29 * k, s2, 'あ'); }
+      else trace(c.ev, cx, top + 26.3 * k, es, 'あ');
+    } else if (c.hol) {
+      if (fitBlack(c.hol, maxW, 5) < 5) { var ph = twoLines(c.hol); var sh = Math.min(fitBlack(ph[0], maxW, 5), fitBlack(ph[1], maxW, 5)); black(ph[0], cx, top + 21.2 * k, sh, 'あ'); black(ph[1], cx, top + 27.4 * k, sh, 'あ'); }
+      else black(c.hol, cx, top + 24.3 * k, 5, 'あ');
+    } else if (c.ev) {
+      var e1 = fitTrace(c.ev, maxW, 9);
+      if (e1 < 5.6 && c.ev.length > 3) { var pe = twoLines(c.ev); var se = Math.min(fitTrace(pe[0], maxW, 6.6), fitTrace(pe[1], maxW, 6.6)); trace(pe[0], cx, top + 20.8 * k, se, 'あ'); trace(pe[1], cx, top + 27.8 * k, se, 'あ'); }
+      else trace(c.ev, cx, top + 24.3 * k, e1, 'あ');
+    }
+  }
+
+  // なまえ
+  ctx.textAlign = 'left'; black('なまえ', 32, GB + 8.5, 9, 'あ');
+  ctx.restore();
+}
+
+/* ===== ページを 画像にする ===== */
+function optsFor(y, m) {
+  return { year: y, month: m, frame: st.frame, yobi: st.yobi, trace: st.trace, showHol: st.showHol, showEv: st.showEv, events: events, pics: st.pics.slice(), adj: adjFor(m, st.pics) };
+}
+function renderTo(canvas, o, pxPerMm) {
+  var picP = (o.frame === 3) ? Promise.all((o.pics || st.pics).map(function (n) { return loadPic(o.month, n); })) : Promise.resolve(null);
+  return Promise.all([picP, ensureFonts(pageText(o))]).then(function (rs) {
+    var w = Math.round(PAGE_W * pxPerMm), h = Math.round(PAGE_H * pxPerMm);
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(pxPerMm, 0, 0, pxPerMm, 0, 0);
+    drawPage(ctx, o, rs[0]);
+    return canvas;
+  });
+}
+var PRINT_PX = 300 / 25.4;   // 300dpi
+var workCanvas = null;
+function pageJpeg(o) {
+  if (!workCanvas) workCanvas = document.createElement('canvas');
+  return renderTo(workCanvas, o, PRINT_PX).then(function (cv) {
+    return { url: cv.toDataURL('image/jpeg', 0.95), w: cv.width, h: cv.height };
+  });
+}
+
+/* ===== PDF（画像を B4 の紙に 1まいずつ のせる） ===== */
+function dataUrlBytes(url) {
+  var bin = atob(url.slice(url.indexOf(',') + 1)); var a = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return a;
+}
+function buildPdf(pages) {
+  var enc = new TextEncoder(), parts = [], len = 0, offs = [];
+  function push(x) { var b = (typeof x === 'string') ? enc.encode(x) : x; parts.push(b); len += b.length; }
+  function begin(n) { offs[n] = len; push(n + ' 0 obj\n'); }
+  var PW = (PAGE_W / 25.4 * 72).toFixed(2), PH = (PAGE_H / 25.4 * 72).toFixed(2);
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  var kids = pages.map(function (_, i) { return (3 + i * 3) + ' 0 R'; }).join(' ');
+  begin(1); push('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  begin(2); push('<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>\nendobj\n');
+  pages.forEach(function (p, i) {
+    var n = 3 + i * 3, bytes = dataUrlBytes(p.url);
+    var content = 'q ' + PW + ' 0 0 ' + PH + ' 0 0 cm /Im0 Do Q';
+    begin(n); push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /XObject << /Im0 ' + (n + 2) + ' 0 R >> >> /Contents ' + (n + 1) + ' 0 R >>\nendobj\n');
+    begin(n + 1); push('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream\nendobj\n');
+    begin(n + 2); push('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + bytes.length + ' >>\nstream\n');
+    push(bytes); push('\nendstream\nendobj\n');
+  });
+  var total = 3 + pages.length * 3, xref = len;
+  var x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (var i = 1; i < total; i++) x += ('0000000000' + offs[i]).slice(-10) + ' 00000 n \n';
+  push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function download(blob, name) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+}
+function frameName() { return ['', '書きこむ', 'なぞる', '絵つき'][st.frame]; }
+
+/* ===== 画面 ===== */
+function $(id) { return document.getElementById(id); }
+var busy = false;
+function setStatus(t) { $('status').textContent = t || ''; }
+function setBusy(b) { busy = b; ['btnPrint', 'btnPdf', 'btnYear'].forEach(function (id) { $(id).disabled = b; }); }
+
+function fillSelects() {
+  var y0 = Math.min(now.getFullYear() - 1, st.year), ys = '';
+  for (var y = y0; y <= now.getFullYear() + 12; y++) ys += '<option value="' + y + '">' + y + '年</option>';
+  $('selYear').innerHTML = ys; $('selYear').value = st.year;
+  var ms = ''; for (var m = 1; m <= 12; m++) ms += '<option value="' + m + '">' + m + '月</option>';
+  $('selMonth').innerHTML = ms; $('selMonth').value = st.month;
+}
+function bindSeg(id, key, isNum) {
+  $(id).addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    st[key] = isNum ? +b.dataset.v : b.dataset.v; saveSettings(); refresh();
+  });
+}
+function paintSeg(id, val) { Array.prototype.forEach.call($(id).children, function (b) { b.classList.toggle('on', String(b.dataset.v) === String(val)); }); }
+
+function buildPics() {
+  var box = $('pics'); box.innerHTML = '';
+  var missing = 0, done = 0;
+  for (var n = 1; n <= PICS_PER_MONTH; n++) (function (n) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.v = n; b.textContent = 'よみこみちゅう';
+    b.addEventListener('click', function () {
+      var i = st.pics.indexOf(n);
+      var msg = '';
+      if (i < 0) { if (st.pics.length >= PICS_MAX) msg = PICS_MAX + 'つまでです。先に 1つ はずしてから、えらんでください。'; else st.pics.push(n); }
+      else if (st.pics.length > 1) st.pics.splice(i, 1);
+      else msg = 'さいごの 1つは はずせません。';   // さいごの1つは はずさない
+      $('picMsg').textContent = msg; $('picMsg').classList.toggle('hide', !msg);
+      if (msg) return;
+      st.pics.sort(); saveSettings(); refresh();
+    });
+    box.appendChild(b);
+    var m = st.month;
+    loadPic(m, n).then(function (im) {
+      if (m !== st.month) return;
+      b.textContent = '';
+      if (im) { var t = document.createElement('img'); t.src = im.src; t.alt = m + '月の絵 ' + n; b.appendChild(t); }
+      else { b.textContent = '絵 ' + n + '（まだ ありません）'; missing++; }
+      if (++done === PICS_PER_MONTH) {
+        $('picWarn').classList.toggle('hide', missing === 0);
+        $('picWarn').textContent = missing === PICS_PER_MONTH ? 'この月の絵は まだ入っていません。絵の場所は 空いたままで出ます。' : 'まだ入っていない絵があります。';
+      }
+    });
+  })(n);
+  Array.prototype.forEach.call(box.children, function (b) {
+    var on = st.pics.indexOf(+b.dataset.v) >= 0;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  buildAdj();
+}
+
+/* ===== 絵の 場所と 大きさを 直す ===== */
+function buildAdj() {
+  if (st.pics.indexOf(selPic) < 0) selPic = st.pics[0];
+  var box = $('adjSel'); box.innerHTML = '';
+  st.pics.forEach(function (n) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = n === selPic ? 'on' : '';
+    var t = document.createElement('img'); t.src = picSrc(st.month, n); t.alt = '絵 ' + n; b.appendChild(t);
+    b.addEventListener('click', function () { selPic = n; buildAdj(); drawPreview(); });
+    box.appendChild(b);
+  });
+}
+function adjAct(act) {
+  var m = st.month, STEP = 5;
+  if (act === 'resetAll') { delete picAdj[adjKey(m, st.pics)]; }
+  else {
+    var a = adjOf(m, st.pics, selPic);
+    if (act === 'l') a.dx -= STEP; else if (act === 'r') a.dx += STEP;
+    else if (act === 'u') a.dy -= STEP; else if (act === 'd') a.dy += STEP;
+    else if (act === 'big') a.k = Math.min(3, Math.round((a.k + 0.1) * 100) / 100);
+    else if (act === 'small') a.k = Math.max(0.3, Math.round((a.k - 0.1) * 100) / 100);
+    else if (act === 'reset') { a.dx = 0; a.dy = 0; a.k = 1; }
+  }
+  var seq0 = pvSeq + 1; drawPreview();
+  setTimeout(saveAdj, 400);   // かいたあと（わくの 中に おさめた 数字に なってから）保存する
+}
+function bindAdj() {
+  $('adjPad').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) adjAct(b.dataset.a); });
+  var pv = $('pv'), drag = null, raf = 0;
+  function mmAt(e) { var r = pv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * PAGE_W, y: (e.clientY - r.top) / r.height * PAGE_H }; }
+  function hit(p) { for (var i = lastRects.length - 1; i >= 0; i--) { var q = lastRects[i]; if (p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h) return q; } return null; }
+  // 絵の上を さわったときだけ、画面の スクロールを 止める（絵の外は 今までどおり スクロールできる）
+  pv.addEventListener('touchstart', function (e) { var t = e.touches[0]; if (st.frame === 3 && t && hit(mmAt(t))) e.preventDefault(); }, { passive: false });
+  pv.addEventListener('pointerdown', function (e) {
+    if (st.frame !== 3) return;
+    var p = mmAt(e), q = hit(p); if (!q) return;
+    e.preventDefault();
+    selPic = q.n; buildAdj();
+    var a = adjOf(st.month, st.pics, q.n);
+    drag = { id: e.pointerId, a: a, p: p, dx: a.dx, dy: a.dy };
+    try { pv.setPointerCapture(e.pointerId); } catch (err) {}
+    drawPreview();
+  });
+  pv.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) { if (st.frame === 3) pv.style.cursor = hit(mmAt(e)) ? 'grab' : ''; return; }
+    var p = mmAt(e); drag.a.dx = drag.dx + p.x - drag.p.x; drag.a.dy = drag.dy + p.y - drag.p.y;
+    if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawPreview(); });
+  });
+  function end(e) { if (!drag || e.pointerId !== drag.id) return; drag = null; drawPreview(); setTimeout(saveAdj, 400); }
+  pv.addEventListener('pointerup', end); pv.addEventListener('pointercancel', end);
+}
+
+function buildEvents() {
+  var list = $('evList'); list.innerHTML = '';
+  var y = st.year, m = st.month, n = daysIn(y, m);
+  for (var d = 1; d <= n; d++) { if (events[evKey(y, m, d)] !== undefined) list.appendChild(evRow(d, events[evKey(y, m, d)])); }
+}
+function evRow(day, text) {
+  var y = st.year, m = st.month;
+  var row = document.createElement('div'); row.className = 'ev';
+  var sel = document.createElement('select'); sel.setAttribute('aria-label', '日にち');
+  for (var d = 1; d <= daysIn(y, m); d++) { var op = document.createElement('option'); op.value = d; op.textContent = d + '日'; sel.appendChild(op); }
+  sel.value = day;
+  var inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 10; inp.placeholder = '例：えんそく'; inp.value = text || ''; inp.setAttribute('aria-label', '予定のことば');
+  var del = document.createElement('button'); del.type = 'button'; del.className = 'plain'; del.textContent = 'けす';
+  var cur = day;
+  sel.addEventListener('change', function () {
+    var nd = +sel.value;
+    if (events[evKey(y, m, nd)] !== undefined) { sel.value = cur; setStatus(nd + '日には もう予定があります。'); return; }
+    delete events[evKey(y, m, cur)]; cur = nd; events[evKey(y, m, cur)] = inp.value; saveJson(LS_EV, events); setStatus(''); drawPreviewSoon();
+  });
+  inp.addEventListener('input', function () { events[evKey(y, m, cur)] = inp.value; saveJson(LS_EV, events); drawPreviewSoon(); });
+  del.addEventListener('click', function () { delete events[evKey(y, m, cur)]; saveJson(LS_EV, events); row.remove(); drawPreviewSoon(); });
+  row.appendChild(sel); row.appendChild(inp); row.appendChild(del);
+  return row;
+}
+function addEvent() {
+  var y = st.year, m = st.month, n = daysIn(y, m), d = 1;
+  while (d <= n && events[evKey(y, m, d)] !== undefined) d++;
+  if (d > n) { setStatus('この月は、すべての日に予定が入っています。'); return; }
+  events[evKey(y, m, d)] = ''; saveJson(LS_EV, events);
+  var row = evRow(d, ''); $('evList').appendChild(row); row.querySelector('input').focus();
+}
+
+var pvTimer = null, pvSeq = 0;
+function drawPreviewSoon() { clearTimeout(pvTimer); pvTimer = setTimeout(drawPreview, 250); }
+function drawPreview() {
+  var seq = ++pvSeq, o = optsFor(st.year, st.month);
+  if (st.frame === 3) o.sel = selPic;
+  var tmp = document.createElement('canvas');
+  renderTo(tmp, o, 4).then(function () {
+    if (seq !== pvSeq) return;
+    var pv = $('pv'); pv.width = tmp.width; pv.height = tmp.height; pv.getContext('2d').drawImage(tmp, 0, 0);
+    lastRects = (st.frame === 3 && o._rects) || [];
+  });
+}
+function refresh() {
+  paintSeg('segFrame', st.frame); paintSeg('segYobi', st.yobi); paintSeg('segTrace', st.trace);
+  $('traceOpts').classList.toggle('hide', st.frame === 1 && !st.showEv);
+  $('segYobi').parentNode.classList.toggle('hide', st.frame === 1);
+  $('picOpts').classList.toggle('hide', st.frame !== 3);
+  $('picMonth').textContent = st.month; if (st.frame === 3) buildPics();
+  $('chkHol').checked = st.showHol; $('chkEv').checked = st.showEv;
+  $('evBox').classList.toggle('hide', !st.showEv);
+  $('evMonth').textContent = st.year + '年' + st.month + '月';
+  $('weeksNote').textContent = st.year + '年' + st.month + '月は、' + weeksOf(st.year, st.month) + '週の わくになります。';
+  $('yearRange').textContent = '（' + st.year + '年4月 〜 ' + (st.year + 1) + '年3月の 12まい）';
+  $('pvCap').textContent = '見本：' + st.year + '年' + st.month + '月（' + frameName() + '）';
+  drawPreview();
+}
+
+function doPrint() {
+  if (busy) return; setBusy(true); setStatus('印刷の じゅんびを しています…');
+  pageJpeg(optsFor(st.year, st.month)).then(function (p) {
+    var area = $('printArea'); area.innerHTML = '';
+    var im = new Image(); im.alt = '';
+    im.onload = function () { setStatus(''); setBusy(false); setTimeout(function () { window.print(); }, 50); };
+    im.src = p.url; area.appendChild(im);
+  }).catch(function () { setBusy(false); setStatus('うまく つくれませんでした。ページを 読みこみ直して、もう一度 ためしてください。'); });
+}
+function doPdf() {
+  if (busy) return; setBusy(true); setStatus('PDFを つくっています…');
+  pageJpeg(optsFor(st.year, st.month)).then(function (p) {
+    download(buildPdf([p]), 'カレンダー_' + st.year + '年' + st.month + '月_' + frameName() + '.pdf');
+    setStatus('PDFを 保存しました（ダウンロードの中に あります）。'); setBusy(false);
+  }).catch(function () { setBusy(false); setStatus('うまく つくれませんでした。ページを 読みこみ直して、もう一度 ためしてください。'); });
+}
+function doYear() {
+  if (busy) return; setBusy(true);
+  var y = st.year, list = [], pages = [];
+  for (var m = 4; m <= 12; m++) list.push([y, m]);
+  for (var m2 = 1; m2 <= 3; m2++) list.push([y + 1, m2]);
+  var i = 0;
+  function next() {
+    if (i >= list.length) {
+      download(buildPdf(pages), 'カレンダー_' + y + '年度_' + frameName() + '.pdf');
+      setStatus('1年分の PDFを 保存しました（ダウンロードの中に あります）。'); setBusy(false); return;
+    }
+    setStatus('PDFを つくっています… ' + (i + 1) + ' / ' + list.length);
+    pageJpeg(optsFor(list[i][0], list[i][1])).then(function (p) { pages.push(p); i++; setTimeout(next, 30); })
+      .catch(function () { setBusy(false); setStatus('うまく つくれませんでした。ページを 読みこみ直して、もう一度 ためしてください。'); });
+  }
+  next();
+}
+
+function init() {
+  fillSelects(); bindAdj();
+  $('selYear').addEventListener('change', function () { st.year = +this.value; buildEvents(); refresh(); });
+  $('selMonth').addEventListener('change', function () { st.month = +this.value; buildEvents(); refresh(); });
+  bindSeg('segFrame', 'frame', true); bindSeg('segYobi', 'yobi'); bindSeg('segTrace', 'trace');
+  $('chkHol').addEventListener('change', function () { st.showHol = this.checked; saveSettings(); refresh(); });
+  $('chkEv').addEventListener('change', function () { st.showEv = this.checked; saveSettings(); refresh(); });
+  $('btnAddEv').addEventListener('click', addEvent);
+  $('btnPrint').addEventListener('click', doPrint);
+  $('btnPdf').addEventListener('click', doPdf);
+  $('btnYear').addEventListener('click', doYear);
+  $('fontNote').textContent = HAS_UD ? '字：UD デジタル 教科書体' : '字：このパソコンには「UD デジタル 教科書体」が入っていないので、にた字で出ます。UD教科書体で作るときは、Windows のパソコンで開いてください。';
+  if (!HAS_UD) $('fontNote').className = 'warn';
+  buildEvents(); refresh();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPreview);
+}
+init();
+</script>
+</body>
+</html>
