@@ -260,6 +260,7 @@ window.SORA = {
     { id: 'p-monogatari', emoji: '🌸', name: '物語の読み取り（ものがたりの もり）文章プリント', url: 'https://zku0395-ops.github.io/hori/monogatari/print.html' },
     { id: 'p-katachi', emoji: '🏰', name: '三角形・四角形 ワークシート（サンカの かたち）', url: 'https://zku0395-ops.github.io/hori/katachiprint/' },
     { id: 'p-kikitori', emoji: '👂', name: 'ききとり めいじん ワークシート（話を聞いて 質問に答える・ききとり メモ）', url: 'https://zku0395-ops.github.io/hori/kikitoriprint/' },
+    { id: 'p-calendar', emoji: '🗓️', name: 'カレンダーの わくづくり（B4たて・月ごとの絵つき）', url: 'https://zku0395-ops.github.io/hori/calendar/' },
   ],
 
   // どの Chromebook でも はじめから「きょうの おすすめ」に 出す アプリの id（先生用画面で 変えると、その 台の 設定が 先に なります）
