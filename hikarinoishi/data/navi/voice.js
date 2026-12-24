@@ -1,0 +1,2 @@
+/* tools/checkna.js が 作る。ある 音声ファイルの 番号 */
+window.NAVI_VOICE = ["n01.wav","n02.wav","n03.wav","n10.wav","n11.wav","n12.wav","n20.wav","n21.wav","n22.wav","n23.wav","n24.wav","n25.wav","n26.wav","n27.wav","n30.wav","n31.wav","n32.wav","n33.wav","n34.wav","n35.wav","n36.wav","n37.wav","n38.wav","n39.wav","n40.wav","n41.wav","n42.wav","n43.wav","n44.wav","n45.wav","n50.wav","n51.wav","n52.wav","n60.wav","n61.wav","n62.wav","s01.wav","s02.wav","s03.wav","s04.wav","s05.wav"];
