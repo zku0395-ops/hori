@@ -9,7 +9,7 @@
 - 土台：`kanjiquest/` のプログラムをコピーして作っています。漢字・例文・書き順は `kanji1/` `kanji2/` `kanji3/` のデータを読みこみます。
 - データと絵は GitHub Pages（`https://zku0395-ops.github.io/hori/hikarinoishi/`）から読みこみます。
 
-## いま できていること（ver 0.26.0）
+## いま できていること（ver 0.27.0）
 
 | 項目 | 内容 |
 |---|---|
@@ -79,7 +79,7 @@ hikarinoishi/data/onomatope/  オノマトペの くに（onomatope.js＝こと�
 hikarinoishi/data/yoji/      よじじゅくごの くに（yoji.js＝四字熟語 100こ／ichiran.md＝先生が見る一覧。tools/checkyo.js が 字の 学年を 調べて 作る）
 hikarinoishi/data/tsunagi/   つなぎことばの くに（tsunagi.js＝文 100組と つなぎ言葉の はたらき／ichiran.md＝先生が見る一覧。tools/checkts.js が 形を 確かめて 作ります）
 hikarinoishi/data/kosoado/   こそあどことばの くに（kosoado.js＝もんだい 300もんと ことばの はたらき／ichiran.md＝先生が見る一覧。tools/checkks.js が 形を 確かめて 作ります）。絵は img/ks_<もの>_<ばめん>.webp（16まい）
-hikarinoishi/data/kana/      かなづかいの くに（kana.js＝もんだい 330もん／ichiran.md＝先生が見る一覧。tools/checkkd.js が 形を 確かめて 作ります）。voice/k001.wav など＝ことばを 読む 声（Google AI Studio の「Sola」。10こずつ まとめて 作り、tools/kirikoe.js で 音の ない 所で 切り分けます。tools/checkkv.js が voice.js に 一覧を 作り、声が ある ことばだけ その 声で 読みます。ない ことばは 端末の 声です）。kiku.html＝先生が 声を 聞いて 確かめる ページ。data/tegaki/＝てがきの 読み取り（omoide/ の tegaki.js・tegaki-data.js を 写した もの。見本の 字は KanjiVG、CC BY-SA 3.0）。2026年12月24日に、ことば k001〜k210（ばしょ1〜21）の 210こを 作りました（20こずつ。ばしょ1の 10こは 先生が 聞いて「よい」）。のこりは ことば 89こ（k211〜k299）と 文 30こ（b241〜b270）で、Google AI Studio の 無料の 回数が 戻ってから 作ります（`node tools/checkkv.js list` で のこりが 出ます）。
+hikarinoishi/data/kana/      かなづかいの くに（kana.js＝もんだい 330もん／ichiran.md＝先生が見る一覧。tools/checkkd.js が 形を 確かめて 作ります）。voice/k001.wav など＝ことばを 読む 声（Google AI Studio の「Sola」。10こずつ まとめて 作り、tools/kirikoe.js で 音の ない 所で 切り分けます。tools/checkkv.js が voice.js に 一覧を 作り、声が ある ことばだけ その 声で 読みます。ない ことばは 端末の 声です）。kiku.html＝先生が 声を 聞いて（絵も 見て）確かめる ページ。img/k001.webp など＝ことばの 絵（ChatGPT で 20こずつ 1まいの シートに 作り、1つずつに 切り分けて 背景を すきとおらせた もの。番号は 声と 同じ。tools/checkkv.js が voice.js に 一覧を 作り、絵が ある ことばだけ 絵文字の かわりに 出します）。2026年12月24日に、ことば 299こ（k001〜k299）の 絵を ぜんぶ 作りました（シート 15まい）。data/tegaki/＝てがきの 読み取り（omoide/ の tegaki.js・tegaki-data.js を 写した もの。見本の 字は KanjiVG、CC BY-SA 3.0）。2026年12月24日に、ことば k001〜k210（ばしょ1〜21）の 210こを 作りました（20こずつ。ばしょ1の 10こは 先生が 聞いて「よい」）。のこりは ことば 89こ（k211〜k299）と 文 30こ（b241〜b270）で、Google AI Studio の 無料の 回数が 戻ってから 作ります（`node tools/checkkv.js list` で のこりが 出ます）。
 hikarinoishi/data/nakama/  なかまの ことばの くに（nakama.js＝なかま 26こと、そこから 作る もんだい 300もん／ichiran.md＝先生が見る一覧。tools/checknk.js が 形を 確かめて 作ります）。なかまや ことばの 順を 変えると もんだいの 番号と 中身が ずれるので、変えた あとは 必ず 点検します。
 hikarinoishi/data/kuwashiku/  くわしくする ことばの くに（kuwashiku.js＝もんだい 300もん／ichiran.md＝先生が見る一覧。tools/checkku.js が 形を 確かめて 作ります）。
 hikarinoishi/data/shugo/     しゅご・じゅつごの くに（shugo.js＝もんだい 300もん／ichiran.md＝先生が見る一覧。tools/checksj.js が 形を 確かめて 作ります）。
