@@ -289,6 +289,8 @@ ruby rt { font-family: var(--ui); }
 .sentence .kd-em { display: block; font-size: 2.4em; line-height: 1.15; }
 .sentence .kd-hi { color: #c2571e; border-bottom: 5px solid #e8833a; font-weight: inherit; }
 .sentence .kd-em.sm { font-size: 1.2em; }
+.sentence .kd-em.wr { font-size: 1.5em; line-height: 1.1; padding-bottom: .15em; }
+.sentence:has(.kd-em.wr) { padding-top: .2rem; }
 .kd-beat { display: flex; justify-content: center; flex-wrap: wrap; gap: .25em; margin: .1em 0; font-size: .8em; line-height: 1.25; }
 .kd-beat i { display: flex; flex-direction: column; align-items: center; font-style: normal; min-width: 2.6em; padding: .15em .2em .05em; background: #fff; border: 2px solid #e0c9a0; border-radius: .4em; }
 .kd-beat i img { width: 2.4em; height: 2.4em; object-fit: contain; }
@@ -296,6 +298,11 @@ ruby rt { font-family: var(--ui); }
 .kd-beat i.nobasu { background: #e6f2fd; border-color: #9cc4ea; }
 .kd-beat i.nejiru { background: #fff0e0; border-color: #efb476; }
 .kd-beat .kd-hi { color: #c2571e; }
+.kd-beat.wr { font-size: .5em; margin: 0; }
+.sentence:has(.kd-wrs) { font-size: 1.9rem; line-height: 1.7; padding-top: .2rem; }
+.sentence:has(.kd-wrs) .kw-line { display: inline-block; vertical-align: middle; }
+.sentence:has(.kd-wrs) .kd-beat.wr { display: inline-flex; vertical-align: middle; margin-left: 1.2em; font-size: .58em; }
+.sentence:has(.kd-beat.wr) { padding-top: .2rem; }
 .sentence .kd-q { font-size: .7em; color: #8a7a68; }
 .sentence .kw-sub { display: block; font-size: .6em; color: #6b5a4a; margin-top: .3em; }
 .opt.kwf { font-size: 1.7rem; }
@@ -354,6 +361,22 @@ ruby rt { font-family: var(--ui); }
 .gk:active { transform: translateY(2px); box-shadow: none; background: #ffe7c2; }
 .gk.mod { background: #ffe7c2; }
 .gk.empty { visibility: hidden; }
+.kdmodes { display: flex; gap: .5rem; align-items: center; justify-content: center; flex-wrap: wrap; font-weight: 700; font-size: 1.05rem; }
+.kdmodes span { color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.kdm { border: 3px solid var(--wood-d); border-radius: 12px; padding: .35em .9em; font-size: 1.05rem; font-weight: 700; background: var(--paper); box-shadow: 0 3px 0 var(--wood-d); }
+.kdm:active { transform: translateY(3px); box-shadow: none; }
+.kdm.sel { background: #dff0ff; border-color: #2f6fb0; box-shadow: 0 3px 0 #1f4f85; }
+.kdkey { width: min(22rem, 70vw); height: 3.3rem; font: inherit; font-size: 2rem; font-weight: 700; text-align: center; border: 3px solid #e8833a; border-radius: 12px; background: #fff; color: #3a2a1a; }
+.kdkey::placeholder { color: #cbbb9f; font-size: 1.3rem; }
+.kdnote { font-weight: 700; font-size: 1.1rem; color: #6b5a45; background: var(--paper); border-radius: 10px; padding: .2rem .8rem; }
+.kdtg { display: flex; gap: .8rem; align-items: stretch; justify-content: center; }
+.kdtg .pad { position: relative; width: min(230px, 30vh); aspect-ratio: 1; background: #fff; border: 4px solid #e8b04a; border-radius: 18px; overflow: hidden; }
+.kdtg canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.kdtg .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #cbbb9f; font-weight: 700; pointer-events: none; }
+.kdtg .side { display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; width: min(25rem, 52vw); }
+.kdtg .cands { display: flex; gap: .5rem; align-items: center; min-height: 4rem; background: var(--paper); border: 3px solid var(--wood); border-radius: 12px; padding: .3rem .6rem; font-weight: 700; }
+.kdtg .cands .tile { flex: none; }
+.kdtg .r { display: flex; gap: .5rem; flex-wrap: wrap; }
 .write-area { display: flex; gap: 1rem; align-items: center; justify-content: center; }
 .wbox { position: relative; width: min(330px, 62vw, calc(100vh - 330px)); min-width: 200px; aspect-ratio: 1; background: #fff; border: 4px solid #e8b04a; border-radius: 22px; }
 .wbox svg { width: 100%; height: 100%; touch-action: none; display: block; }
@@ -587,7 +610,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '78';
+  var V = '80';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -596,6 +619,9 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       document.head.appendChild(s);
     });
   };
+  // てがきの よみとり（かなづかいの くに の「かく」もんだい）。つかう ときに はじめて 読みこむ
+  var tg = null;
+  window.KQ_TEGAKI = function () { return tg || (tg = load(window.KQ_BASE + 'data/tegaki/tegaki-data.js').then(function () { return load(window.KQ_BASE + 'data/tegaki/tegaki.js'); }).catch(function (e) { tg = null; throw e; })); };
   // どの 学年も window.KANJI_DATA に 書くので、1学年ずつ 読んで とっておく
   window.KQ_GRADES = {}; window.KQ_STROKES = {};
   window.KQ_READY = [1, 2, 3, 4].reduce(function (pr, g) {
@@ -608,7 +634,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       });
     });
   }, Promise.resolve()).then(function () {
-    return Promise.all([load(window.KQ_BASE + 'data/quest.js'), load(window.KQ_BASE + 'data/imglist.js').catch(function () {}), load(window.KQ_BASE + 'data/jukugo/kotoba.js'), load(window.KQ_BASE + 'data/joshi/bun.js'), load(window.KQ_BASE + 'data/teinei/bun.js'), load(window.KQ_BASE + 'data/kotowaza/kotowaza.js'), load(window.KQ_BASE + 'data/kotowaza/tsuika.js'), load(window.KQ_BASE + 'data/kotowaza/bamen.js'), load(window.KQ_BASE + 'data/kanyoku/kanyoku.js'), load(window.KQ_BASE + 'data/yoji/yoji.js'), load(window.KQ_BASE + 'data/tsunagi/tsunagi.js').catch(function () {}), load(window.KQ_BASE + 'data/kosoado/kosoado.js').catch(function () {}), load(window.KQ_BASE + 'data/shugo/shugo.js').catch(function () {}), load(window.KQ_BASE + 'data/kana/kana.js').catch(function () {}), load(window.KQ_BASE + 'data/kuwashiku/kuwashiku.js').catch(function () {}), load(window.KQ_BASE + 'data/nakama/nakama.js').catch(function () {}), load(window.KQ_BASE + 'data/bushu/bushu.js'), load(window.KQ_BASE + 'data/onomatope/onomatope.js'), load(window.KQ_BASE + 'data/navi/serifu.js'), load(window.KQ_BASE + 'data/navi/voice.js').catch(function () {})]);
+    return Promise.all([load(window.KQ_BASE + 'data/quest.js'), load(window.KQ_BASE + 'data/imglist.js').catch(function () {}), load(window.KQ_BASE + 'data/jukugo/kotoba.js'), load(window.KQ_BASE + 'data/joshi/bun.js'), load(window.KQ_BASE + 'data/teinei/bun.js'), load(window.KQ_BASE + 'data/kotowaza/kotowaza.js'), load(window.KQ_BASE + 'data/kotowaza/tsuika.js'), load(window.KQ_BASE + 'data/kotowaza/bamen.js'), load(window.KQ_BASE + 'data/kanyoku/kanyoku.js'), load(window.KQ_BASE + 'data/yoji/yoji.js'), load(window.KQ_BASE + 'data/tsunagi/tsunagi.js').catch(function () {}), load(window.KQ_BASE + 'data/kosoado/kosoado.js').catch(function () {}), load(window.KQ_BASE + 'data/shugo/shugo.js').catch(function () {}), load(window.KQ_BASE + 'data/kana/kana.js').catch(function () {}), load(window.KQ_BASE + 'data/kana/voice.js').catch(function () {}), load(window.KQ_BASE + 'data/kuwashiku/kuwashiku.js').catch(function () {}), load(window.KQ_BASE + 'data/nakama/nakama.js').catch(function () {}), load(window.KQ_BASE + 'data/bushu/bushu.js'), load(window.KQ_BASE + 'data/onomatope/onomatope.js'), load(window.KQ_BASE + 'data/navi/serifu.js'), load(window.KQ_BASE + 'data/navi/voice.js').catch(function () {})]);
   });
 })();
 </script>
@@ -616,7 +642,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.24.4';
+  const APP_VERSION = '0.26.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -1276,10 +1302,34 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   let lastSpeech = '';
   let naviHold = 0, naviAudio = null;
   const naviStop = () => { try { if (naviAudio) { naviAudio.pause(); naviAudio = null; } } catch (e) { /* noop */ } };
+  // かなづかいの くに：ことば（文）の 声の ファイルが ある ときは、その 声で 読む（ない ときは 端末の 声）
+  let speakSeq = 0;
+  function kanaVoice(text) {
+    const q = B && B.q; if (!q || !q.kd || !q.av) return null;
+    const t = String(text); if (!t.endsWith(q.say)) return null;
+    return { pre: t.slice(0, t.length - q.say.length).trim(), src: window.KQ_BASE + 'data/kana/voice/' + q.av, say: q.say };
+  }
   function speak(text, after) {
     if (Date.now() < naviHold) return; // ルミが 話しはじめる ところ。ほかの 声を かさねない
     naviStop();
     lastSpeech = text;
+    const seq = ++speakSeq, kv = kanaVoice(text);
+    if (kv) {
+      const play = () => {
+        if (seq !== speakSeq) return; // その あいだに ほかの 声が 出た
+        try {
+          const a = new Audio(kv.src); naviAudio = a;
+          if (after) a.onended = after;
+          a.play().catch(() => { if (naviAudio === a) { naviAudio = null; speakTTS(kv.say, after); } });
+        } catch (e) { speakTTS(kv.say, after); }
+      };
+      try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* noop */ }
+      if (kv.pre && 'speechSynthesis' in window) speakTTS(kv.pre, play); else play();
+      return;
+    }
+    speakTTS(text, after);
+  }
+  function speakTTS(text, after) {
     try {
       if (!('speechSynthesis' in window)) return;
       speechSynthesis.cancel();
@@ -1291,7 +1341,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       speechSynthesis.speak(u);
     } catch (e) { /* noop */ }
   }
-  const hush = () => { naviStop(); try { speechSynthesis.cancel(); } catch (e) { /* noop */ } };
+  const hush = () => { speakSeq++; naviStop(); try { speechSynthesis.cancel(); } catch (e) { /* noop */ } };
   function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
   // フデリュウの セリフ（バトルの メッセージの まど）
   let msgTimer = null;
@@ -1712,7 +1762,9 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     const n = SET.count || 5;
     if (JS[sid]) { // じゅくご：まだの ことば・まちがえた ことばを さきに
       const wt = {}; JS[sid].words.forEach((w) => { wt[w] = (P.jk[w] ? 0 : 3) + (P.miss[w] || 0) * 2 + Math.random() * 1.5; });
-      return JS[sid].words.slice().sort((x, y) => wt[y] - wt[x]).slice(0, n >= 10 ? 10 : n);
+      const ws = JS[sid].words.slice().sort((x, y) => wt[y] - wt[x]);
+      if (JS[sid].grade === 'kd') { const sel = ws.slice(0, Math.min(n, 5)); return sel.concat(sel.map((w) => w + ':w')); } // かなづかい：えらぶ → おなじ ことばを かく（「:w」＝かく もんだい）
+      return ws.slice(0, n >= 10 ? 10 : n);
     }
     const ks = stageKanji(sid);
     const weight = (k) => (P.miss[k] || 0) * 2 + (P.cards[k] ? 0 : 1) + Math.random() * 1.5;
@@ -1832,6 +1884,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   }
   function refreshBody() {
     const q = B.q;
+    if (q.wr) { $('#qbody').innerHTML = kdWriteHTML(q); kdWriteMount(); return; }
     if (q.type === 'jukugo') $('#qbody').innerHTML = jukuHTML(q);
     else if (q.type === 'yomiWrite') $('#qbody').innerHTML = kanaHTML(q);
     else $('#qbody').innerHTML = optsHTML(q);
@@ -1849,6 +1902,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     if (!q.hint || q.solved) return '';
     const d = KANJI[q.k];
     if (q.type === 'yomiSelect') return `<div class="hint-box"><span class="he">${q.ex.e || '💡'}</span><span>${q.hint >= 2 ? `さいしょの もじは「<span style="color:#c62828">${q.ex.y[0]}</span>」だよ` : esc(d.story)}</span></div>`;
+    if (q.wr && q.hint >= 2) return ''; // かく もんだい：手の 絵は もんだいの わくに 出る。ことばは 上の ふきだしに 出る（ひょうが かくれないように）
     if (q.kd && q.hint >= 2) return `<div class="hint-box"><span class="he">👏</span><span>手を うごかしながら いって みよう。○の ところは、どう かくかな。</span></div>`;
     if (q.type === 'joshi' || q.type === 'teinei' || q.type === 'kotowaza') return `<div class="hint-box"><span class="he">💡</span><span>${q.htH || esc(q.ht || JO_HINT[q.answer] || '')}</span></div>`;
     if (q.type === 'kanjiSelect') return `<div class="hint-box"><span class="he">${q.ex.e || '💡'}</span><span>${esc(d.story)}</span></div>`;
@@ -1863,7 +1917,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     if (q.type === 'yomiSelect' || q.type === 'kanjiSelect' || q.type === 'joshi' || q.type === 'teinei' || q.type === 'kotowaza') {
       if (lv >= 2) { const wrong = q.options.filter((o) => o !== q.answer && !q.off.includes(o)); if (wrong.length > 1) q.off.push(pick(wrong)); }
       if (q.kd && lv >= 2) $('#sentence').innerHTML = kwSentence(q); // 手の うごきの 絵を、もんだいの わくの 中に 出す
-      if (lv === 1) say(q.htH || esc(q.type === 'joshi' || q.type === 'teinei' ? q.ht || JO_HINT[q.answer] || '' : d.story)); else if (lv === 2) say(q.kd ? '手を うごかしながら、ゆっくり いって みよう。まるの ところは、どう かくかな。' : 'まちがいを 1つ けしたよ。'); else say('ひかって いる ものを えらんでね。');
+      if (lv === 1) say(q.htH || esc(q.type === 'joshi' || q.type === 'teinei' ? q.ht || JO_HINT[q.answer] || '' : d.story)); else if (lv === 2) say(q.kd ? '手を うごかしながら、ゆっくり いって みよう。まるの ところは、どう かくかな。' : 'まちがいを 1つ けしたよ。'); else say(q.wr ? 'うすい もじを みて、かいて みよう。' : 'ひかって いる ものを えらんでね。');
     } else if (q.type === 'yomiWrite') {
       if (lv === 1) say(`さいしょの もじは「${q.ex.y[0]}」だよ。`);
       else if (lv === 2) say('うすい もじを みて えらんでね。');
@@ -2266,16 +2320,88 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     JLIST.kd = KD_ALL.filter((st) => !st.hatten);
   }
   function kdSync() { if (KD_ALL.length) JLIST.kd = KD_ALL.filter((st) => !st.hatten || (P && (P.open_gkx || P.unlockAll))); }
-  function makeKdQ(id) {
+  function makeKdQ(id, wr) {
     const d = JW[id], r = d.row, f = r[1], a = r[3], s = f === 's';
     const feat = r[7] === 'j' && 'じず'.includes(a[r[8][0]]) ? 'J' : r[7];
     const q = { type: 'kotowaza', tk: 'kana', kd: true, row: r, form: 'd' + f, k: id, rk: a, answer: a, options: shuffle([a].concat(r[4])), keep: true,
       cls: Math.max(a.length, ...r[4].map((x) => x.length)) >= 8 ? 'kwf ksl' : 'kwf', ex: { s: '', y: '', e: '' }, tries: 0, hint: 0, off: [], wrong: [], solved: false, t0: Date.now(),
       inst: s ? '□に はいる ことばの、ただしい かきかたを えらぼう' : 'こえを きいて、ただしい かきかたを えらぼう',
-      say: s ? r[6].replace('□', a) : a + '。', pt: (s ? r[6] + ' → ' : '') + a, wz: 'かなづかい・' + (KD_WZ[r[7]] || ''), ht: KD_HINT[feat] || '', sayDone: s ? r[6].replace('□', a) : a + '。' };
+      say: s ? r[6].replace('□', a) : a + '。', av: (window.KANA_VOICE || {})[s ? r[6].replace('□', a) : a + '。'] || '', pt: (s ? r[6] + ' → ' : '') + a, wz: 'かなづかい・' + (KD_WZ[r[7]] || ''), ht: KD_HINT[feat] || '', sayDone: s ? r[6].replace('□', a) : a + '。' };
     q.htH = esc(q.ht);
+    if (wr) { q.wr = true; q.input = []; q.options = []; q.form += 'w'; q.wz += '（かく）'; q.inst = s ? '□に はいる ことばを、ひらがなで かこう' : 'こえを きいて、ことばを ひらがなで かこう'; }
     return q;
   }
+  /* --- かなづかい：かいて こたえる（もじの ひょう・キーボード・てがき。「おもいで さくぶん」と おなじ 3つ） --- */
+  const KD_MODES = [['board', '🔤 もじの ひょう'], ['key', '⌨️ キーボード'], ['tegaki', '✍️ てがき']];
+  const kdMode = () => (KD_MODES.some((m) => m[0] === P.kdMode) ? P.kdMode : 'board');
+  const kdGot = (q) => q.input.map((x) => x.c).join('');
+  function kdWriteHTML(q) {
+    const ans = [...q.answer], mode = kdMode();
+    const boxes = ans.map((ch, i) => {
+      const c = q.solved ? ch : q.input[i] ? q.input[i].c : '';
+      return '<div class="kbox ' + (i === q.input.length && !q.solved ? 'cur' : '') + '">' + (c ? esc(c) : q.hint >= 3 ? '<span class="h">' + esc(ch) + '</span>' : '') + '</div>';
+    }).join('');
+    if (q.solved) return '<div class="kana-top"><div class="kana-boxes">' + boxes + '</div></div>';
+    const field = mode === 'key' ? '<input id="kdkey" class="kdkey" type="text" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + (ans.length + 2) + '" placeholder="' + (q.hint >= 3 ? esc(q.answer) : 'ここに うとう') + '">' : '<div class="kana-boxes">' + boxes + '</div>';
+    const pad = mode === 'board'
+      ? '<div class="gojuon">' + GOJUON.map((col, ci) => col.map((c) => (c ? '<button class="gk ' + (ci === 0 ? 'mod' : '') + '" data-act="' + (ci === 0 ? 'kanaMod' : 'kanaKey') + '" data-arg="' + c + '">' + c + '</button>' : '<span class="gk empty"></span>')).join('')).join('') + '</div>'
+      : mode === 'key' ? '<div class="kdnote">キーボードで ひらがなを うって、「こたえあわせ」を おそう</div>'
+      : '<div class="kdtg"><div class="pad"><canvas id="kdcv"></canvas><span class="ph" id="kdph">ここに 1もじ かこう</span></div><div class="side"><div class="cands" id="kdcands"><span>かいた もじが ここに でるよ。おして えらんでね</span></div>'
+        + '<div class="r"><button class="kdm" data-act="kdTgClear">✋ かきなおす</button><button class="kdm" data-act="kanaMod" data-arg="゛">゛</button><button class="kdm" data-act="kanaMod" data-arg="゜">゜</button><button class="kdm" data-act="kanaMod" data-arg="小">ちいさく</button></div></div></div>';
+    return hintBox(q) + '<div class="kana-top">' + field + '<button class="btn" data-act="kanaBack">◀ けす</button><button class="btn gold" id="kdok" data-act="kdOK" ' + (q.input.length ? '' : 'disabled') + '>こたえあわせ</button>' + hintBtn(q) + '</div>'
+      + '<div class="kdmodes"><span>かきかた：</span>' + KD_MODES.map((m) => '<button class="kdm ' + (mode === m[0] ? 'sel' : '') + '" data-act="kdMode" data-arg="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' + pad;
+  }
+  let TG = null;
+  function kdWriteMount() {
+    const q = B.q; if (!q || !q.wr || q.solved) return;
+    const key = $('#kdkey'), cv = $('#kdcv');
+    if (key) {
+      key.value = kdGot(q);
+      const sync = () => { q.input = [...key.value.replace(/\s/g, '')].map((c) => ({ c, tile: null })); const ok = $('#kdok'); if (ok) ok.disabled = !q.input.length; };
+      key.addEventListener('input', sync);
+      key.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sync(); ACT.kdOK(); } });
+      try { key.focus({ preventScroll: true }); key.setSelectionRange(key.value.length, key.value.length); } catch (e) { /* noop */ }
+    }
+    if (cv) {
+      const t = TG = { lines: [], timer: null, cv };
+      const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      const g = cv.getContext('2d'); g.scale(dpr, dpr);
+      g.lineWidth = Math.max(5, r.width / 28); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#3B2A1A'; g.fillStyle = '#3B2A1A';
+      const info = (m) => { const c = $('#kdcands'); if (c && TG === t) c.innerHTML = '<span>' + m + '</span>'; };
+      const predict = () => {
+        if (TG !== t || !t.lines.length || !document.body.contains(cv)) return;
+        if (!window.TEGAKI) return info('いまは よみとれません。ほかの かきかたを えらんでね');
+        let len = 0; t.lines.forEach((l) => { for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); });
+        let list = [];
+        if (len >= cv.getBoundingClientRect().width * 0.12) { try { list = window.TEGAKI.recognize(t.lines, 4, 'hira').map((x) => x.ch); } catch (e) { /* noop */ } }
+        if (!list.length) return info('もう すこし 大きく かいてね');
+        $('#kdcands').innerHTML = list.map((c) => '<button class="tile" data-act="kanaKey" data-arg="' + esc(c) + '">' + esc(c) + '</button>').join('');
+      };
+      if (!window.TEGAKI) { info('よみこみちゅう…'); window.KQ_TEGAKI().then(() => { if (t.lines.length) predict(); else info('かいた もじが ここに でるよ。おして えらんでね'); }).catch(() => info('いまは よみとれません。ほかの かきかたを えらんでね')); }
+      let line = null, last = null;
+      const pt = (e) => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+      cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* noop */ } clearTimeout(t.timer);
+        const p = pt(e); last = p; line = [[p.x, p.y]]; g.beginPath(); g.arc(p.x, p.y, g.lineWidth / 2, 0, Math.PI * 2); g.fill(); const ph = $('#kdph'); if (ph) ph.remove(); });
+      cv.addEventListener('pointermove', (e) => { if (!line) return; const p = pt(e); line.push([p.x, p.y]); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); last = p; });
+      const end = () => { if (!line) return; t.lines.push(line); line = null; clearTimeout(t.timer); t.timer = setTimeout(predict, 450); };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    } else TG = null;
+  }
+  ACT.kdTgClear = () => { const q = B.q; if (!q || !q.wr || B.busy) return; SE.tap(); if (TG) clearTimeout(TG.timer); refreshBody(); };
+  ACT.kdMode = (m) => { const q = B.q; if (!q || !q.wr || q.solved || B.busy || m === kdMode()) return; SE.tap(); if (TG) clearTimeout(TG.timer); P.kdMode = m; refreshBody(); };
+  ACT.kdOK = () => {
+    const q = B.q; if (!q || !q.wr || B.busy || q.solved) return;
+    const got = kdGot(q);
+    if (!got) { say('さきに、ことばを かいてね。'); return; }
+    if (/[^ぁ-んー]/.test(got)) { say('ひらがなで かいてね。'); return; }
+    if (got === q.answer) return onCorrect();
+    if (got === q.kept) { say('つづきを かいてね。'); return; } // まちがいの あと、なにも かえずに もう いちど おした とき（つづけて おした とき）は かぞえない
+    q.wrong.push(got);
+    let i = 0; while (i < got.length && got[i] === q.answer[i]) i++;
+    q.input = [...q.answer.slice(0, i)].map((c) => ({ c, tile: null })); q.kept = q.answer.slice(0, i); // あって いる ところまでは のこす
+    onWrong(q.row[4].includes(got) ? kdWrong(q, got) : i > 0 ? '「' + q.answer.slice(0, i) + '」までは あって いるよ。つづきを かこう。' : 'おしい！ もう いちど きいて、かいて みよう。');
+  };
   function kdWrong(q, o) {
     const r = q.row, c = r[5][r[4].indexOf(o)], feat = r[7] === 'j' && 'じず'.includes(r[3][r[8][0]]) ? 'J' : r[7], h = '「' + o + '」';
     return c === 't1' ? h + 'だと、つまる おとが ないね。小さい「っ」を いれよう。'
@@ -2309,11 +2435,13 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   function kdSentence(q) {
     const r = q.row, a = r[3], hi = r[8];
     const word = a.split('').map((c, i) => (hi.includes(i) ? '<b class="kd-hi">' + esc(c) + '</b>' : esc(c))).join('');
-    if (q.form === 'ds') {
+    if (q.form === 'ds' || q.form === 'dsw') {
       const box = '<span class="blank-box jo kwb ' + (q.solved ? 'filled' : '') + '">' + (q.solved ? word : '　') + '</span>', p = r[6].split('□');
-      return '<span class="kw-line">' + esc(p[0]) + box + esc(p[1]) + '</span>' + (q.hint >= 2 && !q.solved ? '<span class="kd-beat">' + kdBeats(q) + '</span>' : '');
+      return '<span class="kw-line' + (q.wr && !q.solved ? ' kd-wrs' : '') + '">' + esc(p[0]) + box + esc(p[1]) + '</span>' + (q.hint >= 2 && !q.solved ? '<span class="kd-beat' + (q.wr ? ' wr' : '') + '">' + kdBeats(q) + '</span>' : '');
     }
+    if (q.wr && q.hint >= 2 && !q.solved) return '<span class="kd-beat wr">' + kdBeats(q) + '</span>';
     if (q.hint >= 2 && !q.solved) return '<span class="kd-em sm">' + (r[2] || '🔊') + '</span><span class="kd-beat">' + kdBeats(q) + '</span>';
+    if (q.wr && !q.solved) return '<span class="kd-em wr">' + (r[2] || '🔊') + '</span>';
     return '<span class="kd-em">' + (r[2] || '🔊') + '</span><span class="kw-line">' + (q.solved ? word : '<span class="kd-q">どう かくかな？</span>') + '</span>';
   }
   // なかまの ことばの くに（意味による 語句の まとまり）。①なかまの 名前 → ②なかまの ことば → ③なかまはずれ → ④ことばの しゅるい → ⑤まとめ
@@ -2821,6 +2949,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   ACT.jGrade = (g) => { SE.tap(); scJukugo(+g); };
 
   function makeJQ(w) {
+    if (typeof w === 'string' && w.slice(-2) === ':w') return makeKdQ(w.slice(0, -2), true);
     if (JW[w] && JW[w].kw) return makeKwQ(w);
     if (JW[w] && JW[w].te) return makeTeQ(w);
     if (JW[w] && JW[w].ans) return makeJoQ(w);
