@@ -14,7 +14,14 @@ let ng = 0; const bad = (m) => { ng++; console.log('✖ ' + m); };
 const map = {}, names = {};
 items.forEach(([id, say]) => { names[id] = 1; const f = have.find((x) => x.split('.')[0] === id); if (f) { if (fs.statSync(path.join(vdir, f)).size < 8000) bad(f + '：小さすぎる（音が 入って いない かも）'); map[say] = f; } });
 have.forEach((f) => { if (!names[f.split('.')[0]]) bad(f + '：ことばが ない'); });
-fs.writeFileSync(path.join(dir, 'voice.js'), '/* tools/checkkv.js が 作る。読み上げる ことば（文）→ 声の ファイル */\nwindow.KANA_VOICE = ' + JSON.stringify(map) + ';\n');
+// ことばの 絵（data/kana/img/k001.webp …。名前は 声と 同じ 番号）
+const idir = path.join(dir, 'img');
+const ihave = fs.existsSync(idir) ? fs.readdirSync(idir).filter((f) => /^k\d{3}\.webp$/.test(f)) : [];
+const imap = {};
+items.forEach(([id, , word]) => { if (id[0] === 'k' && ihave.includes(id + '.webp')) imap[word] = id + '.webp'; });
+ihave.forEach((f) => { if (!names[f.split('.')[0]]) bad(f + '：ことばが ない'); });
+fs.writeFileSync(path.join(dir, 'voice.js'), '/* tools/checkkv.js が 作る。読み上げる ことば（文）→ 声の ファイル／ことば → 絵の ファイル */\nwindow.KANA_VOICE = ' + JSON.stringify(map) + ';\nwindow.KANA_IMG = ' + JSON.stringify(imap) + ';\n');
+console.log('絵 ' + Object.keys(imap).length + 'こ');
 console.log('ことば・文 ' + items.length + 'こ ／ 声 ' + Object.keys(map).length + 'こ');
 if (process.argv[2] === 'list') {
   const rest = items.filter(([, say]) => !map[say]);

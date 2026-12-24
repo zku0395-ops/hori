@@ -289,6 +289,9 @@ ruby rt { font-family: var(--ui); }
 .sentence .kd-em { display: block; font-size: 2.4em; line-height: 1.15; }
 .sentence .kd-hi { color: #c2571e; border-bottom: 5px solid #e8833a; font-weight: inherit; }
 .sentence .kd-em.sm { font-size: 1.2em; }
+.sentence .kd-em .kd-pic { height: 1.15em; width: auto; vertical-align: middle; }
+.sentence .kd-em.sm .kd-pic { height: 1.3em; }
+.sentence .kd-em.wr .kd-pic { height: 1em; }
 .sentence .kd-em.wr { font-size: 1.5em; line-height: 1.1; padding-bottom: .15em; }
 .sentence:has(.kd-em.wr) { padding-top: .2rem; }
 .kd-beat { display: flex; justify-content: center; flex-wrap: wrap; gap: .25em; margin: .1em 0; font-size: .8em; line-height: 1.25; }
@@ -610,7 +613,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '80';
+  var V = '81';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -642,7 +645,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.26.0';
+  const APP_VERSION = '0.27.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -2432,6 +2435,8 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     });
     return out.map((b) => '<i class="' + b.k + '"><img src="' + IMG[KD_TE[b.k][0]] + '" alt="' + KD_TE[b.k][1] + '"><span>' + b.t + '</span></i>').join('');
   }
+  // ことばの 絵（ChatGPT で 20こずつ 1まいに 作って 切り分けた もの）。ない ことばは 今までどおり 絵文字
+  const kdPic = (r) => { const f = (window.KANA_IMG || {})[r[3]]; return f ? '<img class="kd-pic" src="' + window.KQ_BASE + 'data/kana/img/' + f + '" alt="">' : (r[2] || '🔊'); };
   function kdSentence(q) {
     const r = q.row, a = r[3], hi = r[8];
     const word = a.split('').map((c, i) => (hi.includes(i) ? '<b class="kd-hi">' + esc(c) + '</b>' : esc(c))).join('');
@@ -2440,9 +2445,9 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       return '<span class="kw-line' + (q.wr && !q.solved ? ' kd-wrs' : '') + '">' + esc(p[0]) + box + esc(p[1]) + '</span>' + (q.hint >= 2 && !q.solved ? '<span class="kd-beat' + (q.wr ? ' wr' : '') + '">' + kdBeats(q) + '</span>' : '');
     }
     if (q.wr && q.hint >= 2 && !q.solved) return '<span class="kd-beat wr">' + kdBeats(q) + '</span>';
-    if (q.hint >= 2 && !q.solved) return '<span class="kd-em sm">' + (r[2] || '🔊') + '</span><span class="kd-beat">' + kdBeats(q) + '</span>';
-    if (q.wr && !q.solved) return '<span class="kd-em wr">' + (r[2] || '🔊') + '</span>';
-    return '<span class="kd-em">' + (r[2] || '🔊') + '</span><span class="kw-line">' + (q.solved ? word : '<span class="kd-q">どう かくかな？</span>') + '</span>';
+    if (q.hint >= 2 && !q.solved) return '<span class="kd-em sm">' + kdPic(r) + '</span><span class="kd-beat">' + kdBeats(q) + '</span>';
+    if (q.wr && !q.solved) return '<span class="kd-em wr">' + kdPic(r) + '</span>';
+    return '<span class="kd-em">' + kdPic(r) + '</span><span class="kw-line">' + (q.solved ? word : '<span class="kd-q">どう かくかな？</span>') + '</span>';
   }
   // なかまの ことばの くに（意味による 語句の まとまり）。①なかまの 名前 → ②なかまの ことば → ③なかまはずれ → ④ことばの しゅるい → ⑤まとめ
   const NK_K = { n: 'ものの なまえ', v: 'うごきの ことば', a: 'ようすの ことば' };
