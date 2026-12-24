@@ -9,7 +9,7 @@
 - 土台：`kanjiquest/` のプログラムをコピーして作っています。漢字・例文・書き順は `kanji1/` `kanji2/` `kanji3/` のデータを読みこみます。
 - データと絵は GitHub Pages（`https://zku0395-ops.github.io/hori/hikarinoishi/`）から読みこみます。
 
-## いま できていること（ver 0.24.2）
+## いま できていること（ver 0.24.3）
 
 | 項目 | 内容 |
 |---|---|
