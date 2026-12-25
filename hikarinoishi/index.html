@@ -388,6 +388,14 @@ ruby rt { font-family: var(--ui); }
 .draw-stroke { animation: drawStroke var(--dur, .8s) linear forwards; }
 @keyframes drawStroke { to { stroke-dashoffset: 0; } }
 .mihon-tag { color: #fff; font-weight: 700; text-align: center; }
+/* もう いちど ちょうせん */
+.world-tabs .btn.rv-in { font-size: 1.05rem; align-self: center; padding: .4rem .9rem; }
+.rv-lead { padding-top: .8rem; font-size: 1.4rem; }
+.rv-go { display: flex; justify-content: center; padding: .5rem; }
+.rv-list { gap: .5rem; }
+.rv-chip { background: linear-gradient(#fffdf4, #f8e8bd); border: 2px solid var(--gold-d); border-radius: 10px; padding: .25em .7em; font-size: 1.15rem; font-weight: 700; color: var(--ink); max-width: 22em; }
+.rv-chip.kj { font-family: var(--kanji); font-size: 2rem; padding: .1em .35em; }
+.battle-screen.rv .monster, .battle-screen.rv .enemy-info { visibility: hidden; }
 /* かきかた どうじょう */
 .dj-screen { background: linear-gradient(#27406f, #4a6fb5); }
 .dj-tabs { display: flex; gap: .6rem; justify-content: center; padding: .7rem .5rem .2rem; flex-wrap: wrap; }
@@ -680,7 +688,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '95';
+  var V = '96';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -712,7 +720,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.34.0';
+  const APP_VERSION = '0.35.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -1838,7 +1846,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       return `<button class="pin ${a.grade > 1 ? 'sm' : ''} ${ep && ep.bk ? 'bk' : ''} ${open ? '' : 'locked'} ${nowArea === a ? 'now' : ''}" style="${ep ? `left:${ep.x}%;top:${ep.y}%;--i:${areas.indexOf(a)}` : `left:${a.pos.x}%;top:${a.pos.y}%`}" data-act="toArea" data-arg="${a.id}">
         <span class="pi">${IMG['area_' + a.id] ? `<img class="pimg" src="${IMG['area_' + a.id]}" alt="">${open ? '' : '<span class="plock">🔒</span>'}` : open ? a.icon : '🔒'}</span><span class="pl">${a.name}</span><span class="ps">${open ? `かんじ ${got}/${all.length}${stageDone(a.boss) ? ' 👑' : ''}` : 'まだ とじて いるよ'}</span></button>`;
     }).join('');
-    const wtabs = `<div class="world-tabs"><button class="btn ${curWorldTab === 'kanji' ? 'gold' : ''}" data-act="worldTab" data-arg="kanji">${IMG.tab_kanji ? `<img class="wti" src="${IMG.tab_kanji}" alt="">` : '🏝️'} かんじの しま</button><button class="btn ${curWorldTab === 'kuni' ? 'gold' : ''}" data-act="worldTab" data-arg="kuni">${IMG.tab_kuni ? `<img class="wti" src="${IMG.tab_kuni}" alt="">` : '📖'} ことばの くに</button><button class="btn ${curWorldTab === 'bun' ? 'gold' : ''}" data-act="worldTab" data-arg="bun">${IMG.kuni_joshi ? `<img class="wti" src="${IMG.kuni_joshi}" alt="">` : '🔗'} ぶんの くに</button></div>`;
+    const wtabs = `<div class="world-tabs"><button class="btn ${curWorldTab === 'kanji' ? 'gold' : ''}" data-act="worldTab" data-arg="kanji">${IMG.tab_kanji ? `<img class="wti" src="${IMG.tab_kanji}" alt="">` : '🏝️'} かんじの しま</button><button class="btn ${curWorldTab === 'kuni' ? 'gold' : ''}" data-act="worldTab" data-arg="kuni">${IMG.tab_kuni ? `<img class="wti" src="${IMG.tab_kuni}" alt="">` : '📖'} ことばの くに</button><button class="btn ${curWorldTab === 'bun' ? 'gold' : ''}" data-act="worldTab" data-arg="bun">${IMG.kuni_joshi ? `<img class="wti" src="${IMG.kuni_joshi}" alt="">` : '🔗'} ぶんの くに</button><button class="btn small blue rv-in" data-act="toReview">🔁 もう いちど ちょうせん</button></div>`;
     if (curWorldTab !== 'kanji') {
       const cnt = (list) => { const w = list.flatMap((st) => st.words); return w.filter((x) => P.jk[x]).length + ' / ' + w.length; };
       const KUNI = [['toJukugo', '📚', 'じゅくごの くに', 'かんじ 2つで ことばを つくる', [1, 2, 3, 4].flatMap((x) => JLIST[x] || [])], ['toJoshi', '🔗', 'くっつきの くに', '「は・へ・を」などを えらぶ', JLIST.jo || []],
@@ -1963,6 +1971,55 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   }
   ACT.toArea = (id) => { SE.tap(); scArea(id); };
 
+  /* ---- もう いちど ちょうせん（まちがいが のこって いる もんだいを、ちずごとに 一覧に して、5もんずつ ときなおす） ---- */
+  const RV_N = 5, RV_BUN = ['jo', 'te', 'ks', 'sj', 'ku', 'ts'];
+  let RV_WS = null;
+  const rvSid = (k) => {
+    if (KANJI[k]) { const st = STAGES.find((x) => x.type === 'kanji' && (x.kanji || []).includes(k)); return st ? st.key : ''; }
+    if (!RV_WS) { RV_WS = {}; Object.keys(JS).forEach((sid) => (JS[sid].words || []).forEach((w) => { RV_WS[w] = sid; })); }
+    return RV_WS[k] || '';
+  };
+  const rvTabOf = (k) => { const sid = rvSid(k); return !sid ? '' : KANJI[k] ? 'kanji' : RV_BUN.includes(JS[sid].grade) ? 'bun' : 'kuni'; };
+  const rvKeys = (tab) => Object.keys(P.miss || {}).filter((k) => P.miss[k] > 0 && rvTabOf(k) === tab).sort((x, y) => P.miss[y] - P.miss[x]);
+  const rvLabel = (k) => { const d = JW[k]; let t = KANJI[k] || !d ? k : d.kw ? (d.r && d.r[1]) : d.te ? d.plain : d.ans ? String(d.s || '').split('□').join('（' + d.ans + '）') : k; if (typeof t !== 'string' || !t) t = '？'; return t.replace(/[|｜][ぁ-ゖー]+/g, '').replace(/[\[\]{}<>]/g, ''); };
+  const RV_NAME = { kanji: 'かんじの しま', kuni: 'ことばの くに', bun: 'ぶんの くに' };
+  function scReview(tab) {
+    hush(); B = null;
+    const t = RV_NAME[tab] ? tab : curWorldTab, keys = rvKeys(t);
+    app.innerHTML = `<div class="screen dj-screen">${topBar('もう いちど ちょうせん', 'toWorld')}
+      <div class="dj-lead rv-lead">${RV_NAME[t]}の もんだい${keys.length ? `（${keys.length}）` : ''}</div>
+      ${keys.length ? `<div class="rv-go"><button class="btn gold big" data-act="rvStart" data-arg="${t}">▶ れんしゅう する（${Math.min(RV_N, keys.length)}もん）</button></div>` : ''}
+      <div class="dj-list rv-list">${keys.length ? keys.map((k) => `<span class="rv-chip ${KANJI[k] ? 'kj' : ''}">${esc(rvLabel(k))}</span>`).join('') : '<div class="dj-empty">いまは、もう いちど ちょうせん する もんだいは ないよ。</div>'}</div>
+    </div>`;
+  }
+  ACT.toReview = () => { SE.tap(); scReview(curWorldTab); };
+  ACT.rvStart = (tab) => {
+    const keys = rvKeys(tab).slice(0, RV_N); if (!keys.length) { scReview(tab); return; }
+    SE.tap();
+    const sid = rvSid(keys[0]);
+    B = { review: tab, sid, area: areaOf(sid), queue: keys, idx: 0, hp: keys.length, max: keys.length, usedNew: false, busy: false, q: null, got: [], newCards: [], gold: 0 };
+    renderBattle(false);
+    const sc = app.querySelector('.battle-screen'); if (sc) sc.classList.add('rv');
+    const fb = app.querySelector('.flee'); if (fb) fb.textContent = 'やめる';
+    if (B.q && JS[B.sid]) say(B.q.inst || INST[B.q.type], jSpeech(B.q));
+  };
+  function rvNext(quiet) {
+    B.sid = rvSid(B.queue[B.idx]);
+    if (JS[B.sid]) return jNext(quiet);
+    const can = wazaOf(B.sid).filter((x) => x !== 'kanjiWrite');
+    B.busy = false; ACT.chooseType(can.length ? can[Math.floor(Math.random() * can.length)] : 'yomiSelect');
+  }
+  function rvEnd() {
+    const tab = B.review, n = B.max, gold = B.gold; B = null; W = null;
+    const left = rvKeys(tab).length;
+    app.innerHTML = `<div class="screen dj-screen">${topBar('もう いちど ちょうせん', 'toWorld')}
+      <div class="dj-body"><div class="panel dj-done"><div class="dj-dt">${n}もん できたね！</div><div class="dj-dg">🪙 ${gold}</div>
+        ${left ? `<button class="btn gold big" data-act="rvList" data-arg="${tab}">つづけて れんしゅう する</button>` : ''}<button class="btn ${left ? '' : 'gold big'}" data-act="toWorld">ちずへ もどる</button></div></div>
+    </div>`;
+    SE.coin(); speak(`${n}もん できたね！`);
+  }
+  ACT.rvList = (tab) => { SE.tap(); scReview(tab); };
+
   /* =====================================================================
      9. バトル
      ===================================================================== */
@@ -2013,7 +2070,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     const m = Q.MON[real(sid)];
     say(`${m.name}が あらわれた！`, `${m.name}が、あらわれた！` + (JS[sid] ? ' ' + jSpeech(B.q) : ''));
   }
-  function saveBattle() { P.battle = { sid: B.sid, queue: B.queue, idx: B.idx, hp: B.hp, max: B.max, usedNew: B.usedNew, got: B.got, gold: B.gold }; }
+  function saveBattle() { if (B.review) return; /* もう いちど ちょうせん は「つづきから」に のこさない */ P.battle = { sid: B.sid, queue: B.queue, idx: B.idx, hp: B.hp, max: B.max, usedNew: B.usedNew, got: B.got, gold: B.gold }; }
   function renderBattle(appear) {
     const sid = B.sid, a = B.area;
     app.innerHTML = `<div class="screen battle-screen" style="${bgStyle('bg_' + a.id) || bgStyle('bg_a1')}">
@@ -2034,12 +2091,14 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   const updateWave = () => { const w = $('#wave'); if (w) w.textContent = `もんだい ${Math.min(B.idx + 1, B.max)} / ${B.max}`; };
   ACT.flee = () => {
     if (B.next && B.hp <= 0) return ACT.nextQ(); // さいごの もんだいを こたえた あとは、もう かって いるので クリアへ すすむ
+    if (B.review) { hush(); SE.tap(); const t = B.review; B = null; W = null; scReview(t); return; }
     openModal(`<h2>やめますか？</h2><p>つぎは「つづきから」 はじめられるよ。</p>
       <div class="modal-btns"><button class="btn" data-act="closeModal">たたかう</button><button class="btn red" data-act="doFlee">やめる</button></div>`);
   };
   ACT.doFlee = () => { closeModal(); hush(); saveBattle(); persist(); naviNext = 'n51'; if (JS[B.sid]) scJukugo(JS[B.sid].grade, jPageOf(JS[B.sid])); else scArea(B.area.id); };
 
   function renderCommand(quiet) {
+    if (B.review) return rvNext(quiet); // もう いちど ちょうせん：わざを えらばずに、すぐ もんだいへ
     if (JS[B.sid]) return jNext(quiet); // じゅくごの くに は わざが 1つ。すぐ もんだいへ
     const sc = app.querySelector('.battle-screen'); if (sc) sc.classList.remove('qmode');
     const can = wazaOf(B.sid);
@@ -3274,8 +3333,8 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     refreshSentence();
     if (q.type !== 'kanjiWrite') refreshBody();
     const crit = q.tries === 0 && !q.hint;
-    await attack(q.type === 'jukugo' ? 'kanjiSelect' : q.type === 'joshi' || q.type === 'teinei' || q.type === 'kotowaza' ? 'yomiSelect' : q.type, crit);
-    say(crit ? `かいしんの いちげき！ ${heroDef().hit}` : `こうげきが あたった！ ${heroDef().hit}`, (crit ? 'かいしんの いちげき！ ' : 'せいかい！ ') + (q.sayDone || speakText(q.ex.s, q.ex.y, false)));
+    if (!B.review) await attack(q.type === 'jukugo' ? 'kanjiSelect' : q.type === 'joshi' || q.type === 'teinei' || q.type === 'kotowaza' ? 'yomiSelect' : q.type, crit);
+    if (B.review) say('せいかい！', 'せいかい！ ' + (q.sayDone || speakText(q.ex.s, q.ex.y, false))); else say(crit ? `かいしんの いちげき！ ${heroDef().hit}` : `こうげきが あたった！ ${heroDef().hit}`, (crit ? 'かいしんの いちげき！ ' : 'せいかい！ ') + (q.sayDone || speakText(q.ex.s, q.ex.y, false)));
     SE.coin();
     B.hp--; B.idx++;
     const hp = $('#hpfill'); if (hp) hp.style.width = (B.hp / B.max) * 100 + '%';
@@ -3283,6 +3342,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     persist([rec]);
     // こたえを ゆっくり よめるように、「つぎへ」を おしてから すすむ（どの くにも おなじ）
     await waitNext();
+    if (B.review && B.hp <= 0) { B.busy = false; return rvEnd(); }
     if (B.hp <= 0) {
       const mon = $('#monster'); mon.classList.remove('hurt'); void mon.offsetWidth; mon.classList.add('defeat');
       SE.win(); say(`${Q.MON[real(B.sid)].name}の こころを とりもどした！`);
