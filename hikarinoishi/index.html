@@ -540,6 +540,13 @@ ruby rt { font-family: var(--ui); }
 .buddy-card.on .bv { animation: bJoy .9s ease-in-out infinite; }
 @keyframes bJoy { 0%,100% { transform: translateY(0) scale(1.06); } 50% { transform: translateY(-18px) scale(1.06); } }
 .buddy-ok { position: relative; padding: .6rem 0 1rem; }
+/* 「はじめる」の あとの 映像（鳥の 目で とぶ） */
+.flight-screen { background-color: #2a4d7a; background-size: cover; background-position: center; }
+.flight-mv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.flight-screen.go .flight-mv { opacity: 1; }
+.flight-wait { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); color: #fff; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #1c3a22, 0 0 12px rgba(0,0,0,.8); }
+.flight-screen.go .flight-wait { display: none; }
+.flight-skip { position: absolute; right: 84px; bottom: 12px; font-size: 1.25rem; padding: .45em 1.3em; background: rgba(255,248,230,.92); }
 /* 映像の 画面（.mv）：16:9 の わくに 映像を 出し、その 上に 見えない ボタンと 名前の ふだを 重ねる。場所は 映像の 中の 絵に 合わせた 割合 */
 .buddy-screen.mv { --sw: min(100vw, 177.78vh); justify-content: center; }
 .buddy-screen.mv::before { display: none; }
@@ -634,7 +641,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '83';
+  var V = '84';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -666,7 +673,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.28.0';
+  const APP_VERSION = '0.29.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -1305,7 +1312,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     const c = sc.classList;
     if (c.contains('battle-screen') || c.contains('teacher-screen')) return '';
     if (c.contains('result-screen')) return 'clear';
-    if (c.contains('title-screen') || c.contains('names-screen') || c.contains('hero-screen') || c.contains('buddy-screen') || c.contains('story-screen')) return 'title';
+    if (c.contains('title-screen') || c.contains('flight-screen') || c.contains('names-screen') || c.contains('hero-screen') || c.contains('buddy-screen') || c.contains('story-screen')) return 'title';
     return YBGM; // ちずの 明るさに 合わせた 曲（yoru：くらい／asa：色が もどりはじめた／map：明るい）。ちずで ない 画面は、さいごに 見た ちずの 曲の まま
   };
   function bgmSync() {
@@ -1512,7 +1519,28 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       <button class="btn small lock-btn" data-act="toTeacher">🔒 せんせい</button>
       <div class="ver">ver ${APP_VERSION}${DEMO ? '（おためしモード）' : ''}</div></div>`;
   }
-  ACT.toNames = () => { SE.tap(); scNames(); };
+  // 「はじめる」の あと：タイトルの 風景を 鳥の 目で とぶ 映像（movie/opening.mp4。Gemini で 作った もの）を 1回 流してから、名前えらびへ
+  // 「うごき：へらす」の とき・映像が 読めない ときは、すぐ 名前えらびへ 進む
+  let flightOff = false, flightTm = 0;
+  function flightEnd() { clearTimeout(flightTm); const sc = app.querySelector('.flight-screen'); if (!sc || sc.dataset.done) return; sc.dataset.done = '1'; scNames(); }
+  function scFlight() {
+    if (flightOff || calm()) { scNames(); return; }
+    const tbg = IMG.title ? 'title' : '';
+    app.innerHTML = `<div class="screen flight-screen" style="${tbg ? bgStyle(tbg) : ''}">
+      <video class="flight-mv" src="${window.KQ_BASE}movie/opening.mp4" muted playsinline preload="auto" autoplay></video>
+      <div class="flight-wait">よみこみ ちゅう…</div>
+      <button class="btn flight-skip" data-act="flightSkip">とばす ▶</button>
+    </div>`;
+    const v = app.querySelector('.flight-mv'), sc = app.querySelector('.flight-screen');
+    v.muted = true;
+    v.addEventListener('playing', () => { sc.classList.add('go'); clearTimeout(flightTm); });
+    v.addEventListener('ended', flightEnd);
+    v.addEventListener('error', () => { flightOff = true; flightEnd(); });
+    const p = v.play(); if (p && p.catch) p.catch(() => {});
+    clearTimeout(flightTm); flightTm = setTimeout(() => { if (v.isConnected && !sc.classList.contains('go')) flightEnd(); }, 8000);   // 8秒 待っても 始まらない ときは 先へ
+  }
+  ACT.flightSkip = () => { SE.tap(); flightEnd(); };
+  ACT.toNames = () => { SE.tap(); scFlight(); };
   ACT.choose = async (name) => {
     SE.tap(); speak(name + 'さん、いっしょに ぼうけんしよう！');
     NAME = name;
