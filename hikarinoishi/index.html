@@ -680,7 +680,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '93';
+  var V = '95';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -712,7 +712,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.32.0';
+  const APP_VERSION = '0.34.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -1777,17 +1777,21 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   // きょう 映像を 見た しま。おぼえ方は「日づけ|1,2」（前の 形の「日づけ」だけの ときは、1年生の しまを 見た ことに する）
   const islMvSeen = () => { const a = String(safeStore.get(islMvKey()) || '').split('|'); return a[0] !== new Date().toDateString() ? [] : (a.length < 2 ? ['1'] : a[1].split(',').filter(Boolean)); };
   const islMvMark = (gi) => { const l = islMvSeen(); if (!l.includes(String(gi))) l.push(String(gi)); safeStore.set(islMvKey(), new Date().toDateString() + '|' + l.join(',')); };
+  // ことばの くに・ぶんの くにの 進み具合（0〜1）
+  const kuniProg = (tab) => doneRate((tab === 'bun' ? ['jo', 'te', 'ks', 'sj', 'ku', 'ts'] : [1, 2, 3, 4, 'kd', 'nk', 'kw', 'ka', 'bu', 'on', 'yo']).filter((x) => (x !== 'yo' && x !== 'ts') || islandOpen(x)).flatMap((x) => JLIST[x] || []));
   function scWorld(g) {
     const gi = g && islandOpen(+g) ? +g : (islandOpen(curIsland) ? curIsland : 1);
-    if (curWorldTab === 'kanji' && gi >= 1 && gi <= 4 && NAME && !islMvOff && SET.motion !== 'へらす' && !calm() && !islMvSeen().includes(String(gi))) { scIslMv(g, gi); return; }
+    // 映像を 出す ちず：かんじの しま（1〜4年）と、ことばの くに（'kuni'）・ぶんの くに（'bun'）
+    const mv = curWorldTab === 'kanji' ? (gi >= 1 && gi <= 4 ? gi : 0) : (IMG.kuni_map && (curWorldTab === 'kuni' || (curWorldTab === 'bun' && IMG.bun_map)) ? curWorldTab : 0);
+    if (mv && NAME && !islMvOff && SET.motion !== 'へらす' && !calm() && !islMvSeen().includes(String(mv))) { scIslMv(g, mv); return; }
     scWorld1(g);
   }
   function scIslMv(g, gi) {
     islMvTm.forEach(clearTimeout); islMvTm = [];
-    const allK = GRADE_KANJI[gi] || [], pr = allK.filter((k) => P.cards[k]).length / (allK.length || 1), y = YE(Math.max(0, Math.min(1, 1 - pr)));
+    const allK = GRADE_KANJI[gi] || [], pr = typeof gi === 'string' ? kuniProg(gi) : allK.filter((k) => P.cards[k]).length / (allK.length || 1), y = YE(Math.max(0, Math.min(1, 1 - pr)));
     app.innerHTML = `<div class="screen islmv-screen" style="--y:${y};">
       <i class="islmv-bg" style="${IMG.kanji_bg ? `background-image:url('${IMG.kanji_bg}');` : ''}"></i>
-      <video class="islmv" src="${window.KQ_BASE}movie/island${gi}.mp4" muted playsinline preload="auto" autoplay></video><i class="islmv-y"></i>
+      <video class="islmv" src="${window.KQ_BASE}movie/${typeof gi === 'string' ? gi : 'island' + gi}.mp4" muted playsinline preload="auto" autoplay></video><i class="islmv-y"></i>
       <div class="flight-wait">よみこみ ちゅう…</div>
       <button class="btn mv-skip" data-act="islMvSkip">とばす ▶</button>
     </div>`;
@@ -1796,7 +1800,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     const end = (fade) => {
       if (!sc.isConnected || sc.dataset.done) return; sc.dataset.done = '1'; islMvTm.forEach(clearTimeout); islMvTm = [];
       // 映像を 見た あと（とばした ときも）は、ルミが しまの ことを ひとこと 言う（色が ぜんぶ もどって いたら、その ひとこと）
-      const say = () => { if (seen) { const id = 'n' + (20 + (gi - 1) * 2 + (pr >= 1 ? 1 : 0)); if (NV[id]) { naviNext = id; P.nv = P.nv || {}; if (!P.nv[id]) { P.nv[id] = 1; persist(); } } } scWorld1(g); };
+      const say = () => { if (seen) { const id = typeof gi === 'string' ? 'n11' : 'n' + (20 + (gi - 1) * 2 + (pr >= 1 ? 1 : 0)); if (NV[id]) { naviNext = id; P.nv = P.nv || {}; if (!P.nv[id]) { P.nv[id] = 1; persist(); } } } scWorld1(g); };
       if (!fade) { say(); return; }
       sc.classList.remove('go'); islMvTm.push(setTimeout(() => { if (sc.isConnected) say(); }, 500));
     };
@@ -1811,7 +1815,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   function scWorld1(g) { scWorld0(g);
     const kuni = curWorldTab !== 'kanji', allK = GRADE_KANJI[curIsland] || [];
     // ことばの くに（ことば）と ぶんの くに（文の きまり）は、べつの 地図。明るさも べつに 数える
-    const pr = kuni ? doneRate((curWorldTab === 'bun' ? ['jo', 'te', 'ks', 'sj', 'ku', 'ts'] : [1, 2, 3, 4, 'kd', 'nk', 'kw', 'ka', 'bu', 'on', 'yo']).filter((x) => (x !== 'yo' && x !== 'ts') || islandOpen(x)).flatMap((x) => JLIST[x] || [])) : allK.filter((k) => P.cards[k]).length / (allK.length || 1);
+    const pr = kuni ? kuniProg(curWorldTab) : allK.filter((k) => P.cards[k]).length / (allK.length || 1);
     maiStart(yamiApply(kuni ? curWorldTab : 'isl' + curIsland, pr) || (kuni ? (curWorldTab === 'bun' ? 'spray' : 'petal') : MAI_ISL[curIsland])); }
   function scWorld0(g) {
     document.documentElement.style.setProperty('--fs', SET.font || 1); document.documentElement.classList.toggle('calm', SET.motion === 'へらす');
