@@ -540,13 +540,26 @@ ruby rt { font-family: var(--ui); }
 .buddy-card.on .bv { animation: bJoy .9s ease-in-out infinite; }
 @keyframes bJoy { 0%,100% { transform: translateY(0) scale(1.06); } 50% { transform: translateY(-18px) scale(1.06); } }
 .buddy-ok { position: relative; padding: .6rem 0 1rem; }
-/* 「はじめる」の あとの 映像（鳥の 目で とぶ） */
-.flight-screen { background-color: #2a4d7a; background-size: cover; background-position: center; }
+/* 「はじめる」の あとの 映像（鳥の 目で とぶ）。その 上に 名前えらびを 出す */
+.flight-screen { background-color: #2a4d7a; justify-content: flex-end; padding-bottom: 76px; }
+.flight-screen .panel { padding-top: .7rem; padding-bottom: .8rem; gap: .6rem; }
 .flight-mv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; pointer-events: none; }
-.flight-screen.go .flight-mv { opacity: 1; }
+.flight-screen.go .flight-mv.fa, .flight-screen.second .flight-mv.fb { opacity: 1; }
+.flight-screen.second .flight-mv.fb { transition: none; }
 .flight-wait { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); color: #fff; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #1c3a22, 0 0 12px rgba(0,0,0,.8); }
-.flight-screen.go .flight-wait { display: none; }
-.flight-skip { position: absolute; right: 84px; bottom: 12px; font-size: 1.25rem; padding: .45em 1.3em; background: rgba(255,248,230,.92); }
+.flight-screen.go .flight-wait, .islmv-screen.go .flight-wait { display: none; }
+/* しまの 上を 鳥の 目で とぶ 映像（ちずの 前）。--y：1＝まだ くらい／0＝あかるい（ちずと 同じ 暗さ） */
+.islmv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; pointer-events: none; filter: brightness(calc(1 - .38 * var(--y))) saturate(calc(1 - .45 * var(--y))); }
+.islmv-y { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#4a5fae, #7a86c8); mix-blend-mode: multiply; opacity: 0; transition: opacity .5s; }
+.islmv-screen { isolation: isolate; }
+.islmv-screen.go .islmv { opacity: 1; }
+.islmv-screen.go .islmv-y { opacity: var(--y); }
+.mv-skip { position: absolute; right: 84px; bottom: 12px; font-size: 1.25rem; padding: .45em 1.3em; background: rgba(255,248,230,.92); }
+.flight-screen .panel, .flight-screen .lock-btn, .flight-screen .ver { position: relative; opacity: 0; visibility: hidden; transition: opacity .8s; }
+.flight-screen .lock-btn { position: absolute; }
+.flight-screen .ver { position: absolute; }
+.flight-screen.names .panel, .flight-screen.names .lock-btn, .flight-screen.names .ver { opacity: 1; visibility: visible; }
+.flight-screen .panel { background: rgba(255,250,236,.93); }
 /* 映像の 画面（.mv）：16:9 の わくに 映像を 出し、その 上に 見えない ボタンと 名前の ふだを 重ねる。場所は 映像の 中の 絵に 合わせた 割合 */
 .buddy-screen.mv { --sw: min(100vw, 177.78vh); justify-content: center; }
 .buddy-screen.mv::before { display: none; }
@@ -641,7 +654,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '84';
+  var V = '88';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -673,7 +686,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.29.0';
+  const APP_VERSION = '0.30.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -1519,27 +1532,36 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       <button class="btn small lock-btn" data-act="toTeacher">🔒 せんせい</button>
       <div class="ver">ver ${APP_VERSION}${DEMO ? '（おためしモード）' : ''}</div></div>`;
   }
-  // 「はじめる」の あと：タイトルの 風景を 鳥の 目で とぶ 映像（movie/opening.mp4。Gemini で 作った もの）を 1回 流してから、名前えらびへ
-  // 「うごき：へらす」の とき・映像が 読めない ときは、すぐ 名前えらびへ 進む
-  let flightOff = false, flightTm = 0;
-  function flightEnd() { clearTimeout(flightTm); const sc = app.querySelector('.flight-screen'); if (!sc || sc.dataset.done) return; sc.dataset.done = '1'; scNames(); }
+  // 「はじめる」の あと：タイトルの 風景を 鳥の 目で とぶ 映像（movie/opening.mp4 → opening2.mp4 を つづけて 約20秒。Gemini で 作った もの）を 流し、
+  // 7秒ほど して、画面の 下の ほうに 名前えらびを 出す（映像を しっかり 見せる ため）。映像は 後ろで 流れつづけ、終わったら 最後の 景色で 止まる。
+  // 「うごき：へらす」の とき・映像が 読めない とき・8秒 待っても 始まらない ときは、今までの 名前えらびを 出す
+  let flightOff = false, flightTm = [];
   function scFlight() {
+    flightTm.forEach(clearTimeout); flightTm = [];
     if (flightOff || calm()) { scNames(); return; }
-    const tbg = IMG.title ? 'title' : '';
-    app.innerHTML = `<div class="screen flight-screen" style="${tbg ? bgStyle(tbg) : ''}">
-      <video class="flight-mv" src="${window.KQ_BASE}movie/opening.mp4" muted playsinline preload="auto" autoplay></video>
+    const tbg = IMG.title ? 'title' : '', mv = window.KQ_BASE + 'movie/opening';
+    app.innerHTML = `<div class="screen names-screen flight-screen" style="${tbg ? bgStyle(tbg) : ''}">
+      <video class="flight-mv fa" src="${mv}.mp4" muted playsinline preload="auto" autoplay></video>
+      <video class="flight-mv fb" src="${mv}2.mp4" muted playsinline preload="auto"></video>
       <div class="flight-wait">よみこみ ちゅう…</div>
-      <button class="btn flight-skip" data-act="flightSkip">とばす ▶</button>
-    </div>`;
-    const v = app.querySelector('.flight-mv'), sc = app.querySelector('.flight-screen');
-    v.muted = true;
-    v.addEventListener('playing', () => { sc.classList.add('go'); clearTimeout(flightTm); });
-    v.addEventListener('ended', flightEnd);
-    v.addEventListener('error', () => { flightOff = true; flightEnd(); });
-    const p = v.play(); if (p && p.catch) p.catch(() => {});
-    clearTimeout(flightTm); flightTm = setTimeout(() => { if (v.isConnected && !sc.classList.contains('go')) flightEnd(); }, 8000);   // 8秒 待っても 始まらない ときは 先へ
+      <div class="panel"><h2>じぶんの なまえを おしてね</h2>
+        <div class="name-list">${STUDENTS.map((n) => `<button class="name-btn" data-act="choose" data-arg="${esc(n)}">${esc(n)}</button>`).join('') || '<p class="muted">名簿に 名前が ありません。先生に きいてね。</p>'}</div>
+      </div>
+      <button class="btn small lock-btn" data-act="toTeacher">🔒 せんせい</button>
+      <div class="ver">ver ${APP_VERSION}${DEMO ? '（おためしモード）' : ''}</div></div>`;
+    const sc = app.querySelector('.flight-screen'), va = sc.querySelector('.fa'), vb = sc.querySelector('.fb');
+    va.muted = true; vb.muted = true;
+    const giveUp = () => { if (!sc.isConnected) return; flightOff = true; scNames(); };
+    va.addEventListener('playing', () => {
+      if (sc.classList.contains('go')) return; sc.classList.add('go');
+      flightTm.push(setTimeout(() => { if (sc.isConnected) sc.classList.add('names'); }, 7000));
+    });
+    va.addEventListener('ended', () => { if (!sc.isConnected || vb.error) return; const p = vb.play(); if (p && p.catch) p.catch(() => {}); });
+    vb.addEventListener('playing', () => { sc.classList.add('second'); });
+    va.addEventListener('error', giveUp);
+    const p = va.play(); if (p && p.catch) p.catch(() => {});
+    flightTm.push(setTimeout(() => { if (sc.isConnected && !sc.classList.contains('go')) giveUp(); }, 8000));
   }
-  ACT.flightSkip = () => { SE.tap(); flightEnd(); };
   ACT.toNames = () => { SE.tap(); scFlight(); };
   ACT.choose = async (name) => {
     SE.tap(); speak(name + 'さん、いっしょに ぼうけんしよう！');
@@ -1722,7 +1744,41 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   // とびだす えほんの 上の ばしょ（％）。うしろの れつ → まえの れつ の じゅんに ならべる
   const ehonPos = (i, n) => { const nb = Math.ceil(n / 2), row = i < nb ? 0 : 1, k = row ? n - nb : nb, j = row ? i - nb : i;
     return { x: 50 + (j - (k - 1) / 2) * Math.min(36, 72 / (k - 1 || 1)), y: row ? 63 : 30, bk: !row }; };
-  function scWorld(g) { scWorld0(g);
+  // かんじの しま（1年生の しま）の ちずを、その日 はじめて ひらく ときは、先に しまの 上を 鳥の 目で とぶ 映像（movie/island1.mp4。Gemini で 作った もの）を 流す。
+  // 明るさは 今の しまの 色に 合わせる。「うごき：へらす」の とき・映像が 読めない とき・8秒 待っても 始まらない ときは、すぐ ちずを 出す
+  let islMvOff = false, islMvTm = [];
+  const islMvKey = () => 'hikarinoishi_islmv_' + NAME;
+  function scWorld(g) {
+    const gi = g && islandOpen(+g) ? +g : (islandOpen(curIsland) ? curIsland : 1);
+    if (curWorldTab === 'kanji' && gi === 1 && NAME && !islMvOff && SET.motion !== 'へらす' && !calm() && safeStore.get(islMvKey()) !== new Date().toDateString()) { scIslMv(g); return; }
+    scWorld1(g);
+  }
+  function scIslMv(g) {
+    islMvTm.forEach(clearTimeout); islMvTm = [];
+    const allK = GRADE_KANJI[1] || [], pr = allK.filter((k) => P.cards[k]).length / (allK.length || 1), y = YE(Math.max(0, Math.min(1, 1 - pr)));
+    app.innerHTML = `<div class="screen islmv-screen" style="--y:${y};background-color:#2a7fc0;${IMG.kanji_bg ? `background-image:url('${IMG.kanji_bg}');background-size:cover;background-position:center;` : ''}">
+      <video class="islmv" src="${window.KQ_BASE}movie/island1.mp4" muted playsinline preload="auto" autoplay></video><i class="islmv-y"></i>
+      <div class="flight-wait">よみこみ ちゅう…</div>
+      <button class="btn mv-skip" data-act="islMvSkip">とばす ▶</button>
+    </div>`;
+    const sc = app.querySelector('.islmv-screen'), v = sc.querySelector('.islmv');
+    v.muted = true; let seen = false;
+    const end = (fade) => {
+      if (!sc.isConnected || sc.dataset.done) return; sc.dataset.done = '1'; islMvTm.forEach(clearTimeout); islMvTm = [];
+      // 映像を 見た あと（とばした ときも）は、ルミが しまの ことを ひとこと 言う（色が ぜんぶ もどって いたら、その ひとこと）
+      const say = () => { if (seen) { const id = pr >= 1 ? 'n21' : 'n20'; if (NV[id]) { naviNext = id; P.nv = P.nv || {}; if (!P.nv[id]) { P.nv[id] = 1; persist(); } } } scWorld1(g); };
+      if (!fade) { say(); return; }
+      sc.classList.remove('go'); islMvTm.push(setTimeout(() => { if (sc.isConnected) say(); }, 500));
+    };
+    sc._end = end;
+    v.addEventListener('playing', () => { if (sc.classList.contains('go') || sc.dataset.done) return; sc.classList.add('go'); seen = true; safeStore.set(islMvKey(), new Date().toDateString()); });
+    v.addEventListener('ended', () => end(true));
+    v.addEventListener('error', () => { islMvOff = true; end(false); });
+    const p = v.play(); if (p && p.catch) p.catch(() => {});
+    islMvTm.push(setTimeout(() => { if (sc.isConnected && !sc.classList.contains('go')) { islMvOff = true; end(false); } }, 8000));
+  }
+  ACT.islMvSkip = () => { SE.tap(); const sc = app.querySelector('.islmv-screen'); if (sc && sc._end) sc._end(false); };
+  function scWorld1(g) { scWorld0(g);
     const kuni = curWorldTab !== 'kanji', allK = GRADE_KANJI[curIsland] || [];
     // ことばの くに（ことば）と ぶんの くに（文の きまり）は、べつの 地図。明るさも べつに 数える
     const pr = kuni ? doneRate((curWorldTab === 'bun' ? ['jo', 'te', 'ks', 'sj', 'ku', 'ts'] : [1, 2, 3, 4, 'kd', 'nk', 'kw', 'ka', 'bu', 'on', 'yo']).filter((x) => (x !== 'yo' && x !== 'ts') || islandOpen(x)).flatMap((x) => JLIST[x] || [])) : allK.filter((k) => P.cards[k]).length / (allK.length || 1);
