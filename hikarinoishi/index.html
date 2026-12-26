@@ -311,6 +311,8 @@ ruby rt { font-family: var(--ui); }
 .opt.kwf { font-size: 1.7rem; }
 .sentence .nk-row { display: flex; gap: .5em; justify-content: center; flex-wrap: wrap; }
 .sentence .nk-row > span { background: #fff; border: 3px solid #e8cfa0; border-radius: 14px; padding: .05em .5em; }
+.sentence .nk-row.w { font-size: .7em; line-height: 1.5; margin: 0; }
+.sentence:has(.nk-row.w) { padding-top: .15rem; padding-bottom: .25rem; min-height: 0; }
 .sentence .nk-g { color: #c2571e; font-weight: 700; }
 .opt.kwf.ksl { font-size: 1.2rem; word-break: keep-all; }
 .sentence .bu-q { display: flex; align-items: center; justify-content: center; gap: .6em; line-height: 1.25; }
@@ -354,6 +356,10 @@ ruby rt { font-family: var(--ui); }
 .kbox { width: 3.1rem; height: 3.1rem; border: 3px solid var(--wood); background: #fff; border-radius: 10px; font-size: 2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .kbox.cur { border-color: #e8833a; box-shadow: 0 0 0 4px rgba(232,131,58,.3); }
 .kbox .h { color: #cbbb9f; }
+.kbox.lock { background: #ffe9b8; }
+.q-inst.nk-ht { background: #fff3c4; border-radius: 10px; padding: 0 .5em; color: #7a4a00; }
+.kbox.gap { margin-left: .9rem; }
+.kdkey.lk { width: min(16rem, 50vw); }
 .tiles { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; max-width: 660px; }
 .tile { width: 3.5rem; height: 3.5rem; font-size: 1.9rem; font-weight: 700; border-radius: 12px; background: #fff; border: 3px solid var(--wood); box-shadow: 0 4px 0 var(--wood-d); }
 .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--wood-d); }
@@ -703,7 +709,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '99';
+  var V = '100';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -735,7 +741,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.37.0';
+  const APP_VERSION = '0.38.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -2063,7 +2069,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     if (JS[sid]) { // じゅくご：まだの ことば・まちがえた ことばを さきに
       const wt = {}; JS[sid].words.forEach((w) => { wt[w] = (P.jk[w] ? 0 : 3) + (P.miss[w] || 0) * 2 + Math.random() * 1.5; });
       const ws = JS[sid].words.slice().sort((x, y) => wt[y] - wt[x]);
-      if (JS[sid].grade === 'kd') { const sel = ws.slice(0, Math.min(n, 5)); return sel.concat(sel.map((w) => w + ':w')); } // かなづかい：えらぶ → おなじ ことばを かく（「:w」＝かく もんだい）
+      if (JS[sid].grade === 'kd' || (JS[sid].grade === 'nk' && JS[sid].n <= 8)) { const sel = ws.slice(0, Math.min(n, 5)); return sel.concat(sel.map((w) => w + ':w')); } // かなづかい：えらぶ → おなじ ことばを かく（「:w」＝かく もんだい）
       return ws.slice(0, n >= 10 ? 10 : n);
     }
     const ks = stageKanji(sid);
@@ -2186,6 +2192,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   }
   function refreshBody() {
     const q = B.q;
+    if (q.wr && q.nk) { const e = $('.q-inst'); if (e) { e.classList.toggle('nk-ht', !!q.hint && !q.solved); e.innerHTML = q.solved || !q.hint ? q.inst : '💡 ' + (q.hint >= 2 ? 'この 中に あるよ：' + q.h3.map((x) => '「' + esc(x) + '」').join('') : q.htH); } }
     if (q.wr) { $('#qbody').innerHTML = kdWriteHTML(q); kdWriteMount(); return; }
     if (q.type === 'jukugo') $('#qbody').innerHTML = jukuHTML(q);
     else if (q.type === 'yomiWrite') $('#qbody').innerHTML = kanaHTML(q);
@@ -2204,6 +2211,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     if (!q.hint || q.solved) return '';
     const d = KANJI[q.k];
     if (q.type === 'yomiSelect') return `<div class="hint-box"><span class="he">${q.ex.e || '💡'}</span><span>${q.hint >= 2 ? `さいしょの もじは「<span style="color:#c62828">${q.ex.y[0]}</span>」だよ` : esc(d.story)}</span></div>`;
+    if (q.nk && q.wr) return ''; // なかまの 名前を かく：ヒントは 上の しじの 行に 出す（もじの ひょうが かくれないように）。refreshBody を 見る
     if (q.wr && q.hint >= 2) return ''; // かく もんだい：手の 絵は もんだいの わくに 出る。ことばは 上の ふきだしに 出る（ひょうが かくれないように）
     if (q.kd && q.hint >= 2) return `<div class="hint-box"><span class="he">👏</span><span>手を うごかしながら いって みよう。○の ところは、どう かくかな。</span></div>`;
     if (q.type === 'joshi' || q.type === 'teinei' || q.type === 'kotowaza') return `<div class="hint-box"><span class="he">💡</span><span>${q.htH || esc(q.ht || JO_HINT[q.answer] || '')}</span></div>`;
@@ -2219,7 +2227,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
     if (q.type === 'yomiSelect' || q.type === 'kanjiSelect' || q.type === 'joshi' || q.type === 'teinei' || q.type === 'kotowaza') {
       if (lv >= 2) { const wrong = q.options.filter((o) => o !== q.answer && !q.off.includes(o)); if (wrong.length > 1) q.off.push(pick(wrong)); }
       if (q.kd && lv >= 2) $('#sentence').innerHTML = kwSentence(q); // 手の うごきの 絵を、もんだいの わくの 中に 出す
-      if (lv === 1) say(q.htH || esc(q.type === 'joshi' || q.type === 'teinei' ? q.ht || JO_HINT[q.answer] || '' : d.story)); else if (lv === 2) say(q.kd ? '手を うごかしながら、ゆっくり いって みよう。まるの ところは、どう かくかな。' : 'まちがいを 1つ けしたよ。'); else say(q.wr ? 'うすい もじを みて、かいて みよう。' : 'ひかって いる ものを えらんでね。');
+      if (lv === 1) say(q.htH || esc(q.type === 'joshi' || q.type === 'teinei' ? q.ht || JO_HINT[q.answer] || '' : d.story)); else if (lv === 2) say(q.kd ? '手を うごかしながら、ゆっくり いって みよう。まるの ところは、どう かくかな。' : q.nk && q.wr ? 'この 中に あるよ。' + q.h3.join('、') + '。' : 'まちがいを 1つ けしたよ。'); else say(q.wr ? 'うすい もじを みて、かいて みよう。' : 'ひかって いる ものを えらんでね。');
     } else if (q.type === 'yomiWrite') {
       if (lv === 1) say(`さいしょの もじは「${q.ex.y[0]}」だよ。`);
       else if (lv === 2) say('うすい もじを みて えらんでね。');
@@ -2295,15 +2303,17 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   ACT.kanaTile = (i) => { const q = B.q; if (B.busy || q.solved || q.input.length >= [...q.answer].length) return; const t = q.tiles[+i]; if (t.used) return; t.used = true; q.input.push({ c: t.c, tile: +i }); SE.tap(); refreshBody(); };
   ACT.kanaKey = (c) => { const q = B.q; if (B.busy || q.solved || q.input.length >= [...q.answer].length) return; q.input.push({ c, tile: null }); SE.tap(); refreshBody(); };
   ACT.kanaMod = (m) => {
-    const q = B.q; if (B.busy || q.solved || !q.input.length) return;
+    const q = B.q; if (B.busy || q.solved || q.input.length <= (q.lock || 0)) return;
     const last = q.input[q.input.length - 1];
+    const kk = /[ァ-ヶ]/.test(last.c); if (kk) last.c = String.fromCharCode(last.c.charCodeAt(0) - 96); // カタカナは ひらがなに して から かえて、あとで もどす
     const swap = (A, Bs) => { let i = A.indexOf(last.c); if (i >= 0) { last.c = Bs[i]; return true; } i = Bs.indexOf(last.c); if (i >= 0) { last.c = A[i]; return true; } return false; };
     if (m === '゛') { if (!swap(DAKU_A, DAKU_B)) { const i = HAN_B.indexOf(last.c); if (i >= 0) last.c = DAKU_B[DAKU_A.indexOf(HAN_A[i])]; } }
     if (m === '゜') { const i = DAKU_B.indexOf(last.c); if (i >= 0 && HAN_A.includes(DAKU_A[i])) last.c = HAN_B[HAN_A.indexOf(DAKU_A[i])]; else swap(HAN_A, HAN_B); }
     if (m === '小') swap(SM_A, SM_B);
+    if (kk && /[ぁ-ん]/.test(last.c)) last.c = String.fromCharCode(last.c.charCodeAt(0) + 96);
     SE.tap(); refreshBody();
   };
-  ACT.kanaBack = () => { const q = B.q; if (B.busy || q.solved || !q.input.length) return; const x = q.input.pop(); if (x.tile != null) q.tiles[x.tile].used = false; refreshBody(); };
+  ACT.kanaBack = () => { const q = B.q; if (B.busy || q.solved || q.input.length <= (q.lock || 0)) return; const x = q.input.pop(); if (x.tile != null) q.tiles[x.tile].used = false; refreshBody(); };
   ACT.kanaOK = () => {
     const q = B.q; if (B.busy || q.solved) return;
     const got = q.input.map((x) => x.c).join('');
@@ -2638,28 +2648,29 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   const kdMode = () => (KD_MODES.some((m) => m[0] === P.kdMode) ? P.kdMode : 'board');
   const kdGot = (q) => q.input.map((x) => x.c).join('');
   function kdWriteHTML(q) {
-    const ans = [...q.answer], mode = kdMode();
+    const ans = [...q.answer], mode = kdMode(), lk = q.lock || 0, kt = !!(q.nk && q.kt), K = (c) => (kt && /[ぁ-ん]/.test(c) ? String.fromCharCode(c.charCodeAt(0) + 96) : c);
     const boxes = ans.map((ch, i) => {
       const c = q.solved ? ch : q.input[i] ? q.input[i].c : '';
-      return '<div class="kbox ' + (i === q.input.length && !q.solved ? 'cur' : '') + '">' + (c ? esc(c) : q.hint >= 3 ? '<span class="h">' + esc(ch) + '</span>' : '') + '</div>';
+      return '<div class="kbox ' + (i === q.input.length && !q.solved ? 'cur' : '') + (i < lk && !q.solved ? ' lock' : '') + (q.gap && q.gap.includes(i) ? ' gap' : '') + '">' + (c ? esc(c) : q.hint >= 3 || (q.nk && q.hint >= 1 && i === 1 && ans.length > 2) ? '<span class="h">' + esc(ch) + '</span>' : '') + '</div>';
     }).join('');
     if (q.solved) return '<div class="kana-top"><div class="kana-boxes">' + boxes + '</div></div>';
-    const field = mode === 'key' ? '<input id="kdkey" class="kdkey" type="text" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + (ans.length + 2) + '" placeholder="' + (q.hint >= 3 ? esc(q.answer) : 'ここに うとう') + '">' : '<div class="kana-boxes">' + boxes + '</div>';
+    const field = mode === 'key' ? (lk ? '<div class="kana-boxes">' + ans.slice(0, lk).map((c) => '<div class="kbox lock">' + esc(c) + '</div>').join('') + '</div>' : '') + '<input id="kdkey" class="kdkey' + (lk ? ' lk' : '') + '" type="text" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + (ans.length - lk + 2) + '" placeholder="' + (q.hint >= 3 ? esc(ans.slice(lk).join('')) : lk ? 'つづきを うとう' : 'ここに うとう') + '">' : '<div class="kana-boxes">' + boxes + '</div>';
     const pad = mode === 'board'
-      ? '<div class="gojuon">' + GOJUON.map((col, ci) => col.map((c) => (c ? '<button class="gk ' + (ci === 0 ? 'mod' : '') + '" data-act="' + (ci === 0 ? 'kanaMod' : 'kanaKey') + '" data-arg="' + c + '">' + c + '</button>' : '<span class="gk empty"></span>')).join('')).join('') + '</div>'
-      : mode === 'key' ? '<div class="kdnote">キーボードで ひらがなを うって、「こたえあわせ」を おそう</div>'
+      ? '<div class="gojuon">' + GOJUON.map((col, ci) => col.map((c, ri) => (q.nk && ci === 0 && ri === 3 ? '<button class="gk" data-act="kanaKey" data-arg="ー">ー</button>' : c ? '<button class="gk ' + (ci === 0 ? 'mod' : '') + '" data-act="' + (ci === 0 ? 'kanaMod' : 'kanaKey') + '" data-arg="' + K(c) + '">' + K(c) + '</button>' : '<span class="gk empty"></span>')).join('')).join('') + '</div>'
+      : mode === 'key' ? '<div class="kdnote">' + (q.nk ? 'キーボードで つづきを うって、「こたえあわせ」を おそう' : 'キーボードで ひらがなを うって、「こたえあわせ」を おそう') + '</div>'
       : '<div class="kdtg"><div class="pad"><canvas id="kdcv"></canvas><span class="ph" id="kdph">ここに 1もじ かこう</span></div><div class="side"><div class="cands" id="kdcands"><span>かいた もじが ここに でるよ。おして えらんでね</span></div>'
         + '<div class="r"><button class="kdm" data-act="kdTgClear">✋ かきなおす</button><button class="kdm" data-act="kanaMod" data-arg="゛">゛</button><button class="kdm" data-act="kanaMod" data-arg="゜">゜</button><button class="kdm" data-act="kanaMod" data-arg="小">ちいさく</button></div></div></div>';
-    return hintBox(q) + '<div class="kana-top">' + field + '<button class="btn" data-act="kanaBack">◀ けす</button><button class="btn gold" id="kdok" data-act="kdOK" ' + (q.input.length ? '' : 'disabled') + '>こたえあわせ</button>' + hintBtn(q) + '</div>'
-      + '<div class="kdmodes"><span>かきかた：</span>' + KD_MODES.map((m) => '<button class="kdm ' + (mode === m[0] ? 'sel' : '') + '" data-act="kdMode" data-arg="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>' + pad;
+    return hintBox(q) + '<div class="kana-top">' + field + '<button class="btn" data-act="kanaBack">◀ けす</button><button class="btn gold" id="kdok" data-act="kdOK" ' + (q.input.length > lk ? '' : 'disabled') + '>こたえあわせ</button>' + hintBtn(q) + '</div>'
+      + '<div class="kdmodes"><span>かきかた：</span>' + KD_MODES.map((m) => '<button class="kdm ' + (mode === m[0] ? 'sel' : '') + '" data-act="kdMode" data-arg="' + m[0] + '">' + m[1] + '</button>').join('') + (q.nk && mode !== 'key' ? '<button class="kdm kt" data-act="kdKata">' + (kt ? 'ひらがなに する' : 'カタカナに する') + '</button>' : '') + '</div>' + pad;
   }
   let TG = null;
   function kdWriteMount() {
     const q = B.q; if (!q || !q.wr || q.solved) return;
     const key = $('#kdkey'), cv = $('#kdcv');
     if (key) {
-      key.value = kdGot(q);
-      const sync = () => { q.input = [...key.value.replace(/\s/g, '')].map((c) => ({ c, tile: null })); const ok = $('#kdok'); if (ok) ok.disabled = !q.input.length; };
+      const lk = q.lock || 0;
+      key.value = [...kdGot(q)].slice(lk).join('');
+      const sync = () => { q.input = [...q.answer].slice(0, lk).concat([...key.value.replace(/\s/g, '')]).map((c) => ({ c, tile: null })); const ok = $('#kdok'); if (ok) ok.disabled = q.input.length <= lk; };
       key.addEventListener('input', sync);
       key.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sync(); ACT.kdOK(); } });
       try { key.focus({ preventScroll: true }); key.setSelectionRange(key.value.length, key.value.length); } catch (e) { /* noop */ }
@@ -2676,7 +2687,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
         if (!window.TEGAKI) return info('いまは よみとれません。ほかの かきかたを えらんでね');
         let len = 0; t.lines.forEach((l) => { for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); });
         let list = [];
-        if (len >= cv.getBoundingClientRect().width * 0.12) { try { list = window.TEGAKI.recognize(t.lines, 4, 'hira').map((x) => x.ch); } catch (e) { /* noop */ } }
+        if (len >= cv.getBoundingClientRect().width * 0.12) { try { list = window.TEGAKI.recognize(t.lines, 4, q.nk && q.kt ? 'kata' : 'hira').map((x) => x.ch); } catch (e) { /* noop */ } }
         if (!list.length) return info('もう すこし 大きく かいてね');
         $('#kdcands').innerHTML = list.map((c) => '<button class="tile" data-act="kanaKey" data-arg="' + esc(c) + '">' + esc(c) + '</button>').join('');
       };
@@ -2690,18 +2701,21 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     } else TG = null;
   }
+  ACT.kdKata = () => { const q = B.q; if (!q || !q.wr || !q.nk || q.solved || B.busy) return; SE.tap(); if (TG) clearTimeout(TG.timer); q.kt = !q.kt; refreshBody(); };
   ACT.kdTgClear = () => { const q = B.q; if (!q || !q.wr || B.busy) return; SE.tap(); if (TG) clearTimeout(TG.timer); refreshBody(); };
   ACT.kdMode = (m) => { const q = B.q; if (!q || !q.wr || q.solved || B.busy || m === kdMode()) return; SE.tap(); if (TG) clearTimeout(TG.timer); P.kdMode = m; refreshBody(); };
   ACT.kdOK = () => {
     const q = B.q; if (!q || !q.wr || B.busy || q.solved) return;
-    const got = kdGot(q);
-    if (!got) { say('さきに、ことばを かいてね。'); return; }
-    if (/[^ぁ-んー]/.test(got)) { say('ひらがなで かいてね。'); return; }
+    const got = kdGot(q), lk = q.lock || 0, hira = (x) => x.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+    if ([...got].length <= lk) { say('さきに、ことばを かいてね。'); return; }
+    if (q.nk ? /[^ぁ-んァ-ヶー]/.test(got) : /[^ぁ-んー]/.test(got)) { say(q.nk ? 'ひらがなか カタカナで かいてね。' : 'ひらがなで かいてね。'); return; }
     if (got === q.answer) return onCorrect();
+    if (q.nk && hira(got) === hira(q.answer)) { say(q.kata ? 'おしい！ カタカナで かこう。' : 'おしい！ ひらがなで かこう。'); return; } // 字の しゅるいだけ ちがう ときは かぞえない
     if (got === q.kept) { say('つづきを かいてね。'); return; } // まちがいの あと、なにも かえずに もう いちど おした とき（つづけて おした とき）は かぞえない
     q.wrong.push(got);
     let i = 0; while (i < got.length && got[i] === q.answer[i]) i++;
     q.input = [...q.answer.slice(0, i)].map((c) => ({ c, tile: null })); q.kept = q.answer.slice(0, i); // あって いる ところまでは のこす
+    if (q.nk) { const og = (window.NAKAMA_G || []).find((x) => x[0].replace(/\s/g, '') === got); onWrong(og ? '「' + og[0] + '」は、「' + og[1].slice(0, 2).map(nkW).join('」や「') + '」の なかまの 名前だよ。' : i > lk ? '「' + q.answer.slice(0, i) + '」までは あって いるよ。つづきを かこう。' : 'おしい！ ことばを もう いちど 見て、まとめて よぶ 名前を かんがえよう。'); return; }
     onWrong(q.row[4].includes(got) ? kdWrong(q, got) : i > 0 ? '「' + q.answer.slice(0, i) + '」までは あって いるよ。つづきを かこう。' : 'おしい！ もう いちど きいて、かいて みよう。');
   };
   function kdWrong(q, o) {
@@ -2767,7 +2781,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       JLIST.nk.push(st); JS[st.key] = st; STAGE_MAP[st.key] = st;
     }
   }
-  function makeNkQ(id) {
+  function makeNkQ(id, wr) {
     const r = JW[id].row, f = r[1], g = r[2], sh = r[3], ws = sh.map(nkW);
     const q = { type: 'kotowaza', tk: 'nakama', nk: true, row: r, form: 'n' + f, k: id, keep: true, ex: { s: '', y: '', e: '' }, tries: 0, hint: 0, off: [], wrong: [], solved: false, t0: Date.now() };
     const others = (name, not) => ((window.NAKAMA_G || []).find((x) => x[0] === name) || [0, []])[1].map(nkW).filter((w) => !not.includes(w)).slice(0, 2);
@@ -2786,6 +2800,15 @@ document.getElementById('fsBtn').addEventListener('click', function () {
       Object.assign(q, { answer: NK_K[g], rk: NK_K[g], options: [NK_K.n, NK_K.v, NK_K.a], cls: 'kwf ksl', wz: 'なかま・しゅるい', inst: '「' + sh[0] + '」は、どの なかまの ことばかな', say: sh[0] + '。' + sh[0] + 'は、ものの なまえ、うごきの ことば、ようすの ことばの、どれかな。', pt: sh[0] + ' → ' + NK_K[g],
         ht: 'ものの なまえは「つくえ」「やま」。うごきの ことばは「はしる」「たべる」。ようすの ことばは「おおきい」「さむい」。「' + sh[0] + '」は どれと にて いるかな。', sayDone: sh[0] + 'は、' + NK_K[g] + '。' });
     }
+    // かく もんだい（ばしょ 1〜8）：ことば 4つを 見て、まとめて よぶ 名前を かく。はじめの 1字だけ 出して おく（lock＝けせない 字の 数）
+    if (wr && f === 'a') {
+      const a = g.replace(/\s/g, ''), ch = [...a], gap = []; let n = 0; [...g].forEach((c) => { if (/\s/.test(c)) gap.push(n); else n++; });
+      const x4 = ((window.NAKAMA_G || []).find((x) => x[0] === g) || [0, []])[1].find((x) => !ws.includes(nkW(x)));
+      q.sh4 = x4 ? sh.concat([x4]) : sh; const w4 = q.sh4.map(nkW);
+      Object.assign(q, { wr: true, lock: 1, answer: a, gap, input: [{ c: ch[0], tile: null }], options: [], form: 'naw', wz: 'なかま・なまえ（かく）', h3: shuffle([g].concat(r[5])), kata: /[ァ-ヶ]/.test(a), kt: /[ァ-ヶ]/.test(a),
+        inst: 'まとめて よぶ 名前を かこう（はじめの 字は「' + ch[0] + '」）', say: w4.join('、') + '。まとめて、なんと いうかな。はじめの 字は、「' + ch[0] + '」。', pt: w4.join('・') + ' → ' + g,
+        ht: ch.length > 2 ? '2つめの 字は「' + ch[1] + '」だよ。' : w4.length + 'つの ことばは、どんな ところが おなじかな。まとめて よぶ 名前を かんがえよう。', sayDone: w4.join('、') + 'は、' + g + 'の なかま。' });
+    }
     q.htH = esc(q.ht);
     return q;
   }
@@ -2798,8 +2821,8 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   }
   function nkSentence(q) {
     const r = q.row, g = r[2], sh = r[3];
-    const row = (a) => '<span class="kw-line nk-row">' + a.map((x) => '<span>' + esc(nkD(x)) + '</span>').join('') + '</span>';
-    if (q.form === 'na') return row(sh) + (q.solved ? '<span class="kw-sub">まとめて　<b class="sj-lp">' + esc(g) + '</b></span>' : '');
+    const row = (a) => '<span class="kw-line nk-row' + (q.wr && !q.solved ? ' w' : '') + '">' + a.map((x) => '<span>' + esc(nkD(x)) + '</span>').join('') + '</span>';
+    if (q.form === 'na' || q.form === 'naw') return row(q.sh4 || sh) + (q.solved ? '<span class="kw-sub">まとめて　<b class="sj-lp">' + esc(g) + '</b></span>' : '');
     if (q.form === 'nb') return '<span class="kw-line">「<span class="nk-g">' + esc(g) + '</span>」の なかまは？</span>' + (q.solved ? '<span class="kw-sub"><b class="sj-lp">' + esc(g) + '</b>' + esc(nkD(r[4])) + '</span>' : '');
     if (q.form === 'nc') return q.solved ? row(sh) + '<span class="kw-sub"><b class="sj-ls">' + esc(g) + '</b>の なかま　／　' + esc(nkD(r[4])) + ' は <b class="sj-lp">' + esc(r[5][0]) + '</b></span>' : '<span class="kw-line">なかまはずれは どれかな？</span>';
     return '<span class="kw-line">' + esc(sh[0]) + '</span>' + (q.solved ? '<span class="kw-sub"><b class="sj-lp">' + esc(NK_K[g]) + '</b></span>' : '');
@@ -3253,7 +3276,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   ACT.jGrade = (g) => { SE.tap(); scJukugo(+g); };
 
   function makeJQ(w) {
-    if (typeof w === 'string' && w.slice(-2) === ':w') return makeKdQ(w.slice(0, -2), true);
+    if (typeof w === 'string' && w.slice(-2) === ':w') { const id = w.slice(0, -2); return JW[id] && JW[id].nk ? makeNkQ(id, true) : makeKdQ(id, true); }
     if (JW[w] && JW[w].kw) return makeKwQ(w);
     if (JW[w] && JW[w].te) return makeTeQ(w);
     if (JW[w] && JW[w].ans) return makeJoQ(w);
