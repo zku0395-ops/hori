@@ -595,6 +595,21 @@ ruby rt { font-family: var(--ui); }
 .flight-screen.names .panel, .flight-screen.names .lock-btn, .flight-screen.names .ver { opacity: 1; visibility: visible; }
 .flight-screen .panel { background: rgba(255,250,236,.93); }
 /* 映像の 画面（.mv）：16:9 の わくに 映像を 出し、その 上に 見えない ボタンと 名前の ふだを 重ねる。場所は 映像の 中の 絵に 合わせた 割合 */
+/* しゅじんこう えらび：映像の 上で えらぶ */
+.hero-screen.mv { --sw: min(100vw, 177.78vh); padding: 0; background: #16234a; }
+.hero-mvbox { position: relative; flex: none; width: var(--sw); height: calc(var(--sw) * .5625); }
+.hero-mv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.hero-mvt { position: absolute; left: 50%; top: 3%; transform: translateX(-50%); background: rgba(255,248,230,.94); border: 3px solid var(--wood); border-radius: 999px; padding: .15em 1.2em; font-size: calc(var(--sw) * .024); font-weight: 700; color: var(--ink); white-space: nowrap; }
+.hero-screen.mv .hero-card { position: absolute; top: 21%; height: 68%; width: 24%; padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 24px; }
+.hero-screen.mv .hero-card.h0 { left: 14.6%; }
+.hero-screen.mv .hero-card.h1 { left: 38.3%; }
+.hero-screen.mv .hero-card.h2 { left: 62.1%; }
+.hero-screen.mv .hero-card .hn { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 80%; padding: .2em 0; background: #fff8e6; border: 3px solid var(--wood); border-radius: 14px; box-shadow: 0 4px 0 var(--wood-d); font-size: calc(var(--sw) * .0185); white-space: nowrap; }
+.hero-screen.mv .hero-card:active .hn { transform: translate(-50%, 3px); box-shadow: 0 1px 0 var(--wood-d); }
+.hero-screen.mv .hero-card.on { box-shadow: 0 0 0 5px rgba(255,240,150,.95), 0 0 34px 10px rgba(255,236,130,.75); background: radial-gradient(ellipse at 50% 45%, rgba(255,246,170,.3), transparent 68%); }
+.hero-screen.mv .hero-card.on .hn { background: #fff3b0; border-color: var(--gold-d); }
+.hero-ok { position: absolute; left: 50%; bottom: .6%; transform: translateX(-50%); display: flex; gap: 1rem; align-items: center; }
+.hero-ok .btn { font-size: calc(var(--sw) * .019); padding: .3em 1.6em; white-space: nowrap; }
 .buddy-screen.mv { --sw: min(100vw, 177.78vh); justify-content: center; }
 .buddy-screen.mv::before { display: none; }
 .buddy-screen.mv .buddy-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
@@ -688,7 +703,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
   var local = location.protocol === 'file:' || /github\.io$/.test(h) || h === 'localhost' || h === '127.0.0.1';
   var ROOT = local ? '../' : 'https://zku0395-ops.github.io/hori/';
   window.KQ_BASE = ROOT + 'hikarinoishi/';
-  var V = '96';
+  var V = '97';
   var load = function (src) {
     return new Promise(function (ok, ng) {
       var s = document.createElement('script');
@@ -720,7 +735,7 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 <script>
 (function () {
   'use strict';
-  const APP_VERSION = '0.35.0';
+  const APP_VERSION = '0.36.0';
   const app = document.getElementById('app');
   const modal = document.getElementById('modal');
   const $ = (s) => document.querySelector(s);
@@ -1614,8 +1629,24 @@ document.getElementById('fsBtn').addEventListener('click', function () {
 
   /* ---- しゅじんこう えらび ---- */
   let heroPick = '';
+  // むらの 入口で 3人が ポーズを とる 映像（movie/hero.mp4。Gemini で 作った もの）。読めない とき・「うごき：へらす」の ときは、今までの 絵の 画面
+  let heroMvOff = false;
   function scHero(first) {
     heroPick = P.hero || '';
+    if (!heroMvOff && !calm() && Q.HEROES.length === 3) {
+      const base = window.KQ_BASE + 'movie/hero';
+      app.innerHTML = `<div class="screen hero-screen mv"><div class="hero-mvbox">
+        <video class="hero-mv" src="${base}.mp4" poster="${base}.jpg" muted loop playsinline preload="auto" autoplay></video>
+        <div class="hero-mvt">${first ? 'どの しゅじんこうで ぼうけん する？' : 'しゅじんこうを かえる'}</div>
+        ${Q.HEROES.map((h, i) => `<button class="hero-card h${i} ${heroPick === h.id ? 'on' : ''}" data-act="heroPick" data-arg="${h.id}"><div class="hn">${h.name}</div></button>`).join('')}
+        <div class="hero-ok">${first ? '' : '<button class="btn" data-act="toShop">やめる</button>'}<button class="btn gold big" data-act="heroOK" data-arg="${first ? 1 : ''}" ${heroPick ? '' : 'disabled'}>これに する！</button></div>
+      </div></div>`;
+      const v = app.querySelector('.hero-mv'); v.muted = true;
+      v.addEventListener('error', () => { if (!v.isConnected || heroMvOff) return; heroMvOff = true; const keep = heroPick; scHero(first); if (keep) { heroPick = keep; document.querySelectorAll('.hero-card').forEach((c) => c.classList.toggle('on', c.dataset.arg === keep)); const ok = document.querySelector('[data-act=heroOK]'); if (ok) ok.disabled = false; } });
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+      speak(first ? 'どの しゅじんこうで ぼうけん する？ えらんでね。' : 'しゅじんこうを えらんでね。');
+      return;
+    }
     app.innerHTML = `<div class="screen hero-screen"><div class="panel">
       <h2 style="margin:0">${first ? 'どの しゅじんこうで ぼうけん する？' : 'しゅじんこうを かえる'}</h2>
       <div class="hero-grid">${Q.HEROES.map((h) => `<button class="hero-card ${heroPick === h.id ? 'on' : ''}" data-act="heroPick" data-arg="${h.id}">
