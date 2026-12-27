@@ -30,7 +30,7 @@ const ONOFF = { sound: ['ならす', 'ならさない'], bgm: ['ならす', 'な
 // えらぶ 設定（えらべる あたい）
 const CHOICES = { jfuri: ['だす', 'ださない'], kana: ['もじカード', '50おんひょう'], mihon: ['なし', 'じゅんばん', 'なぞる', 'うすい'], judge: ['やさしい', 'ふつう'], motion: ['ふつう', 'へらす'], bgmvol: ['ふつう', 'ちいさめ', 'おおきめ'], mapmv: ['まいかい', '1日 1かい', 'ながさない'] };
 // 先生が 変える フラグ
-const FLAGS = ['unlockAll', 'open_g2', 'open_g3', 'open_g4', 'open_gyo', 'open_gts', 'open_gkx'];
+const FLAGS = ['unlockAll', 'open_g2', 'open_g3', 'open_g4', 'open_gyo', 'open_gts', 'open_gkx', 'open_gdy'];
 
 // ---------------------------------------------------------------------
 // 画面を表示する
