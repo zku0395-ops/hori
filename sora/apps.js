@@ -203,6 +203,7 @@ window.SORA = {
       shelves: [
         { id: 'tsukuru', name: 'つくる', emoji: '🎨', apps: [
           { id: 'beads', emoji: '🌈', name: 'アイロンビーズ（ネームプレート）', url: 'https://zku0395-ops.github.io/hori/beads/' },
+          { id: 'kisetsu', emoji: '🎍', name: 'カレンダーづくり', url: 'https://zku0395-ops.github.io/hori/kisetsu/' },
         ] },
       ],
     },
